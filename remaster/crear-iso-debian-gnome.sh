@@ -169,6 +169,8 @@ hash_aio=$(awk -v f="$paquete_aio" '$2 == f || $2 == "*" f { print $1; exit }' "
 [[ "$hash_aio" =~ ^[0-9a-f]{64}$ ]]
 printf '%s  %s\n' "$hash_aio" "$raiz/tmp/$paquete_aio" | sha256sum --check --strict
 [[ "$(dpkg-deb -f "$raiz/tmp/$paquete_aio" Package)" == aio-debian-gui ]]
+version_aio=$(dpkg-deb -f "$raiz/tmp/$paquete_aio" Version)
+[[ "${version_aio#*:}" == "${etiqueta_aio#v}" ]]
 aio_deb=$raiz/tmp/$paquete_aio
 
 llavero=ayusos-archive-keyring_1.1_all.deb
@@ -190,6 +192,19 @@ chroot "$raiz" apt-get "${opciones_apt[@]}" -s --no-upgrade --no-install-recomme
 if ! awk '$1 == "Remv" { print "Se retiraría un paquete de la base: " $2 > "/dev/stderr"; fallo=1 } END { exit fallo }' "$trabajo/apt-plan"; then
     echo 'La instalación propone retirar paquetes de la base oficial; se aborta.' >&2
     exit 1
+fi
+
+# Retirar solo los paquetes de Mozc de la base Debian Live.
+mapfile -t mozc < <(
+    dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}\t${binary:Package}\n' |
+        awk '$1 ~ /^(installed|config-files)$/ && $2 ~ /(^|-)mozc($|[-:])/ { print $2 }'
+)
+if (( ${#mozc[@]} )); then
+    chroot "$raiz" apt-get "${opciones_apt[@]}" -s purge "${mozc[@]}" | tee "$trabajo/apt-mozc"
+    awk '$1 ~ /^(Purg|Remv)$/ && $2 !~ /(^|-)mozc($|[-:])/ {
+        print "Paquete ajeno a Mozc: " $2 > "/dev/stderr"; fallo=1
+    } END { exit fallo }' "$trabajo/apt-mozc"
+    DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y purge "${mozc[@]}"
 fi
 
 echo 'Instalando la selección de aplicaciones de AyusOS...'
@@ -269,6 +284,12 @@ done
 
 dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}\t${binary:Package}\t${Version}\n' |
     awk -F '\t' '$1 == "installed" { print $2 "\t" $3 }' > "$trabajo/filesystem.packages"
+
+grep -Fxq "$(printf 'aio-debian-gui\t%s' "$version_aio")" "$trabajo/filesystem.packages"
+if awk '$1 ~ /(^|-)mozc($|[-:])/ { print; encontrado=1 } END { exit !encontrado }' "$trabajo/filesystem.packages"; then
+    echo 'La imagen todavía contiene paquetes de Mozc.' >&2
+    exit 1
+fi
 
 echo 'Creando el nuevo sistema de archivos SquashFS...'
 mksquashfs "$raiz" "$trabajo/filesystem.squashfs" -noappend -comp zstd \

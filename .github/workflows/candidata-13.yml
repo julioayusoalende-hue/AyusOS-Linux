@@ -1,12 +1,13 @@
-name: Candidata 1.4 sobre Debian Live GNOME
+name: Candidata 1.5 sobre Debian Live GNOME
 
 on:
   push:
-    branches: [base-debian-live-gnome, correccion/1.3]
+    branches: [release/1.5]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: candidata-${{ github.ref }}
@@ -33,27 +34,46 @@ jobs:
 
       - name: Construir sobre la ISO Live GNOME oficial de Debian 13
         env:
-          AYUSOS_OUTPUT: ${{ github.workspace }}/AyusOS-Linux-1.4-candidata-amd64.iso
+          AYUSOS_OUTPUT: ${{ github.workspace }}/AyusOS-Linux-1.5-candidata-amd64.iso
         run: |
           set -euo pipefail
           sudo env AYUSOS_OUTPUT="$AYUSOS_OUTPUT" ./construir.sh
-          sha256sum --check AyusOS-Linux-1.4-candidata-amd64.iso.sha256
-          xorriso -indev AyusOS-Linux-1.4-candidata-amd64.iso -report_el_torito plain
+          sha256sum --check AyusOS-Linux-1.5-candidata-amd64.iso.sha256
+          xorriso -indev AyusOS-Linux-1.5-candidata-amd64.iso -report_el_torito plain
           df -h .
 
       - name: Dividir la ISO para el artefacto
         run: |
           set -euo pipefail
-          iso=AyusOS-Linux-1.4-candidata-amd64.iso
+          iso=AyusOS-Linux-1.5-candidata-amd64.iso
           split -b 1200M -d -a 2 --numeric-suffixes=1 "$iso" "$iso.part-"
           rm -- "$iso"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AyusOS-Linux-1.4-candidata-debian-gnome-amd64
+          name: AyusOS-Linux-1.5-candidata-debian-gnome-amd64
           path: |
-            AyusOS-Linux-1.4-candidata-amd64.iso.part-*
-            AyusOS-Linux-1.4-candidata-amd64.iso.sha256
+            AyusOS-Linux-1.5-candidata-amd64.iso.part-*
+            AyusOS-Linux-1.5-candidata-amd64.iso.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      - name: Publicar la ISO verificada
+        if: github.ref == 'refs/heads/release/1.5'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidata=AyusOS-Linux-1.5-candidata-amd64.iso
+          iso=AyusOS-Linux-1.5-amd64.iso
+          read -r suma _ < "$candidata.sha256"
+          [[ "$suma" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$suma" "$iso" > "$iso.sha256"
+          for parte in "$candidata".part-*; do
+            mv -- "$parte" "$iso${parte#"$candidata"}"
+          done
+          gh release create v1.5 "$iso.sha256" "$iso".part-* \
+            --target "$GITHUB_SHA" --title 'AyusOS Linux 1.5' \
+            --notes 'ISO amd64 basada en Debian 13 Live GNOME. Incluye la última versión estable de AiO Debian GUI disponible durante la compilación y excluye los paquetes de Mozc.'
+          gh workflow run sourceforge.yml --ref main -f tag=v1.5
