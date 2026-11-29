@@ -1,0 +1,40 @@
+name: Retirar AyusOS 1.5
+on:
+  push:
+    branches: [maintenance/retirar-iso-1.5]
+    paths: [.github/workflows/retirar-iso-15.yml]
+permissions:
+  contents: write
+jobs:
+  retirar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Retirar la release de GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/462165463" --jq .tag_name | grep -Fx v1.5
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/462165463" -F draft=true --jq .draft | grep -Fx true
+      - name: Apartar la ISO y el SHA-256 de SourceForge
+        if: always()
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" > "$dir/key"
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$dir/known_hosts"
+          sftp -q -b - -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" "$SF_USER@frs.sourceforge.net" <<'SFTP'
+          cd /home/frs/project/ayusos-linux
+          -mkdir .retiradas
+          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
+          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256 .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
+          chmod 600 .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
+          chmod 600 .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
+          SFTP
