@@ -32,9 +32,9 @@ jobs:
           printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$dir/known_hosts"
           sftp -q -b - -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" "$SF_USER@frs.sourceforge.net" <<'SFTP'
           cd /home/frs/project/ayusos-linux
-          -mkdir .retiradas
-          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
-          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256 .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
-          chmod 600 .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
-          chmod 600 .retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
+          -mkdir Retiradas
+          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
+          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256 Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
+          -chmod 600 Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
+          -chmod 600 Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
           SFTP
