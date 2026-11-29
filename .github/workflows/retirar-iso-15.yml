@@ -17,8 +17,8 @@ jobs:
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/releases/462165463" --jq .tag_name | grep -Fx v1.5
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/462165463" -F draft=true --jq .draft | grep -Fx true
-      - name: Apartar la ISO y el SHA-256 de SourceForge
-        if: always()
+          gh api "repos/$GITHUB_REPOSITORY/releases/462165463" | jq -e '.draft and ([.assets[] | select(.name | test("^AyusOS-Linux-1.5-amd64[.]iso[.]part-0[1-4]$"))] | length == 4) and any(.assets[]; .name == "AyusOS-Linux-1.5-amd64.iso.sha256")' >/dev/null
+      - name: Retirar la copia pública de SourceForge
         env:
           SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
           SF_USER: ${{ vars.SOURCEFORGE_USER }}
@@ -32,9 +32,6 @@ jobs:
           printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$dir/known_hosts"
           sftp -q -b - -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" "$SF_USER@frs.sourceforge.net" <<'SFTP'
           cd /home/frs/project/ayusos-linux
-          -mkdir Retiradas
-          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
-          rename AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256 Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
-          -chmod 600 Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
-          -chmod 600 Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
+          rm Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
+          rm Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
           SFTP
