@@ -1,35 +1,31 @@
-name: Retirar AyusOS 1.5
+name: Eliminar los archivos de la primera ISO 1.5
 on:
   push:
     branches: [maintenance/retirar-iso-1.5]
     paths: [.github/workflows/retirar-iso-15.yml]
 permissions:
   contents: write
+  actions: write
 jobs:
-  retirar:
+  eliminar:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
-      - name: Retirar la release de GitHub
+      - name: Comprobar identidades y eliminar solo la ISO retirada
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/462165463" | jq -e '.draft and ([.assets[] | select(.name | test("^AyusOS-Linux-1.5-amd64[.]iso[.]part-0[1-4]$"))] | length == 4) and any(.assets[]; .name == "AyusOS-Linux-1.5-amd64.iso.sha256")' >/dev/null
-      - name: Retirar la copia pública de SourceForge
-        env:
-          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
-          SF_USER: ${{ vars.SOURCEFORGE_USER }}
-        run: |
-          set -euo pipefail
-          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
-          umask 077
-          dir=$(mktemp -d)
-          trap 'rm -rf -- "$dir"' EXIT
-          printf '%s\n' "$SF_SSH_KEY" > "$dir/key"
-          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$dir/known_hosts"
-          sftp -q -b - -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" "$SF_USER@frs.sourceforge.net" <<'SFTP'
-          cd /home/frs/project/ayusos-linux
-          rm Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso
-          rm Retiradas/AyusOS-Linux-1.5-amd64-488f5e8be63702d4.iso.sha256
-          SFTP
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/releases/tags/v1.5-recovery" | jq -e '.id == 462586224 and .draft == false' >/dev/null
+          gh api "$repo/releases/462165463" | jq -e '.draft and any(.assets[]; .name == "AyusOS-Linux-1.5-amd64.iso.sha256")' >/dev/null
+          gh api "$repo/git/ref/tags/v1.5" --jq .object.sha | grep -Fx 94bec80306cbecdc314402a42f0ffea12a572806
+          gh api "$repo/actions/artifacts/15302075006" | jq -e '.name == "AyusOS-Linux-1.5-candidata-debian-gnome-amd64" and .workflow_run.head_sha == "94bec80306cbecdc314402a42f0ffea12a572806"' >/dev/null
+          gh api --method DELETE "$repo/releases/462165463"
+          gh api --method DELETE "$repo/git/refs/tags/v1.5"
+          gh api --method DELETE "$repo/actions/artifacts/15302075006"
+          for endpoint in releases/462165463 git/ref/tags/v1.5 actions/artifacts/15302075006; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$repo/$endpoint")
+            [[ "$status" == 404 ]]
+          done
+          gh api "$repo/releases/tags/v1.5-recovery" | jq -e '.id == 462586224 and .draft == false' >/dev/null
