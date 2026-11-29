@@ -1,56 +1,42 @@
 Package: ayusos-archive-keyring
 Architecture: all
-Version: 1.0
+Version: 2.0
 Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
 Depends: ca-certificates, ayusos-release (>= 1.1)
-Filename: ./ayusos-archive-keyring_1.0_all.deb
-Size: 1344
-MD5sum: 2a4002a018ebc00ccc3b7ccb0867b975
-SHA1: df1841d546e1edfb7296587e907b138d161198f9
-SHA256: 15579085c4cc7112f3fb1f83211a25de7b72632cec13ca4630ce0750713d0de7
-SHA512: 1001d28a96eb9df2116385ec2aeb3cba47a558d249a9ed6645e9fbbec10506311f52be78dd199dc7e2b0891f4134b301065128b0eb4784a15a8a8951325072b0
+Filename: ./ayusos-archive-keyring_2.0_all.deb
+Size: 1380
+MD5sum: fc424127b9dc3cb7ccc437badb6c9a3d
+SHA1: 117f5de696f2006397e65b8a19bd52a58cdb8f7e
+SHA256: c5b56deae69dee25f8a3231a0d97fc668a395f24768e145ec480c66adc1ef7b7
+SHA512: 970d12fe5fbde931424f60c84b034a0f823dd3016980dc2c856fc9dae025e7b68d3d333b37acb245106c66d1e637d5a065e1104c332a1f333df38daa208b70b6
 Description: Canal oficial de actualizaciones de AyusOS Linux
  Instala el llavero público y activa el repositorio APT de AyusOS Linux.
 
-Package: ayusos-archive-keyring
+Package: ayusos-branding
 Architecture: all
-Version: 1.1
+Version: 1.5
 Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
-Depends: ca-certificates, ayusos-release (>= 1.1)
-Filename: ./ayusos-archive-keyring_1.1_all.deb
-Size: 1368
-MD5sum: 334832ac75e570d98a58c5ecc6313caf
-SHA1: 35647002fb3153e54713f4bae84068defa0649da
-SHA256: ee89bba66b8d6aec1928cf8c4b436284bf803880ef01a6e352f3f714ffbb85ff
-SHA512: 9ae89d43817c191204fee6af2d92516c94ed90ae5a99834620b0c7d55c9699c549ae96d87b9ae13f7b3c8867e98ef7c39ba50a4281a0d534c61c45e5162baf35
-Description: Canal oficial de actualizaciones de AyusOS Linux
- Instala el llavero público y activa el repositorio APT de AyusOS Linux.
+Depends: desktop-base
+Filename: ./ayusos-branding_1.5_all.deb
+Size: 176380
+MD5sum: 3e90fd0736d57b102f257a244f5a3d2c
+SHA1: 0b168002db4458ea864efe74a8907fd47bdfe21c
+SHA256: a0b517a7084bf52cb793d8928d1347be239b8c1439762161372a66249daeabd0
+SHA512: 753cfed8e2d9d3d719c69c0ea67fda4089207e1eb5306b75cddbd1bfd67c522dba496b6bbc1f5e43deb761f89634a2a8db38b0a8067b1b3216bef2829c431cdd
+Description: Identidad visual de AyusOS Linux para GNOME
+ Instala el logotipo de AyusOS en las rutas de identidad del distribuidor.
 
 Package: ayusos-release
 Architecture: all
-Version: 1.1
+Version: 1.5
 Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
-Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui, btrfs-progs, celluloid, dconf-cli, deluge, kitty, libreoffice-gtk3, pkexec, python3-apt, timeshift
-Filename: ./ayusos-release_1.1_all.deb
-Size: 3980
-MD5sum: 8d8ec3ff41c50483caba02a468a31f4a
-SHA1: 2438e33847719388ad8fe4f49594244ab45a3625
-SHA256: d6cb9fe1e9f30aa23f74a5d753d023b1ef234e285774b333b2721c9923066f5b
-SHA512: 154fc50a263beb9a27b987afb7e3fb7888efc674b83ea9a170bb1d8c8f1eb2faa5c3f6ceb8ab922b38be8ae9c5aab3353a4e5d6ccd4b2ebb10d9f720153def66
-Description: Identidad, aplicaciones y actualización de AyusOS Linux
- Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
-
-Package: ayusos-release
-Architecture: all
-Version: 1.2
-Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
-Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui, btrfs-progs, celluloid, dconf-cli, deluge, kitty, libreoffice-gtk3, pkexec, python3-apt, timeshift
-Filename: ./ayusos-release_1.2_all.deb
-Size: 3104228
-MD5sum: 317ed05a9d32208b5572f8e8014b7343
-SHA1: 885dc0880717bb971330546b4e4a4dde1eaf0a23
-SHA256: 051132d2b477a41d817cb4b8ae8b42bf7744a2b58c9ffd24382ca6f111a46b2f
-SHA512: e24d6fe4ac7aa733fdd74976e20c5386dbc51ca88cbc8e99ab461b772d6e801b3e670e320b32448efdb6cefe8642145b013968da7aa5b4e597bf10022531d022
+Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui (>= 1:1.6.8), ayusos-branding (>= 1.5), btrfs-progs, celluloid, dconf-cli, deluge, gnome-terminal, libreoffice-gtk3, pkexec, python3-apt, timeshift
+Filename: ./ayusos-release_1.5_all.deb
+Size: 4288
+MD5sum: 4d5ee4ccd7661ecca1b0e41bfe9b1b05
+SHA1: f210d4b10e8089749b25f56f59c4336218e60f85
+SHA256: dc435431916d82639491a01e54ae34cf3a5254f893a1818352d4cc23f2752bd1
+SHA512: 7ee5b3c399fa3ab29395c81d590d5d55ed807ce1ed4f142efb1b7c86ebfad0d206c3c6ab5331cb21bae19df5f4fca123ad8f8187167998e17383b968cca0340f
 Description: Identidad, aplicaciones y actualización de AyusOS Linux
  Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
 
