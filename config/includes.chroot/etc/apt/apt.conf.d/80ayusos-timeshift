@@ -1,1 +1,0 @@
-DPkg::Pre-Invoke { "/usr/local/libexec/ayusos-timeshift apt"; };

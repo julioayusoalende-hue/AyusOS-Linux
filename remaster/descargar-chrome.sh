@@ -4,7 +4,7 @@ set -eu
 destino=$(realpath "$1")
 clave=$(realpath "$2")
 repositorio=https://dl.google.com/linux/chrome/deb
-temporal=$(mktemp -d)
+temporal=$(mktemp -d "$destino/.chrome.XXXXXX")
 trap 'rm -rf "$temporal"' EXIT
 cd "$temporal"
 

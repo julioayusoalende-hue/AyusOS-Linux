@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+marca=/run/ayusos-reinicio-instalador
+touch "$marca"
+if systemctl --ignore-inhibitors reboot; then
+    exit 0
+fi
+rm -- "$marca"
+exit 1

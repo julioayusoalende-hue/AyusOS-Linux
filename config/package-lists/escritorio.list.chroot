@@ -31,8 +31,6 @@ zstd
 live-boot
 live-config
 live-config-systemd
-firefox-esr
-firefox-esr-l10n-es-es
 deluge
 celluloid
 gnome-disk-utility
@@ -45,7 +43,6 @@ gnome-tweaks
 gnome-shell-extension-manager
 btop
 fastfetch
-papers
 libreoffice-gnome
 libreoffice-gtk3
 libreoffice-l10n-es

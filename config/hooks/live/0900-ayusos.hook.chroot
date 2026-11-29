@@ -20,17 +20,19 @@ ln -sfn /usr/share/zoneinfo/Europe/Madrid /etc/localtime
 printf 'ayusos\n' > /etc/hostname
 systemctl set-default graphical.target
 
-if [ "$(dpkg-query -W -f='${Status}' aio-debian-gui)" != 'install ok installed' ]; then
-    echo 'No se ha instalado AiO Debian GUI en la imagen.' >&2
-    exit 1
-fi
+for paquete in aio-debian-gui ayusos-control-center; do
+    if [ "$(dpkg-query -W -f='${Status}' "$paquete")" != 'install ok installed' ]; then
+        echo "No se ha instalado $paquete en la imagen." >&2
+        exit 1
+    fi
+done
 
 for paquete in google-chrome-stable timeshift gnome-terminal; do
     test "$(dpkg-query -W -f='${Status}' "$paquete")" = 'install ok installed'
 done
 update-alternatives --set x-terminal-emulator /usr/bin/gnome-terminal.wrapper
 update-alternatives --set x-www-browser /usr/bin/google-chrome-stable
-systemctl enable grub-btrfsd.service ayusos-snapshot-inicial.service ayusos-aio-inicial.service ayusos-aio-autorizacion.service
+systemctl enable grub-btrfsd.service ayusos-snapshot-inicial.service ayusos-onboarding.service ayusos-aio-inicial.service ayusos-aio-autorizacion.service
 
 # Retira los lanzadores y ajustes de Calamares que pertenecen a Debian.
 for archivo in /usr/share/applications/calamares-install-debian.desktop /usr/share/applications/calamares.desktop /etc/xdg/autostart/calamares-desktop-icon.desktop /usr/share/glib-2.0/schemas/96_calamares-settings-debian.gschema.override; do
@@ -41,6 +43,12 @@ for schemas in /usr/share/gnome-shell/extensions/*/schemas; do
     [ ! -d "$schemas" ] || glib-compile-schemas --strict "$schemas"
 done
 dconf update
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications
+fi
 
 /usr/local/libexec/ayusos-fondos
 for paquete in gdm3 gnome-shell gnome-session gnome-control-center gnome-calculator yaru-theme-gnome-shell calamares; do

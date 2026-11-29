@@ -1,0 +1,62 @@
+name: Compilar AyusOS 1.5 con Recovery
+
+on:
+  push:
+    branches: [release/1.5-recovery]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar herramientas y probar el menú Recovery
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y xorriso squashfs-tools curl gpgv python3 ca-certificates initramfs-tools-core
+          python3 -m unittest discover -s tests
+      - name: Compilar y verificar la ISO de reemplazo
+        run: |
+          set -euo pipefail
+          sudo ./construir.sh
+          iso=AyusOS-Linux-1.5-amd64.iso
+          sha256sum --check "$iso.sha256"
+          xorriso -osirrox on -indev "$iso" -report_el_torito plain \
+            -extract /live/filesystem.packages /tmp/ayusos.packages \
+            -extract /boot/grub/grub.cfg /tmp/ayusos.grub \
+            -extract /isolinux/live.cfg /tmp/ayusos.isolinux
+          awk '$1 == "aio-debian-gui" { sub(/^[0-9]+:/, "", $2); print $2; found=1 } END { exit !found }' /tmp/ayusos.packages > aio-version
+          grep -E '^ayusos-control-center[[:space:]]+' /tmp/ayusos.packages
+          if awk '$1 ~ /(^|-)mozc($|[-:])/ { print; encontrado=1 } END { exit !encontrado }' /tmp/ayusos.packages; then
+            exit 1
+          fi
+          grep -F 'ayusos-recovery' /tmp/ayusos.grub
+          grep -F 'ayusos-recovery' /tmp/ayusos.isolinux
+          split -b 1200M -d -a 2 --numeric-suffixes=1 "$iso" "$iso.part-"
+          rm -- "$iso"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AyusOS-Linux-1.5-Recovery-amd64
+          path: |
+            AyusOS-Linux-1.5-amd64.iso.part-*
+            AyusOS-Linux-1.5-amd64.iso.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Publicar la ISO de reemplazo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          read -r aio < aio-version
+          [[ "$aio" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create v1.5-recovery AyusOS-Linux-1.5-amd64.iso.sha256 AyusOS-Linux-1.5-amd64.iso.part-* \
+            --target "$GITHUB_SHA" --latest --title 'AyusOS Linux 1.5' \
+            --notes "ISO de reemplazo para amd64. Incluye el modo Recovery, AiO Debian GUI $aio y los fondos claro y oscuro Pliegues de 2560 × 1440. La base Debian 13 con GNOME se distribuye sin Mozc."
+          gh workflow run sourceforge.yml --ref main -f tag=v1.5-recovery

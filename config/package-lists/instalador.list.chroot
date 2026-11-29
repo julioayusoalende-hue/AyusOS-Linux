@@ -15,3 +15,7 @@ wspanish
 dosfstools
 squashfs-tools
 cryptsetup-initramfs
+
+# Tema gráfico de arranque en la sesión Live y el sistema instalado.
+plymouth
+plymouth-label

@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Actualizar AyusOS
-Comment=Busca e instala nuevas versiones del sistema
-Icon=ayusos-actualizar
-Exec=gnome-terminal --title="Actualizar AyusOS" -- /usr/lib/ayusos/actualizar-terminal
-Categories=System;PackageManager;
-Terminal=false

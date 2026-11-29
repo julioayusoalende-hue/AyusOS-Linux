@@ -20,9 +20,9 @@ if [[ $(dpkg --print-architecture) != amd64 ]]; then
     exit 1
 fi
 
-for comando in xorriso unsquashfs mksquashfs dpkg-deb dpkg-query dpkg-divert curl gpgv gzip python3 sha256sum md5sum mount umount chroot df awk sed find grep cmp; do
+for comando in xorriso unsquashfs mksquashfs dpkg-deb dpkg-query dpkg-divert curl gpgv gzip python3 sha256sum md5sum lsinitramfs mount umount chroot df awk sed find grep cmp; do
     command -v "$comando" >/dev/null || {
-        printf 'Falta el comando %s. Instala xorriso, squashfs-tools, curl, gpgv y python3.\n' "$comando" >&2
+        printf 'Falta el comando %s. Instala xorriso, squashfs-tools, curl, gpgv, python3 e initramfs-tools-core.\n' "$comando" >&2
         exit 1
     }
 done
@@ -49,6 +49,114 @@ iso=$trabajo/iso
 montajes=()
 policy_creada=false
 
+# GNOME y gnome-core son metapaquetes: al retirarlos desaparece la obligación
+# de reinstalar las aplicaciones descartadas, pero no se retira el escritorio.
+meta_paquetes=(gnome gnome-core)
+paquetes_omitidos=(
+    evolution
+    evince
+    firefox-esr
+    firefox-esr-l10n-es-es
+    gnome-clocks
+    gnome-contacts
+    gnome-logs
+    gnome-maps
+    gnome-music
+    gnome-software
+    gnome-tour
+    gnome-weather
+    malcontent-gui
+    ibus-mozc
+    mozc-data
+    mozc-server
+    mozc-utils-gui
+    uim-mozc
+    papers
+    shotwell
+    totem
+    yelp
+)
+# Si una futura base de Debian cambia sus dependencias, la compilación se
+# detendrá antes de retirar cualquiera de estos componentes esenciales.
+paquetes_protegidos=(
+    aio-debian-gui
+    ayusos-control-center
+    avahi-daemon
+    ayusos-branding
+    ayusos-release
+    baobab
+    base-files
+    btrfs-progs
+    calamares
+    celluloid
+    cups
+    deluge
+    evolution-data-server
+    file-roller
+    flatpak
+    gdm3
+    google-chrome-stable
+    gnome-calculator
+    gnome-calendar
+    gnome-characters
+    gnome-connections
+    gnome-control-center
+    gnome-disk-utility
+    gnome-font-viewer
+    gnome-keyring
+    gnome-session
+    gnome-settings-daemon
+    gnome-shell
+    gnome-shell-extension-manager
+    gnome-snapshot
+    gnome-sound-recorder
+    gnome-system-monitor
+    gnome-terminal
+    gnome-text-editor
+    gnome-tweaks
+    grub-efi-amd64-bin
+    grub-pc-bin
+    libpam-gnome-keyring
+    libreoffice-calc
+    libreoffice-draw
+    libreoffice-impress
+    libreoffice-writer
+    linux-image-amd64
+    live-boot
+    live-config
+    live-config-systemd
+    loupe
+    malcontent
+    nautilus
+    network-manager
+    packagekit
+    pipewire-audio
+    pkexec
+    polkitd
+    seahorse
+    simple-scan
+    system-config-printer-common
+    system-config-printer-udev
+    thunderbird
+    timeshift
+    udisks2
+    wireplumber
+    xdg-desktop-portal
+    xdg-desktop-portal-gnome
+    xdg-desktop-portal-gtk
+)
+
+# grub-btrfsd se distribuye con la ISO, no como paquete de Debian. Proteger
+# también sus archivos evita que una futura limpieza deje el servicio roto.
+archivos_protegidos=(
+    usr/bin/grub-btrfsd
+    etc/grub.d/41_snapshots-btrfs
+    etc/default/grub-btrfs/config
+    etc/systemd/system/grub-btrfsd.service
+    usr/share/doc/grub-btrfs/copyright
+    usr/share/doc/grub-btrfs/upstream-commit
+)
+
 limpiar() {
     set +e
     local fallo=0
@@ -73,6 +181,33 @@ montar() {
     montajes+=("$2")
     mount --make-private "$2"
 }
+
+echo 'Obteniendo la última publicación estable de AiO Debian GUI...'
+aio_releases=https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases
+aio_release=$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "$aio_releases/latest")
+tag_aio=${aio_release#"$aio_releases/tag/"}
+if [[ ! "$tag_aio" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'La publicación estable de AiO Debian GUI no tiene una etiqueta válida: %s\n' "$aio_release" >&2
+    exit 1
+fi
+version_aio=${tag_aio#v}
+paquetes_aio="$trabajo/aio-release"
+mkdir -- "$paquetes_aio"
+curl -fsSL --retry 3 -o "$paquetes_aio/SHA256SUMS" "$aio_releases/download/$tag_aio/SHA256SUMS"
+for paquete in aio-debian-gui ayusos-control-center; do
+    nombre_deb="${paquete}_${version_aio}_all.deb"
+    curl -fsSL --retry 3 -o "$paquetes_aio/$nombre_deb" "$aio_releases/download/$tag_aio/$nombre_deb"
+    awk -v nombre="$nombre_deb" '$2 == nombre { print; n++ } END { exit n != 1 }' \
+        "$paquetes_aio/SHA256SUMS" > "$paquetes_aio/$paquete.sha256"
+    (cd "$paquetes_aio" && sha256sum --check --strict "$paquete.sha256")
+    [[ "$(dpkg-deb -f "$paquetes_aio/$nombre_deb" Package)" == "$paquete" ]]
+done
+aio_publicado="$paquetes_aio/aio-debian-gui_${version_aio}_all.deb"
+ayusos_publicado="$paquetes_aio/ayusos-control-center_${version_aio}_all.deb"
+version_aio_deb=$(dpkg-deb -f "$aio_publicado" Version)
+[[ "${version_aio_deb#*:}" == "$version_aio" ]]
+[[ "$(dpkg-deb -f "$ayusos_publicado" Version)" == "$version_aio" ]]
+dpkg-deb -f "$ayusos_publicado" Depends | grep -F "aio-debian-gui (>= $version_aio_deb)" >/dev/null
 
 echo 'Obteniendo y verificando la ISO oficial de Debian Live GNOME...'
 curl -fsSL --retry 3 "$base_url/SHA256SUMS" -o "$trabajo/SHA256SUMS"
@@ -158,19 +293,63 @@ echo 'Descargando paquetes externos verificados...'
 chrome_deb=$raiz/tmp/google-chrome-stable_amd64.deb
 [[ "$(dpkg-deb -f "$chrome_deb" Package)" == google-chrome-stable ]]
 
-repositorio_aio=https://github.com/julioayusoalende-hue/AIO-Debian-GUI
-url_aio=$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "$repositorio_aio/releases/latest")
-etiqueta_aio=${url_aio##*/}
-[[ "$etiqueta_aio" =~ ^v[0-9][A-Za-z0-9.+~-]*$ ]]
-paquete_aio="aio-debian-gui_${etiqueta_aio#v}_all.deb"
-curl -fL --retry 3 -o "$raiz/tmp/$paquete_aio" "$repositorio_aio/releases/download/$etiqueta_aio/$paquete_aio"
-curl -fL --retry 3 -o "$trabajo/SHA256SUMS-aio" "$repositorio_aio/releases/download/$etiqueta_aio/SHA256SUMS"
-hash_aio=$(awk -v f="$paquete_aio" '$2 == f || $2 == "*" f { print $1; exit }' "$trabajo/SHA256SUMS-aio")
-[[ "$hash_aio" =~ ^[0-9a-f]{64}$ ]]
-printf '%s  %s\n' "$hash_aio" "$raiz/tmp/$paquete_aio" | sha256sum --check --strict
-[[ "$(dpkg-deb -f "$raiz/tmp/$paquete_aio" Package)" == aio-debian-gui ]]
-aio_deb=$raiz/tmp/$paquete_aio
+cp -- "$aio_publicado" "$ayusos_publicado" "$raiz/tmp/"
+aio_deb=$raiz/tmp/$(basename -- "$aio_publicado")
+ayusos_deb=$raiz/tmp/$(basename -- "$ayusos_publicado")
+# El core debe permanecer agnóstico: hook de extensiones sí, código AyusOS no.
+contenido_aio=$(dpkg-deb --contents "$aio_publicado")
+grep -q 'aio_core/extensions.py' <<< "$contenido_aio" || {
+    echo 'El paquete aio-debian-gui publicado no contiene el hook de extensiones.' >&2
+    exit 1
+}
+if grep -qE 'aio_core/(ayusos_|onboarding\.py)|extensions/ayusos/' <<< "$contenido_aio"; then
+    echo 'El core aio-debian-gui contiene código AyusOS; debe estar en ayusos-control-center.' >&2
+    exit 1
+fi
 
+grep -Fq 'aio-debian-gui/software_manager/admin.py' <<< "$contenido_aio" || {
+    echo 'El paquete aio-debian-gui no contiene el gestor de software.' >&2
+    exit 1
+}
+grep -Fq 'es.aiodebian.gui.software.policy' <<< "$contenido_aio" || {
+    echo 'El paquete aio-debian-gui no contiene la política Polkit del gestor.' >&2
+    exit 1
+}
+
+
+contenido_ayusos=$(dpkg-deb --contents "$ayusos_publicado")
+grep -q 'extensions/ayusos/extension.py' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene la extensión GUI.' >&2
+    exit 1
+}
+grep -q 'systemd/system/ayusos-onboarding.service' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene el servicio de onboarding.' >&2
+    exit 1
+}
+grep -q 'aio_core/ayusos_onboarding_apply.py' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene el aplicador de onboarding.' >&2
+    exit 1
+}
+grep -q 'aio_core/ayusos_recovery.py' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene el módulo de recuperación.' >&2
+    exit 1
+}
+grep -q 'extensions/ayusos/ayusos-recovery' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene el helper de recuperación.' >&2
+    exit 1
+}
+grep -q 'es.aiodebian.gui.recovery.policy' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene la política Polkit de recuperación.' >&2
+    exit 1
+}
+grep -q 'usr/local/libexec/ayusos-recovery-session' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene el lanzador de sesión Recovery.' >&2
+    exit 1
+}
+grep -q 'etc/xdg/autostart/ayusos-recovery.desktop' <<< "$contenido_ayusos" || {
+    echo 'El paquete ayusos-control-center no contiene el autostart de Recovery.' >&2
+    exit 1
+}
 llavero=ayusos-archive-keyring_1.1_all.deb
 curl -fL --retry 3 -o "$raiz/tmp/$llavero" "https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v1.2/$llavero"
 printf '%s  %s\n' 'ee89bba66b8d6aec1928cf8c4b436284bf803880ef01a6e352f3f714ffbb85ff' "$raiz/tmp/$llavero" | sha256sum --check --strict
@@ -194,9 +373,42 @@ fi
 
 echo 'Instalando la selección de aplicaciones de AyusOS...'
 DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-upgrade --no-install-recommends --no-remove install "${paquetes[@]}"
-for deb in "$chrome_deb" "$aio_deb" "$raiz/tmp/ayusos-branding_${version}_all.deb" "$raiz/tmp/ayusos-release_${version}_all.deb" "$raiz/tmp/$llavero"; do
+for deb in "$chrome_deb" "$aio_deb" "$ayusos_deb" "$raiz/tmp/ayusos-branding_${version}_all.deb" "$raiz/tmp/ayusos-release_${version}_all.deb" "$raiz/tmp/$llavero"; do
     DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-install-recommends --no-remove install "/tmp/$(basename -- "$deb")"
 done
+
+echo 'Retirando las aplicaciones descartadas sin tocar el núcleo de GNOME...'
+mapfile -t paquetes_a_retirar < <(
+    for paquete in "${meta_paquetes[@]}" "${paquetes_omitidos[@]}"; do
+        estado=$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}' "$paquete" 2>/dev/null || true)
+        if [[ "$estado" == installed ]]; then
+            printf '%s\n' "$paquete"
+        fi
+    done | sort -u
+)
+if ((${#paquetes_a_retirar[@]} > 0)); then
+    chroot "$raiz" apt-get "${opciones_apt[@]}" -s -o APT::Get::Show-Versions=false purge "${paquetes_a_retirar[@]}" |
+        awk '$1 == "Purg" || $1 == "Remv" { print $1, $2 }' > "$trabajo/apt-purga"
+    if ! awk -v protegidos="${paquetes_protegidos[*]}" '
+        BEGIN {
+            n = split(protegidos, lista, /[[:space:]]+/)
+            for (i = 1; i <= n; i++) protegido[lista[i]] = 1
+        }
+        $1 == "Purg" || $1 == "Remv" {
+            paquete = $2
+            sub(/:.*/, "", paquete)
+            if (paquete in protegido) {
+                print "La retirada propuesta afecta a un componente protegido: " paquete > "/dev/stderr"
+                fallo = 1
+            }
+        }
+        END { exit fallo }
+    ' "$trabajo/apt-purga"; then
+        echo 'La selección de aplicaciones no es segura para esta base de Debian; se aborta.' >&2
+        exit 1
+    fi
+    DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-install-recommends purge "${paquetes_a_retirar[@]}"
+fi
 chroot "$raiz" apt-get "${opciones_apt[@]}" check
 chroot "$raiz" apt-get clean
 find "$raiz/var/cache/apt/archives" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
@@ -205,6 +417,29 @@ echo 'Aplicando la configuración final del escritorio y del instalador...'
 chroot "$raiz" /bin/sh -s < "$repositorio/config/hooks/live/0900-ayusos.hook.chroot"
 chroot "$raiz" dconf compile /tmp/gdm-dconf.test /usr/share/gdm/dconf
 rm -f -- "$raiz/tmp/gdm-dconf.test"
+
+echo 'Generando el initramfs Live con el tema de arranque de AyusOS...'
+chroot "$raiz" plymouth-set-default-theme ayusos
+kernels=("$raiz"/boot/vmlinuz-*)
+if (( ${#kernels[@]} != 1 )) || [[ ! -f "${kernels[0]}" ]]; then
+    echo 'Se esperaba un único kernel en la base Debian Live.' >&2
+    exit 1
+fi
+kernel=${kernels[0]##*/vmlinuz-}
+xorriso -osirrox on -indev "$base" \
+    -extract "/live/vmlinuz-$kernel" "$trabajo/vmlinuz.base" \
+    -extract /live/vmlinuz "$trabajo/vmlinuz.alias"
+cmp -- "${kernels[0]}" "$trabajo/vmlinuz.base"
+cmp -- "${kernels[0]}" "$trabajo/vmlinuz.alias"
+# live-tools omite update-initramfs si el anfitrión también es una sesión Live.
+chroot "$raiz" mkinitramfs -o /tmp/ayusos-initrd.img "$kernel"
+mv -- "$raiz/tmp/ayusos-initrd.img" "$raiz/boot/initrd.img-$kernel"
+cp -- "$raiz/boot/initrd.img-$kernel" "$trabajo/initrd.img"
+lsinitramfs "$trabajo/initrd.img" > "$trabajo/initrd.files"
+for ruta in ayusos.plymouth ayusos.script ayusos.png; do
+    grep -Fxq "usr/share/plymouth/themes/ayusos/$ruta" "$trabajo/initrd.files"
+done
+grep -Eq '(^|/)plymouth/script\.so$' "$trabajo/initrd.files"
 
 # Estado temporal que no debe formar parte de la imagen.
 rm -f -- "$raiz/etc/apt/sources.list.d/zz-sources.list"
@@ -228,14 +463,79 @@ done
 montajes=()
 
 echo 'Validando los paquetes y archivos críticos...'
-for paquete in base-files gnome-shell gdm3 network-manager live-boot live-config live-config-systemd calamares google-chrome-stable gnome-terminal timeshift aio-debian-gui ayusos-branding ayusos-release; do
+for paquete in base-files gnome-shell gdm3 network-manager live-boot live-config live-config-systemd calamares google-chrome-stable gnome-terminal timeshift aio-debian-gui ayusos-control-center ayusos-branding ayusos-release; do
     [[ "$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}' "$paquete" 2>/dev/null)" == installed ]] || {
         echo "Falta el paquete obligatorio: $paquete" >&2
         exit 1
     }
 done
+for paquete in aio-debian-gui ayusos-control-center; do
+    case "$paquete" in
+        aio-debian-gui) version_esperada=$version_aio_deb ;;
+        ayusos-control-center) version_esperada=$version_aio ;;
+    esac
+    version_instalada=$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${Version}' "$paquete")
+    if [[ "$version_instalada" != "$version_esperada" ]]; then
+        printf 'La imagen contiene %s %s y se esperaba %s.\n' \
+            "$paquete" "$version_instalada" "$version_esperada" >&2
+        exit 1
+    fi
+done
 if dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}\n' kitty 2>/dev/null | grep -qx installed; then
     echo 'Kitty sigue instalado en la imagen.' >&2
+    exit 1
+fi
+for paquete in "${paquetes_protegidos[@]}"; do
+    [[ "$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}' "$paquete" 2>/dev/null)" == installed ]] || {
+        echo "La limpieza ha retirado un componente protegido: $paquete" >&2
+        exit 1
+    }
+done
+for archivo in "${archivos_protegidos[@]}"; do
+    [[ -s "$raiz/$archivo" ]] || {
+        echo "La limpieza ha retirado un archivo protegido: $archivo" >&2
+        exit 1
+    }
+done
+[[ -x "$raiz/usr/bin/grub-btrfsd" ]]
+[[ -x "$raiz/etc/grub.d/41_snapshots-btrfs" ]]
+for paquete in "${meta_paquetes[@]}" "${paquetes_omitidos[@]}"; do
+    if [[ "$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}' "$paquete" 2>/dev/null || true)" == installed ]]; then
+        echo "La aplicación descartada sigue instalada: $paquete" >&2
+        exit 1
+    fi
+done
+for archivo in \
+    org.gnome.Contacts.desktop \
+    org.gnome.Weather.desktop \
+    org.gnome.clocks.desktop \
+    org.gnome.Maps.desktop \
+    org.gnome.Music.desktop \
+    org.gnome.Totem.desktop \
+    org.gnome.Tour.desktop \
+    yelp.desktop \
+    org.gnome.Evince.desktop \
+    org.gnome.Papers.desktop \
+    org.gnome.Shotwell.desktop \
+    org.gnome.Software.desktop \
+    org.gnome.Logs.desktop \
+    org.freedesktop.MalcontentControl.desktop \
+    setup-mozc.desktop \
+    ibus-setup-mozc-jp.desktop \
+    org.gnome.Evolution.desktop \
+    firefox-esr.desktop; do
+    [[ ! -e "$raiz/usr/share/applications/$archivo" ]] || {
+        echo "Sigue presente el lanzador descartado: $archivo" >&2
+        exit 1
+    }
+done
+if [ -e "$raiz/usr/share/applications/ayusos-actualizar.desktop" ]; then
+    echo 'El lanzador Actualizar AyusOS es redundante con el Centro de Control y no debe estar instalado.' >&2
+    exit 1
+fi
+grep -Fxq 'Icon=ayusos-instalar' "$raiz/usr/share/applications/ayusos-instalar.desktop"
+if grep -Fq 'org.gnome.Papers.desktop' "$raiz/usr/share/applications/mimeapps.list"; then
+    echo 'La asociación de PDF todavía apunta a una aplicación retirada.' >&2
     exit 1
 fi
 [[ -L "$raiz/etc/os-release" && $(readlink "$raiz/etc/os-release") == ayusos-release ]]
@@ -246,6 +546,10 @@ grep -Fq "version: \"$version\"" "$raiz/etc/calamares/branding/ayusos/branding.d
 grep -Fq 'picture-uri-dark=' "$raiz/etc/dconf/db/local.d/10-ayusos-branding"
 grep -Fq 'ayusos-oscuro.jpg' "$raiz/etc/dconf/db/local.d/10-ayusos-branding"
 grep -Fq 'org.gnome.Terminal.desktop' "$raiz/etc/dconf/db/local.d/20-ayusos-extensions"
+grep -Fq "'ayusos-instalar.desktop'" "$raiz/etc/dconf/db/local.d/20-ayusos-extensions" || {
+    echo 'El dock de la sesion Live no incluye el lanzador del instalador.' >&2
+    exit 1
+}
 if grep -Fq 'kitty.desktop' "$raiz/etc/dconf/db/local.d/20-ayusos-extensions"; then
     echo 'La configuración del escritorio todavía apunta a Kitty.' >&2
     exit 1
@@ -253,12 +557,27 @@ fi
 for archivo in \
     "$raiz/usr/share/backgrounds/ayusos/ayusos-claro.jpg" \
     "$raiz/usr/share/backgrounds/ayusos/ayusos-oscuro.jpg" \
+    "$raiz/usr/share/backgrounds/ayusos/ayusos-pliegues-claro.jpg" \
+    "$raiz/usr/share/backgrounds/ayusos/ayusos-pliegues-oscuro.jpg" \
+    "$raiz/usr/share/gnome-background-properties/ayusos-pliegues.xml" \
     "$raiz/usr/share/applications/aio-debian-gui.desktop" \
     "$raiz/usr/share/applications/org.gnome.Terminal.desktop" \
     "$raiz/usr/share/applications/ayusos-instalar.desktop" \
+    "$raiz/usr/share/icons/hicolor/scalable/apps/ayusos-instalar.svg" \
     "$raiz/usr/share/gdm/dconf/99-zz-ayusos-accent" \
     "$raiz/usr/share/keyrings/ayusos-archive.gpg" \
-    "$raiz/etc/apt/sources.list.d/ayusos.sources"; do
+    "$raiz/etc/apt/sources.list.d/ayusos.sources" \
+    "$raiz/usr/lib/calamares/modules/ayusos-aio-setup/module.desc" \
+    "$raiz/usr/lib/calamares/modules/ayusos-aio-setup/main.py" \
+    "$raiz/etc/calamares/modules/ayusos-aio-setup.conf" \
+    "$raiz/etc/calamares/modules/finished.conf" \
+    "$raiz/etc/live/tools/90-ayusos-installer.conf" \
+    "$raiz/etc/systemd/system/ayusos-onboarding.service" \
+    "$raiz/etc/gdm3/conf.d/99-ayusos-onboarding.conf" \
+    "$raiz/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery" \
+    "$raiz/usr/share/polkit-1/actions/es.aiodebian.gui.recovery.policy" \
+    "$raiz/usr/local/libexec/ayusos-recovery-session" \
+    "$raiz/etc/xdg/autostart/ayusos-recovery.desktop"; do
     [[ -s "$archivo" ]] || {
         echo "Falta el archivo obligatorio: $archivo" >&2
         exit 1
@@ -266,9 +585,20 @@ for archivo in \
 done
 [[ -x "$raiz/usr/lib/ayusos/actualizar-terminal" ]]
 [[ -x "$raiz/usr/local/libexec/ayusos-finalizar-instalacion" ]]
+[[ -x "$raiz/usr/local/libexec/ayusos-reiniciar-instalador" ]]
+[[ -x "$raiz/usr/bin/ayusos-onboarding-graphical" ]]
+[[ -x "$raiz/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery" ]]
+[[ -x "$raiz/usr/local/libexec/ayusos-recovery-session" ]]
+[[ -L "$raiz/etc/systemd/system/graphical.target.wants/ayusos-onboarding.service" ]]
+[[ -L "$raiz/etc/systemd/system/graphical.target.wants/ayusos-aio-inicial.service" ]]
 
 dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}\t${binary:Package}\t${Version}\n' |
     awk -F '\t' '$1 == "installed" { print $2 "\t" $3 }' > "$trabajo/filesystem.packages"
+
+if awk '$1 ~ /(^|-)mozc($|[-:])/ { print; encontrado=1 } END { exit !encontrado }' "$trabajo/filesystem.packages"; then
+    echo 'La ISO todavía contiene paquetes de Mozc.' >&2
+    exit 1
+fi
 
 echo 'Creando el nuevo sistema de archivos SquashFS...'
 mksquashfs "$raiz" "$trabajo/filesystem.squashfs" -noappend -comp zstd \
@@ -280,12 +610,14 @@ python3 "$repositorio/remaster/ajustar-arranque.py" \
     "$iso/isolinux/live.cfg" \
     "$iso/isolinux/menu.cfg" \
     "$iso/boot/grub/live-theme/theme.txt"
+grep -q 'menuentry "AyusOS Recovery"' "$iso/boot/grub/grub.cfg"
+grep -q 'ayusos-recovery' "$iso/boot/grub/grub.cfg"
+grep -q '^label ayusos-recovery' "$iso/isolinux/live.cfg"
+grep -q 'ayusos-recovery' "$iso/isolinux/live.cfg"
 cp -- "$repositorio/config/includes.binary/boot/grub/splash.png" "$iso/boot/grub/splash.png"
 cp -- "$repositorio/config/includes.binary/isolinux/splash.png" "$iso/isolinux/splash.png"
 printf 'AyusOS Linux %s (base Debian Live GNOME)\n' "$version" > "$iso/.disk/info"
 printf 'Remastered from official Debian Live GNOME ISO\nBase: %s\nAyusOS version: %s\n' "$nombre_base" "$version" > "$iso/.disk/generator"
-# Evita que Ventoy aplique su hook a la ISO y la arranque como CD virtual.
-: > "$iso/ventoy.dat"
 
 actualizar_suma() {
     local manifiesto=$1 archivo=$2 ruta_iso=$3 algoritmo=$4 hash
@@ -301,6 +633,8 @@ actualizar_suma() {
 modificados=(
     'live/filesystem.squashfs'
     'live/filesystem.packages'
+    'live/initrd.img'
+    "live/initrd.img-$kernel"
     'boot/grub/grub.cfg'
     'boot/grub/splash.png'
     'boot/grub/live-theme/theme.txt'
@@ -309,12 +643,12 @@ modificados=(
     'isolinux/splash.png'
     '.disk/info'
     '.disk/generator'
-    'ventoy.dat'
 )
 for ruta in "${modificados[@]}"; do
     case "$ruta" in
         live/filesystem.squashfs) archivo=$trabajo/filesystem.squashfs ;;
         live/filesystem.packages) archivo=$trabajo/filesystem.packages ;;
+        live/initrd.img|live/initrd.img-"$kernel") archivo=$trabajo/initrd.img ;;
         *) archivo=$iso/$ruta ;;
     esac
     actualizar_suma "$trabajo/sha256sum.txt" "$archivo" "$ruta" sha256
@@ -326,6 +660,8 @@ xorriso -indev "$base" -outdev "$trabajo/resultado.iso" \
     -volid "AYUSOS_${version//./}" \
     -map "$trabajo/filesystem.squashfs" /live/filesystem.squashfs \
     -map "$trabajo/filesystem.packages" /live/filesystem.packages \
+    -map "$trabajo/initrd.img" /live/initrd.img \
+    -map "$trabajo/initrd.img" "/live/initrd.img-$kernel" \
     -map "$trabajo/sha256sum.txt" /sha256sum.txt \
     -map "$trabajo/md5sum.txt" /md5sum.txt \
     -map "$iso/boot/grub/grub.cfg" /boot/grub/grub.cfg \
@@ -336,7 +672,6 @@ xorriso -indev "$base" -outdev "$trabajo/resultado.iso" \
     -map "$iso/isolinux/splash.png" /isolinux/splash.png \
     -map "$iso/.disk/info" /.disk/info \
     -map "$iso/.disk/generator" /.disk/generator \
-    -map "$iso/ventoy.dat" /ventoy.dat \
     -boot_image any replay
 
 xorriso -osirrox on -indev "$trabajo/resultado.iso" -extract /sha256sum.txt "$trabajo/sha256sum.final"
@@ -350,5 +685,10 @@ cd -- "$(dirname "$salida")"
 sha256sum -- "$(basename "$salida")" > "$salida.sha256"
 if [[ -n ${SUDO_UID:-} && -n ${SUDO_GID:-} ]]; then
     chown "$SUDO_UID:$SUDO_GID" -- "$salida" "$salida.sha256"
+else
+    propietario=$(stat -c '%u:%g' -- "$repositorio")
+    if [[ "$propietario" != 0:0 ]]; then
+        chown "$propietario" -- "$salida" "$salida.sha256"
+    fi
 fi
 printf '\nISO creada: %s\nSHA-256: %s\n' "$salida" "$(awk '{print $1}' "$salida.sha256")"

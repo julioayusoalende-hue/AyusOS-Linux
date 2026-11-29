@@ -3,6 +3,6 @@ Type=Application
 Name=Instalar AyusOS
 Comment=Instalador gráfico de AyusOS Linux
 Exec=/usr/local/libexec/ayusos-instalar
-Icon=ayusos
+Icon=ayusos-instalar
 Terminal=false
 Categories=System;

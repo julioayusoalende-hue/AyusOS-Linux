@@ -6,5 +6,12 @@ DEBIAN_FRONTEND=noninteractive apt-get -y --autoremove purge \
     calamares calamares-settings-debian \
     live-boot live-boot-doc live-config live-config-doc live-config-systemd \
     live-tools live-task-localisation live-task-recommended
+# Regenerar después de retirar los hooks de live-boot del sistema instalado.
+update-initramfs -u -k all
 rm -rf -- /etc/calamares
+rm -f -- /etc/live/tools/90-ayusos-installer.conf /usr/local/libexec/ayusos-reiniciar-instalador
 rm -f -- /usr/share/applications/ayusos-instalar.desktop /usr/local/libexec/ayusos-instalar
+# El icono del instalador solo tiene sentido en la sesion Live: retirarlo del
+# dock del sistema instalado para no dejar un lanzador sin aplicacion.
+sed -i "s/'ayusos-instalar.desktop', //" /etc/dconf/db/local.d/20-ayusos-extensions
+dconf update
