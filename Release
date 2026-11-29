@@ -1,13 +1,13 @@
 Architectures: amd64 all
-Date: Sun, 29 Nov 2026 08:37:16 +0000
+Date: Sun, 29 Nov 2026 18:34:38 +0000
 Description: Canal estable de AyusOS Linux
 Label: AyusOS
 Origin: AyusOS
 MD5Sum:
- eb0f84fe1ef08b9bb3a992ac71559541             2140 Packages
+ 73fae65858b4a6e73c472a6b53e358dc              679 Packages
 SHA1:
- c9e546557b235427dc787d82ebe4ec181220f12d             2140 Packages
+ 1a4491f413adc27f1bbf91355ef820561cf9aa86              679 Packages
 SHA256:
- 6d94f0efe47866228b1d34750e2e9cd9c888b0558cd07f4092b0d941582fd03e             2140 Packages
+ db0680596991353d3ee4a07626dfe43950776c77efba2a37a12846d6f037d481              679 Packages
 SHA512:
- 3a82347773761b4804425f721f1c71b74b722c886281260d416b76c381539e8148ce44e6888721d7f5df6977feee73e100ecebe42bf163c904cc6362bcde8726             2140 Packages
+ 05ece33da81b848d2fea28edd58c4a4854d50ddd0a52896bc87a4e064a1275d986eccf1192eddd506c6f008f86e59f9ec9969a60a3cbaf2377b523eb77c2c47f              679 Packages

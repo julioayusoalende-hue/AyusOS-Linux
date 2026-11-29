@@ -12,31 +12,3 @@ SHA512: 970d12fe5fbde931424f60c84b034a0f823dd3016980dc2c856fc9dae025e7b68d3d333b
 Description: Canal oficial de actualizaciones de AyusOS Linux
  Instala el llavero público y activa el repositorio APT de AyusOS Linux.
 
-Package: ayusos-branding
-Architecture: all
-Version: 1.5
-Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
-Depends: desktop-base
-Filename: ./ayusos-branding_1.5_all.deb
-Size: 176380
-MD5sum: 3e90fd0736d57b102f257a244f5a3d2c
-SHA1: 0b168002db4458ea864efe74a8907fd47bdfe21c
-SHA256: a0b517a7084bf52cb793d8928d1347be239b8c1439762161372a66249daeabd0
-SHA512: 753cfed8e2d9d3d719c69c0ea67fda4089207e1eb5306b75cddbd1bfd67c522dba496b6bbc1f5e43deb761f89634a2a8db38b0a8067b1b3216bef2829c431cdd
-Description: Identidad visual de AyusOS Linux para GNOME
- Instala el logotipo de AyusOS en las rutas de identidad del distribuidor.
-
-Package: ayusos-release
-Architecture: all
-Version: 1.5
-Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
-Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui (>= 1:1.6.8), ayusos-branding (>= 1.5), btrfs-progs, celluloid, dconf-cli, deluge, gnome-terminal, libreoffice-gtk3, pkexec, python3-apt, timeshift
-Filename: ./ayusos-release_1.5_all.deb
-Size: 4288
-MD5sum: 4d5ee4ccd7661ecca1b0e41bfe9b1b05
-SHA1: f210d4b10e8089749b25f56f59c4336218e60f85
-SHA256: dc435431916d82639491a01e54ae34cf3a5254f893a1818352d4cc23f2752bd1
-SHA512: 7ee5b3c399fa3ab29395c81d590d5d55ed807ce1ed4f142efb1b7c86ebfad0d206c3c6ab5331cb21bae19df5f4fca123ad8f8187167998e17383b968cca0340f
-Description: Identidad, aplicaciones y actualización de AyusOS Linux
- Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
-
