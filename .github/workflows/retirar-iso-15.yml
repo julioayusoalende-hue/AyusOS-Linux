@@ -15,8 +15,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/462165463" --jq .tag_name | grep -Fx v1.5
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/462165463" -F draft=true --jq .draft | grep -Fx true
           gh api "repos/$GITHUB_REPOSITORY/releases/462165463" | jq -e '.draft and ([.assets[] | select(.name | test("^AyusOS-Linux-1.5-amd64[.]iso[.]part-0[1-4]$"))] | length == 4) and any(.assets[]; .name == "AyusOS-Linux-1.5-amd64.iso.sha256")' >/dev/null
       - name: Retirar la copia pública de SourceForge
         env:
