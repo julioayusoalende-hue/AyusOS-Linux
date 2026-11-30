@@ -1,8 +1,8 @@
 NAME="AyusOS Linux"
-PRETTY_NAME="AyusOS Linux 1.5 (base Debian 13)"
+PRETTY_NAME="AyusOS Linux 1.5.1 (base Debian 13)"
 ID=debian
 VERSION_ID="13"
-AYUSOS_VERSION="1.5"
+AYUSOS_VERSION="1.5.1"
 LOGO=ayusos
 VERSION_CODENAME=trixie
 DEBIAN_CODENAME=trixie

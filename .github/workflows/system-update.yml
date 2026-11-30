@@ -1,0 +1,71 @@
+name: Publicar corrección del sistema AyusOS
+on:
+  push:
+    branches: [update/1.5.1-package-shortcuts]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayusos-apt-stable-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar herramientas de comprobación y publicación
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils gnupg desktop-file-utils
+      - name: Probar accesos y construir la actualización
+        run: |
+          python3 -m unittest discover -s tests
+          bash -n scripts/build-system-update.sh scripts/publish-system-update.sh remaster/release/DEBIAN/postinst
+          desktop-file-validate remaster/release/usr/share/applications/ayusos-*.desktop
+          bash scripts/build-system-update.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-system-update-1.5.1
+          path: dist/*
+          if-no-files-found: error
+      - name: Verificar firma disponible para el canal instalado
+        env:
+          PRIVATE_KEY: ${{ secrets.AYUSOS_GPG_PRIVATE_KEY || secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$PRIVATE_KEY" || {
+            echo '::error::Falta AYUSOS_GPG_PRIVATE_KEY (o GPG_PRIVATE_KEY) para firmar el canal APT de AyusOS.'
+            exit 1
+          }
+          export GNUPGHOME="$RUNNER_TEMP/ayusos-update-gnupg"
+          mkdir -m 0700 -p "$GNUPGHOME"
+          printf '%s' "$PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --list-secret-keys CBE7E02EAAD09810CE50D8AF16B0C8765F888B18 >/dev/null
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+      - name: Verificar que AiO 1.6.11 estable está publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.6.11 --repo julioayusoalende-hue/AIO-Debian-GUI --json isDraft,isPrerelease --jq '(.isDraft == false) and (.isPrerelease == false)' | grep -Fx true
+      - uses: actions/checkout@v4
+        with:
+          ref: apt-stable
+          path: apt-site
+      - name: Firmar y desplegar el canal de AyusOS
+        env:
+          GPG_PASSPHRASE: ${{ secrets.AYUSOS_GPG_PASSPHRASE || secrets.GPG_PASSPHRASE }}
+        run: |
+          bash scripts/publish-system-update.sh dist/ayusos-release_1.5.1_all.deb apt-site
+          git -C apt-site config user.name 'github-actions[bot]'
+          git -C apt-site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C apt-site add -- Packages Packages.gz Release InRelease Release.gpg
+          git -C apt-site add -f -- ayusos-release_1.5.1_all.deb
+          git -C apt-site diff --cached --quiet || git -C apt-site commit -m 'Publicar actualización del sistema AyusOS 1.5.1'
+          git -C apt-site push origin HEAD:apt-stable
+      - name: Publicar descarga de la corrección
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.1-update dist/ayusos-release_1.5.1_all.deb dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --title 'AyusOS Linux 1.5.1 — actualización del sistema' \
+            --notes-file updates/1.5.1.md --latest=false

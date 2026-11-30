@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Actualización de paquetes
+Name[en]=Package updates
+Name[fr]=Mise à jour des paquets
+Name[zh_CN]=软件包更新
+Comment=Ejecuta el mantenimiento estándar de AiO y muestra el resultado de cada operación
+Exec=aio-debian-gui --maintenance-standard
+TryExec=aio-debian-gui
+Icon=ayusos-actualizacion-paquetes
+Terminal=false
+StartupNotify=true
+StartupWMClass=Aio-debian-gui
+Categories=System;PackageManager;
+Keywords=actualizar;paquetes;mantenimiento;apt;flatpak;
