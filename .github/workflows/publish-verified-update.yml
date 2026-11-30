@@ -1,0 +1,62 @@
+name: Publicar corrección verificada del canal v3
+on:
+  push:
+    branches: [update/1.5.1-package-shortcuts]
+    paths: [.github/workflows/publish-verified-update.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar el canal firmado y el paquete de corrección
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/ayusos-verify-only"
+          mkdir -m 0700 -p "$GNUPGHOME"
+          mkdir -p dist
+          gpg --batch --dearmor --output "$GNUPGHOME/verify.gpg" updates/ayusos-archive.asc
+          base=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3
+          curl --fail --silent --show-error "$base/InRelease" -o "$RUNNER_TEMP/InRelease"
+          gpgv --keyring "$GNUPGHOME/verify.gpg" --output "$RUNNER_TEMP/Release" "$RUNNER_TEMP/InRelease"
+          curl --fail --silent --show-error "$base/Packages" -o "$RUNNER_TEMP/Packages"
+          python3 - <<'PY'
+          import hashlib, os, re, urllib.request
+          from pathlib import Path
+          directory = Path(os.environ["RUNNER_TEMP"])
+          packages = (directory / "Packages").read_bytes()
+          release = (directory / "Release").read_text()
+          expected = re.search(r"^SHA256:\n((?: .+\n)+)", release, re.M)[1]
+          expected_hash = next(line.split()[0] for line in expected.splitlines() if line.split()[2] == "Packages")
+          assert hashlib.sha256(packages).hexdigest() == expected_hash
+          selected = []
+          for paragraph in packages.decode().split("\n\n"):
+              fields = dict(line.split(": ", 1) for line in paragraph.splitlines() if ": " in line and not line[0].isspace())
+              if fields.get("Package") == "ayusos-release" and fields.get("Version") == "1.5.1":
+                  selected.append(fields)
+          assert len(selected) == 1
+          entry = selected[0]
+          name = "ayusos-release_1.5.1_all.deb"
+          assert entry["Filename"] == "./" + name and int(entry["Size"]) < 1024 * 1024
+          url = "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/" + name
+          with urllib.request.urlopen(url, timeout=30) as response:
+              data = response.read(1024 * 1024 + 1)
+          assert len(data) == int(entry["Size"]) and hashlib.sha256(data).hexdigest() == entry["SHA256"]
+          Path("dist", name).write_bytes(data)
+          Path("dist/SHA256SUMS").write_text(entry["SHA256"] + "  " + name + "\n")
+          PY
+          test "$(dpkg-deb -f dist/ayusos-release_1.5.1_all.deb Package)" = ayusos-release
+          test "$(dpkg-deb -f dist/ayusos-release_1.5.1_all.deb Version)" = 1.5.1
+      - name: Comprobar que la migración firmada de AiO está publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.6.12 --repo julioayusoalende-hue/AIO-Debian-GUI --json isDraft,isPrerelease --jq '(.isDraft == false) and (.isPrerelease == false)' | grep -Fx true
+      - name: Publicar la descarga de la corrección firmada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.5.1-update dist/ayusos-release_1.5.1_all.deb dist/SHA256SUMS --clobber
+          gh release edit v1.5.1-update --draft=false --latest=false \
+            --title 'AyusOS Linux 1.5.1 — actualización del sistema' --notes-file updates/1.5.1.md
