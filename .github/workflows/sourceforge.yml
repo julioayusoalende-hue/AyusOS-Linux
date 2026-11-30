@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   mirror:
+    if: github.event_name == 'workflow_dispatch' || !endsWith(github.event.release.tag_name, '-update')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
