@@ -29,8 +29,8 @@ class SystemUpdateTests(unittest.TestCase):
         version = re.search(r"^Version: (.+)$", control, re.M)[1]
         self.assertEqual(version, "1.5.1")
         self.assertIn('AYUSOS_VERSION="' + version + '"', (PACKAGE / "etc/ayusos-release").read_text())
-        self.assertIn("aio-debian-gui (>= 1:1.6.11)", control)
-        self.assertIn("ayusos-control-center (>= 1.6.11)", control)
+        self.assertIn("aio-debian-gui (>= 1:1.6.12)", control)
+        self.assertIn("ayusos-control-center (>= 1.6.12)", control)
 
 
 if __name__ == "__main__":

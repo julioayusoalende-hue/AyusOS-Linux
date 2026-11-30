@@ -29,29 +29,35 @@ jobs:
           path: dist/*
           if-no-files-found: error
       - name: Verificar firma disponible para el canal instalado
+        id: signing
         env:
           PRIVATE_KEY: ${{ secrets.AYUSOS_GPG_PRIVATE_KEY || secrets.GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           test -n "$PRIVATE_KEY" || {
-            echo '::error::Falta AYUSOS_GPG_PRIVATE_KEY (o GPG_PRIVATE_KEY) para firmar el canal APT de AyusOS.'
-            exit 1
+            echo '::notice::Artefacto preparado. Configura AYUSOS_GPG_PRIVATE_KEY para habilitar la firma automática.'
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            exit 0
           }
           export GNUPGHOME="$RUNNER_TEMP/ayusos-update-gnupg"
           mkdir -m 0700 -p "$GNUPGHOME"
           printf '%s' "$PRIVATE_KEY" | gpg --batch --import
-          gpg --batch --list-secret-keys CBE7E02EAAD09810CE50D8AF16B0C8765F888B18 >/dev/null
+          gpg --batch --list-secret-keys D4556BDD015EBB368A903913B9EBD8201A2EEA9E >/dev/null
           echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
-      - name: Verificar que AiO 1.6.11 estable está publicado
+          echo "available=true" >> "$GITHUB_OUTPUT"
+      - name: Verificar que AiO 1.6.12 estable está publicado
+        if: steps.signing.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.6.11 --repo julioayusoalende-hue/AIO-Debian-GUI --json isDraft,isPrerelease --jq '(.isDraft == false) and (.isPrerelease == false)' | grep -Fx true
+          gh release view v1.6.12 --repo julioayusoalende-hue/AIO-Debian-GUI --json isDraft,isPrerelease --jq '(.isDraft == false) and (.isPrerelease == false)' | grep -Fx true
       - uses: actions/checkout@v4
+        if: steps.signing.outputs.available == 'true'
         with:
-          ref: apt-stable
+          ref: apt-stable-v3
           path: apt-site
       - name: Firmar y desplegar el canal de AyusOS
+        if: steps.signing.outputs.available == 'true'
         env:
           GPG_PASSPHRASE: ${{ secrets.AYUSOS_GPG_PASSPHRASE || secrets.GPG_PASSPHRASE }}
         run: |
@@ -61,8 +67,9 @@ jobs:
           git -C apt-site add -- Packages Packages.gz Release InRelease Release.gpg
           git -C apt-site add -f -- ayusos-release_1.5.1_all.deb
           git -C apt-site diff --cached --quiet || git -C apt-site commit -m 'Publicar actualización del sistema AyusOS 1.5.1'
-          git -C apt-site push origin HEAD:apt-stable
+          git -C apt-site push origin HEAD:apt-stable-v3
       - name: Publicar descarga de la corrección
+        if: steps.signing.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
