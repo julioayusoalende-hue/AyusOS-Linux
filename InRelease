@@ -1,0 +1,27 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: AyusOS
+Label: AyusOS
+Architectures: amd64 all
+Description: Canal estable de AyusOS Linux
+Date: Mon, 30 Nov 2026 11:26:04 +0000
+MD5Sum:
+ 6262d87d9b31b788b242f7f535e8c042              703 Packages
+ d0bc9ff5e4dede52ac60c5c976d2955f              492 Packages.gz
+SHA1:
+ 68ea0e1080d5ae3a63b7ae6e0e06f0fd2608256b              703 Packages
+ 272163773dddb54919a358e27c9ccd9d5ab64275              492 Packages.gz
+SHA256:
+ 8254940a5ec2443a0ab397f6d6a059ae0b5e2b4e8b83646e1c0fd8de4975b34f              703 Packages
+ b33b7917de501fae55de3bf233454e71a612d5bc59a194874ab7289ae664dbdd              492 Packages.gz
+SHA512:
+ 833ab49d31cff82db20d2a64fd031d98ee0f26db205e68636a09c3b6dd2da962c5982f7b84b01e94f8f03a216a018ee48d6b2e3c000d90e5ed4bf3b74769316a              703 Packages
+ 3e18ac655b1deef09195211f23c24cd2e2640a4b7f9d209685dd0da20909f3132ac3e3eaca0a2bb74a2f28046357a66ac08a577b0e682f81d7f115af6792e539              492 Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYIAB0WIQTUVWvdAV67NoqQORO569ggGi7qngUCaw1dTAAKCRC569ggGi7q
+nkEEAQCnMDVjAjdaY3evVc1EQhUzZz+pv42UnlzWMBd6JjttqgD+J/dnNU00LbFW
+snL5eAFF43+4dd+b5x2Itqxj7azx4gg=
+=l/GL
+-----END PGP SIGNATURE-----

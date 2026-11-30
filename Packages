@@ -1,0 +1,13 @@
+Package: ayusos-release
+Version: 1.5.1
+Architecture: all
+Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
+Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui (>= 1:1.6.12), ayusos-control-center (>= 1.6.12), btrfs-progs, celluloid, dconf-cli, deluge, gnome-terminal, libreoffice-gtk3, pkexec, python3-apt, timeshift
+Filename: ./ayusos-release_1.5.1_all.deb
+Size: 4796
+MD5sum: 29f43490a5a37af46bf0787de68e16d0
+SHA1: 3acea1fb1de806bdab9acf4a88d26cccae6e4b12
+SHA256: bec9e9d917dbcb4df340f091c5e610923af69870719d6a755a40ff474cecafef
+Description: Identidad, aplicaciones y actualización de AyusOS Linux
+ Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
+
