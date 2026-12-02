@@ -16,6 +16,8 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 ---
 
+**Versión actual documentada: AyusOS Linux 1.5**, basada en Debian 13. La descarga y las instrucciones de compilación de esta página corresponden a la etiqueta `v1.5-recovery`.
+
 ## AyusOS en imágenes
 
 [![Escritorio GNOME con el fondo claro de AyusOS y el dock de aplicaciones](docs/capturas/escritorio-claro.png)](docs/capturas/escritorio-claro.png)
@@ -37,7 +39,7 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 </details>
 
-*Capturas de una compilación de prueba de la 1.3. En algunas se ve Kitty en el dock; la versión publicada incluye Terminal de GNOME.*
+*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión actual 1.5. En algunas se ve Kitty en el dock.*
 
 ## Probar desde un USB
 
@@ -48,22 +50,12 @@ Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz
 3. **Arranca desde el USB.** Reinicia con la memoria conectada y elígela en el menú de arranque del equipo. La tecla depende del fabricante; suele ser **F12**, **Esc** o **F9**.
 4. **Prueba el escritorio en modo Live.** Elige la opción de arranque Live para explorar GNOME sin instalar el sistema. Si solo quieres probarlo, no abras **Instalar AyusOS** (Calamares). Al terminar, apaga el equipo y retira el USB para volver a tu sistema habitual.
 
-## Construir AyusOS Linux 1.2
-
-La versión 1.2 parte de la ISO estable 1.1 con el icono del actualizador. Conserva Calamares y añade el recorrido durante la instalación y seis fondos claros y oscuros. La receta comprueba el SHA-256 de la ISO base antes de reconstruirla.
-
-```bash
-sudo apt install xorriso squashfs-tools
-sudo ./remaster/crear-iso-recorrido.sh AyusOS-Linux-1.1-icono-actualizador-amd64.iso AyusOS-Linux-1.2-amd64.iso
-sha256sum -c AyusOS-Linux-1.2-amd64.iso.sha256
-```
-
 ## El escritorio
 
 | Al iniciar AyusOS | Qué encontrarás |
 | --- | --- |
 | **Sesión GNOME** | Escritorio GNOME, inicio de sesión con GDM y conexiones de red gestionadas por NetworkManager. |
-| **Español de España** | Sesión Live con teclado español, horario de Madrid y Firefox ESR con traducción al español. |
+| **Español de España** | Sesión Live con teclado español, horario de Madrid y Google Chrome como navegador principal. |
 | **Base Debian 13** | Paquetes de Debian estable «trixie» y acceso al componente de firmware para hardware que lo necesita. |
 | **Modo Live e instalación** | La ISO para PC Intel y AMD de 64 bits permite probar el escritorio en modo Live e instalarlo con Calamares. |
 
@@ -91,25 +83,26 @@ AyusOS 1.5 incluye **AiO Debian GUI 1.6.8**. La receta de la 1.5 descarga en cad
 
 ## Construir la ISO
 
-Para reconstruir la versión actual, consulta las [instrucciones de compilación de la etiqueta v1.5-recovery](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery). La receta usa la ISO Live oficial de Debian 13 con GNOME.
+Estas instrucciones reconstruyen **AyusOS Linux 1.5** desde la etiqueta `v1.5-recovery`. La receta remasteriza la ISO Live oficial de Debian 13 con GNOME y conserva su base de escritorio e instalador Calamares.
 
-<details>
-<summary>Ver la receta histórica de compilación de la 0.1</summary>
-
-En Debian 13 amd64, con conexión a Internet y espacio para el sistema descomprimido y la imagen, ejecuta:
+Necesitas Debian 13 amd64, conexión a Internet, permisos de administrador y **al menos 22 GB libres**. En una carpeta donde todavía no exista `AyusOS-Linux`, ejecuta:
 
 ```bash
 sudo apt update
-sudo apt install git live-build curl ca-certificates
-git clone https://github.com/julioayusoalende-hue/AyusOS-Linux.git
+sudo apt install git xorriso squashfs-tools curl gpgv python3 ca-certificates initramfs-tools-core
+git clone --branch v1.5-recovery --depth 1 https://github.com/julioayusoalende-hue/AyusOS-Linux.git
 cd AyusOS-Linux
 sudo ./construir.sh
-sha256sum -c AyusOS-Linux-0.1-amd64.iso.sha256
+sha256sum -c AyusOS-Linux-1.5-amd64.iso.sha256
 ```
 
-La imagen **AyusOS-Linux-0.1-amd64.iso** queda junto al script. Cada compilación utiliza su propio directorio `compilacion.*`. Si se interrumpe, entra en ese directorio y ejecuta `sudo lb clean --purge` antes de eliminarlo.
+La imagen **AyusOS-Linux-1.5-amd64.iso** y su archivo SHA-256 quedan en el directorio del repositorio. La receta obtiene la versión del paquete `ayusos-release`, que en esta etiqueta es `1.5`.
 
-</details>
+La etiqueta conserva documentación anterior que menciona la 1.4; para compilar la 1.5, utiliza los comandos de esta página. La rama `main` conserva también recetas anteriores: clona la etiqueta indicada para utilizar el código de la versión 1.5.
+
+### Referencias históricas
+
+Las recetas de las versiones 0.1 y 1.2 se conservan en el historial del repositorio. No corresponden al procedimiento de compilación de AyusOS 1.5. Las capturas de la galería corresponden a una prueba de la 1.3.
 
 ### Probar en GNOME Cajas
 
@@ -119,4 +112,4 @@ La imagen **AyusOS-Linux-0.1-amd64.iso** queda junto al script. Cada compilació
 
 ### Personalizar la imagen
 
-La [lista de paquetes](config/package-lists/escritorio.list.chroot) define las aplicaciones del escritorio. El [script de configuración](config/hooks/live/0900-ayusos.hook.chroot) establece la identidad de AyusOS y el idioma.
+Para personalizar la versión 1.5, trabaja sobre la etiqueta `v1.5-recovery`. Consulta la [receta de remasterizado](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/v1.5-recovery/remaster/crear-iso-debian-gnome.sh), la [configuración de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery/config) y el [paquete de versión](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery/remaster/release).
