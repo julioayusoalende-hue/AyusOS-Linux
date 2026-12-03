@@ -4,19 +4,28 @@
 
 # AyusOS Linux
 
-**Debian 13 estable · GNOME en español · AiO Debian GUI**
+**Ediciones Debian 13 y Ubuntu 26.04 LTS · GNOME en español · AiO Debian GUI**
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
 
-**[Descargar AyusOS Linux 1.5 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery)**
+**[Descargar Debian Edition 1.5 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery)**
 
-[Probar desde un USB](#probar-desde-un-usb) · [Capturas](#ayusos-en-imágenes) · [El escritorio](#el-escritorio) · [AiO Debian GUI](#aio-debian-gui) · [Construir la ISO](#construir-la-iso) · [Soporte y errores](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
+**[Descargar Ubuntu LTS Edition 1.0 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/ubuntu-v1.0)**
+
+[Ubuntu LTS Edition](#ubuntu-lts-edition) · [Probar desde un USB](#probar-desde-un-usb) · [Capturas](#ayusos-en-imágenes) · [El escritorio](#el-escritorio) · [AiO Debian GUI](#aio-debian-gui) · [Construir la ISO](#construir-la-iso) · [Soporte y errores](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
 
 </div>
 
 ---
 
-**Versión actual documentada: AyusOS Linux 1.5**, basada en Debian 13. La descarga y las instrucciones de compilación de esta página corresponden a la etiqueta `v1.5-recovery`.
+La guía de Debian Edition 1.5 corresponde a la etiqueta `v1.5-recovery`. La edición Ubuntu LTS tiene su propia guía y receta.
+
+## Ubuntu LTS Edition
+
+AyusOS Linux Ubuntu LTS Edition 1.0 está basada en **Ubuntu 26.04 LTS** para amd64. Incluye GNOME, el Centro de Control de AyusOS, Ghostty y Bazaar con Flathub. Calamares ofrece una instalación mínima o ampliada.
+
+- [Release 1.0 y descarga desde SourceForge](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/ubuntu-v1.0)
+- [Características y receta de compilación de la edición Ubuntu LTS](ubuntu/README.md)
 
 ## AyusOS en imágenes
 

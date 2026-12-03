@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida a AyusOS
+Exec=/usr/local/libexec/ayusos-bienvenida
+Icon=ayusos
+OnlyShowIn=GNOME;ubuntu;
+Terminal=false

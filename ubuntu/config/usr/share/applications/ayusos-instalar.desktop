@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar AyusOS Linux
+Name[en]=Install AyusOS Linux
+Exec=/usr/local/bin/ayusos-instalar
+Icon=ayusos-instalar
+Terminal=false
+Categories=System;

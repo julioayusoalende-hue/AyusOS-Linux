@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+"""Publica los accesos del instalador para el usuario de la sesión Live."""
+
+from pathlib import Path
+from shutil import copyfile
+from subprocess import check_output, run
+
+from gi.repository import Gio
+
+
+def preparar_accesos():
+    ajustes = Gio.Settings.new("org.gnome.shell")
+    lanzador = "ayusos-instalar.desktop"
+    favoritos = ajustes.get_strv("favorite-apps")
+    if lanzador not in favoritos:
+        ajustes.set_strv("favorite-apps", [lanzador, *favoritos])
+        Gio.Settings.sync()
+
+    run(["xdg-user-dirs-update"], check=True)
+    carpeta = Path(check_output(["xdg-user-dir", "DESKTOP"], text=True).strip())
+    if carpeta == Path.home():
+        return
+
+    origen = Path("/usr/share/applications") / lanzador
+    destino = carpeta / lanzador
+    if destino.is_symlink() or (destino.exists() and destino.read_bytes() != origen.read_bytes()):
+        return
+    if not destino.exists():
+        copyfile(origen, destino)
+        destino.chmod(0o755)
+    Gio.File.new_for_path(str(destino)).set_attribute_string(
+        "metadata::trusted", "true", Gio.FileQueryInfoFlags.NONE, None
+    )
+
+
+if __name__ == "__main__" and "boot=casper" in Path("/proc/cmdline").read_text().split():
+    preparar_accesos()

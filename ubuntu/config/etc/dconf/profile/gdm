@@ -1,0 +1,3 @@
+user-db:user
+system-db:ayusos-gdm
+file-db:/var/lib/gdm3/greeter-dconf-defaults

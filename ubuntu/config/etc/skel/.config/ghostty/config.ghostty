@@ -1,0 +1,32 @@
+# --- CONFIGURACIÓN DE FUENTES ---
+font-family =
+font-size = 10
+font-style =
+
+# Corrige la separación excesiva o compresión entre líneas
+adjust-cell-height =
+
+# Hace que el texto en negrita sea un poco más brillante
+bold-is-bright = false
+
+# --- ESTÉTICA Y DISEÑO DE VENTANA ---
+# Carga uno de los temas nativos instalados ( ghostty +list-themes )
+theme= Ubuntu
+
+#TEMAS CATPPUCCIN
+#Sakura
+#Sugarplum
+#Blue Berry Pie
+#Purple Rain
+
+#TEMAS VERDES
+#Alien Blood
+#Darkmatrix
+#ENCOM (ideal OPENSUSE & MANJARO)
+#Flat
+
+#window-decoration = false
+
+# Opacidad del fondo (0.0 a 1.0) y radio de desenfoque de fondo
+background-opacity = 0.95
+background-blur = 20

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+if [ "$1" = remove ]; then
+    update-alternatives --remove x-terminal-emulator /usr/libexec/ayusos-terminal-ghostty
+fi

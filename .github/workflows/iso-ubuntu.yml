@@ -1,0 +1,35 @@
+name: ISO AyusOS Ubuntu LTS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar herramientas de compilación
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debootstrap ubuntu-keyring curl gpgv xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools gtk-update-icon-cache
+      - name: Compilar imagen
+        run: sudo ./ubuntu/construir.sh "${RUNNER_TEMP}/AyusOS-Linux-Ubuntu-26.04-amd64.iso"
+      - name: Verificar el medio híbrido
+        working-directory: ${{ runner.temp }}
+        run: |
+          sha256sum --check AyusOS-Linux-Ubuntu-26.04-amd64.iso.sha256
+          reporte=$(xorriso -indev AyusOS-Linux-Ubuntu-26.04-amd64.iso -report_el_torito plain 2>&1)
+          grep -E '^El Torito boot img .*BIOS' <<< "$reporte"
+          grep -E '^El Torito boot img .*UEFI' <<< "$reporte"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AyusOS-Linux-Ubuntu-26.04-amd64
+          path: |
+            ${{ runner.temp }}/AyusOS-Linux-Ubuntu-26.04-amd64.iso
+            ${{ runner.temp }}/AyusOS-Linux-Ubuntu-26.04-amd64.iso.sha256
+          if-no-files-found: error
+          compression-level: 0

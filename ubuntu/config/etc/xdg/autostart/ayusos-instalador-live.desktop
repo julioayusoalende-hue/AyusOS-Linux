@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Accesos del instalador de AyusOS Live
+Exec=/usr/local/libexec/ayusos-instalador-live
+OnlyShowIn=GNOME;
+NoDisplay=true

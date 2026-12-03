@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida a AyusOS
+Comment=Personaliza tu escritorio y descubre las herramientas de AyusOS
+Exec=/usr/local/libexec/ayusos-bienvenida --mostrar
+Icon=ayusos
+Categories=Settings;
+Terminal=false

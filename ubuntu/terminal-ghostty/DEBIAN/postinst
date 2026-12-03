@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ "$1" = configure ]; then
+    update-alternatives --install /usr/bin/x-terminal-emulator \
+        x-terminal-emulator /usr/libexec/ayusos-terminal-ghostty 50
+fi

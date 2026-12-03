@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+set --
+while IFS= read -r paquete; do
+    set -- "$@" "$paquete"
+done < /usr/share/ayusos/aplicaciones-ampliadas
+DEBIAN_FRONTEND=noninteractive apt-get -y --no-download purge "$@"
+
+if flatpak info --system org.mozilla.thunderbird_esr >/dev/null 2>&1; then
+    flatpak uninstall --system --noninteractive -y org.mozilla.thunderbird_esr
+    flatpak uninstall --system --noninteractive --unused -y
+fi

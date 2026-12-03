@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+export DEBIAN_FRONTEND=noninteractive
+# Estas herramientas auxiliares se seleccionan explícitamente al compilar el Live.
+# APT conserva sus dependencias si alguna aplicación del perfil las necesita.
+apt-mark auto qml6-module-qtquick qml6-module-qtqml-workerscript squashfs-tools
+apt-get -y --no-download --autoremove purge casper calamares
+
+for paquete in ubuntu-standard ubuntu-desktop-minimal flatpak bazaar; do
+    test "$(dpkg-query -W -f='${db:Status-Status}' "$paquete")" = installed
+done
+flatpak remote-add --system --if-not-exists --from flathub \
+    /etc/flatpak/remotes.d/flathub.flatpakrepo
+flatpak remotes --system --columns=name | grep -Fxq flathub
+
+rm -f /usr/share/applications/ayusos-instalar.desktop \
+    /etc/xdg/autostart/ayusos-instalador-live.desktop \
+    /usr/local/bin/ayusos-instalar \
+    /usr/local/libexec/ayusos-instalador-live \
+    /usr/local/libexec/ayusos-instalacion-minima \
+    /usr/local/share/applications/calamares.desktop \
+    /usr/share/icons/hicolor/scalable/apps/ayusos-instalar.svg \
+    /usr/share/ayusos/aplicaciones-ampliadas \
+    /etc/systemd/system/cdrom.mount.d/ayusos-live.conf \
+    /etc/casper.conf
+rm -rf /etc/calamares
+apt-get clean
+update-initramfs -u -k all
+rm -f /usr/local/libexec/ayusos-finalizar-instalacion

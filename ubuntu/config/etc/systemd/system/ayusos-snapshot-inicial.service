@@ -1,0 +1,15 @@
+[Unit]
+Description=Crear la instantánea inicial de AyusOS Linux
+After=local-fs.target
+ConditionPathExists=!/run/live/medium
+ConditionKernelCommandLine=!boot=casper
+ConditionPathExists=!/var/lib/ayusos/snapshot-inicial
+ConditionPathExists=/boot/grub/grub.cfg
+ConditionKernelCommandLine=!ayusos-recovery
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ayusos-timeshift inicial
+
+[Install]
+WantedBy=multi-user.target
