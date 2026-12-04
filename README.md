@@ -4,28 +4,19 @@
 
 # AyusOS Linux
 
-**Ediciones Debian 13 y Ubuntu 26.04 LTS · GNOME en español · AiO Debian GUI**
+**Debian 13 estable · GNOME en español · AiO Debian GUI**
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
 
-**[Descargar Debian Edition 1.5 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery)**
+**[Descargar AyusOS Linux 1.5 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery)**
 
-**Ubuntu LTS Edition 1.0: descarga retirada temporalmente**
-
-[Ubuntu LTS Edition](#ubuntu-lts-edition) · [Probar desde un USB](#probar-desde-un-usb) · [Capturas](#ayusos-en-imágenes) · [El escritorio](#el-escritorio) · [AiO Debian GUI](#aio-debian-gui) · [Construir la ISO](#construir-la-iso) · [Soporte y errores](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
+[Probar desde un USB](#probar-desde-un-usb) · [Capturas](#ayusos-en-imágenes) · [El escritorio](#el-escritorio) · [AiO Debian GUI](#aio-debian-gui) · [Construir la ISO](#construir-la-iso) · [Soporte y errores](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
 
 </div>
 
 ---
 
-La guía de Debian Edition 1.5 corresponde a la etiqueta `v1.5-recovery`. La edición Ubuntu LTS tiene su propia guía y receta.
-
-## Ubuntu LTS Edition
-
-AyusOS Linux Ubuntu LTS Edition 1.0 está basada en **Ubuntu 26.04 LTS** para amd64. Incluye GNOME, el Centro de Control de AyusOS, Ghostty y Bazaar con Flathub. Calamares ofrece una instalación mínima o ampliada.
-
-**Aviso:** recomendamos no instalar la ISO 1.0. Puede dejar el equipo sin dispositivos de audio tras la instalación. La descarga queda suspendida hasta validar la corrección.
-- [Características y receta de compilación de la edición Ubuntu LTS](ubuntu/README.md)
+La guía de AyusOS Linux 1.5 corresponde a la etiqueta `v1.5-recovery`.
 
 ## AyusOS en imágenes
 

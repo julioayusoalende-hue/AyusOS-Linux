@@ -1,6 +1,0 @@
-#!/bin/sh
-set -eu
-test -r /cdrom/casper/filesystem.squashfs
-xhost +SI:localuser:root >/dev/null
-trap 'xhost -SI:localuser:root >/dev/null' EXIT
-sudo -n -- /usr/bin/env -u LC_ALL -u LANGUAGE LANG=es_ES.UTF-8 DISPLAY="$DISPLAY" QT_QPA_PLATFORM=xcb /usr/bin/calamares
