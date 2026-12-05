@@ -1,0 +1,6 @@
+---
+type: job
+name: ayusosbranding
+interface: python
+script: main.py
+noconfig: true

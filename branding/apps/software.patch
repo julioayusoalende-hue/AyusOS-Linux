@@ -1,0 +1,209 @@
+diff --git a/i18n/cachyos-pi_ca.ts b/i18n/cachyos-pi_ca.ts
+index d9f18e0..53c6cec 100644
+--- a/i18n/cachyos-pi_ca.ts
++++ b/i18n/cachyos-pi_ca.ts
+@@ -1397,7 +1397,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instal·lador de paquets del CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_de.ts b/i18n/cachyos-pi_de.ts
+index b5c3b1d..8b13cfb 100644
+--- a/i18n/cachyos-pi_de.ts
++++ b/i18n/cachyos-pi_de.ts
+@@ -1397,8 +1397,8 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
+-        <translation>CachyOS Package Installer</translation>
++        <source>AyusOS Software</source>
++        <translation>AyusOS Software</translation>
+     </message>
+     <message>
+         <location filename="../qml/Main.qml" line="242"/>
+diff --git a/i18n/cachyos-pi_el.ts b/i18n/cachyos-pi_el.ts
+index 8624970..5176994 100644
+--- a/i18n/cachyos-pi_el.ts
++++ b/i18n/cachyos-pi_el.ts
+@@ -1397,7 +1397,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Εγκατάσταση πακέτων CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_es.ts b/i18n/cachyos-pi_es.ts
+index e6e8194..8613ed9 100644
+--- a/i18n/cachyos-pi_es.ts
++++ b/i18n/cachyos-pi_es.ts
+@@ -1397,7 +1397,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instalador de paquetes de CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_fr.ts b/i18n/cachyos-pi_fr.ts
+index f623339..c711580 100644
+--- a/i18n/cachyos-pi_fr.ts
++++ b/i18n/cachyos-pi_fr.ts
+@@ -1397,7 +1397,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Installateur de paquets CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_id.ts b/i18n/cachyos-pi_id.ts
+index 0cad6d9..d2d5119 100644
+--- a/i18n/cachyos-pi_id.ts
++++ b/i18n/cachyos-pi_id.ts
+@@ -1387,7 +1387,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Pemasang Paket CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_it.ts b/i18n/cachyos-pi_it.ts
+index eee6b0a..b17c5f9 100644
+--- a/i18n/cachyos-pi_it.ts
++++ b/i18n/cachyos-pi_it.ts
+@@ -1397,7 +1397,7 @@
+         <name>Main</name>
+         <message>
+             <location filename="../qml/Main.qml" line="166" />
+-            <source>CachyOS Package Installer</source>
++            <source>AyusOS Software</source>
+             <translation>Installatore di pacchetti CachyOS</translation>
+         </message>
+         <message>
+diff --git a/i18n/cachyos-pi_ja.ts b/i18n/cachyos-pi_ja.ts
+index 3d7066c..4da90b0 100644
+--- a/i18n/cachyos-pi_ja.ts
++++ b/i18n/cachyos-pi_ja.ts
+@@ -1387,7 +1387,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS パッケージインストーラー</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_pt_BR.ts b/i18n/cachyos-pi_pt_BR.ts
+index 6ce1975..6e66c8e 100644
+--- a/i18n/cachyos-pi_pt_BR.ts
++++ b/i18n/cachyos-pi_pt_BR.ts
+@@ -1397,7 +1397,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instalador de Pacotes do CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_pt_PT.ts b/i18n/cachyos-pi_pt_PT.ts
+index 6e0535b..fd3fe8b 100644
+--- a/i18n/cachyos-pi_pt_PT.ts
++++ b/i18n/cachyos-pi_pt_PT.ts
+@@ -1397,7 +1397,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instalador de Pacotes do CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_ru.ts b/i18n/cachyos-pi_ru.ts
+index 434f131..03ff0a0 100644
+--- a/i18n/cachyos-pi_ru.ts
++++ b/i18n/cachyos-pi_ru.ts
+@@ -1408,7 +1408,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Установщик пакетов CachyOS</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_tr_TR.ts b/i18n/cachyos-pi_tr_TR.ts
+index 6b40859..7999cd1 100644
+--- a/i18n/cachyos-pi_tr_TR.ts
++++ b/i18n/cachyos-pi_tr_TR.ts
+@@ -1386,7 +1386,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS Paket Yükleyici</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_zh_CN.ts b/i18n/cachyos-pi_zh_CN.ts
+index f346e6f..31c2fca 100644
+--- a/i18n/cachyos-pi_zh_CN.ts
++++ b/i18n/cachyos-pi_zh_CN.ts
+@@ -1386,7 +1386,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS 软件包安装器</translation>
+     </message>
+     <message>
+diff --git a/i18n/cachyos-pi_zh_TW.ts b/i18n/cachyos-pi_zh_TW.ts
+index 24185ae..f92552b 100644
+--- a/i18n/cachyos-pi_zh_TW.ts
++++ b/i18n/cachyos-pi_zh_TW.ts
+@@ -1386,7 +1386,7 @@
+     <name>Main</name>
+     <message>
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS 軟體包安裝器</translation>
+     </message>
+     <message>
+diff --git a/qml/Main.qml b/qml/Main.qml
+index c952f43..bfb4d52 100644
+--- a/qml/Main.qml
++++ b/qml/Main.qml
+@@ -163,7 +163,7 @@ ApplicationWindow {
+     minimumWidth: 760
+     minimumHeight: 520
+     visible: true
+-    title: qsTr("CachyOS Package Installer")
++    title: qsTr("AyusOS Software")
+     color: Look.window
+ 
+     onActiveFocusItemChanged: if (activeFocusItem !== null) reveal(activeFocusItem)
+diff --git a/src/main.cpp b/src/main.cpp
+index 8e8f9b6..8caf964 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -44,6 +44,7 @@ int main(int argc, char** argv) {
+     QCoreApplication::setOrganizationName(u"CachyOS"_s);
+     QCoreApplication::setApplicationName(u"cachyos-pi"_s);
+     QCoreApplication::setApplicationVersion(QString::fromLatin1(PI_VERSION));
++    QGuiApplication::setApplicationDisplayName(u"AyusOS Software"_s);
+     QGuiApplication::setDesktopFileName(u"cachyos-pi"_s);
+     QGuiApplication::setWindowIcon(QIcon::fromTheme(u"cachyos-pi"_s, QIcon(u":/qt/qml/CachyOS/PackageInstaller/icons/cachyos-pi.png"_s)));
+ 

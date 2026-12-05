@@ -1,0 +1,47 @@
+diff --git a/src/lib/notification.sh b/src/lib/notification.sh
+index 35b45e8..4e4263e 100755
+--- a/src/lib/notification.sh
++++ b/src/lib/notification.sh
+@@ -13,16 +13,16 @@
+ if [ "${update_number}" -eq 1 ]; then
+ 	if [ -z "${last_notif_id}" ]; then
+ 		# shellcheck disable=SC2154
+-		notify-send -p -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
++		notify-send -p -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+ 	else
+ 		# shellcheck disable=SC2154
+-		notify-send -p -r "${last_notif_id}" -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
++		notify-send -p -r "${last_notif_id}" -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+ 	fi
+ else
+ 	if [ -z "${last_notif_id}" ]; then
+-		notify-send -p -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
++		notify-send -p -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+ 	else
+-		notify-send -p -r "${last_notif_id}" -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
++		notify-send -p -r "${last_notif_id}" -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+ 	fi
+ fi
+ 
+diff --git a/src/tray/src/tray.rs b/src/tray/src/tray.rs
+index 96597c2..6bbdfe4 100644
+--- a/src/tray/src/tray.rs
++++ b/src/tray/src/tray.rs
+@@ -27,7 +27,7 @@ pub struct ArchUpdateTray {
+ impl ksni::Tray for ArchUpdateTray {
+     // Set id
+     fn id(&self) -> String {
+-        "Cachy-Update".into()
++        "AyusOS Update".into()
+     }
+ 
+     // Set category
+@@ -247,7 +247,7 @@ impl ksni::Tray for ArchUpdateTray {
+         menu.extend([
+             MenuItem::Separator,
+             StandardItem {
+-                label: gettext("Run Cachy-Update"),
++                label: gettext("Run Cachy-Update").replace("Cachy-Update", "AyusOS Update"),
+                 activate: Box::new(move |_| {
+                     tray_helpers::launch_arch_update(&desktop_file);
+                 }),

@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = cachyos-hello
+Target = cachyos-packageinstaller
+Target = cachy-update
+
+[Action]
+Description = Aplicando la identidad de AyusOS a los lanzadores
+When = PostTransaction
+Exec = /usr/local/bin/ayusos-brand-launchers

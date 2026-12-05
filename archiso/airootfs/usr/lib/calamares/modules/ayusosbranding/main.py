@@ -1,0 +1,87 @@
+"""Apply the Live branding to a successfully installed target."""
+from pathlib import Path
+import re
+import shutil
+
+import libcalamares
+
+ASSETS = Path("/usr/share/ayusos")
+OVERLAY = Path("/usr/local/share/ayusos-installed-overlay")
+FILES = (
+    "etc/pacman.d/hooks/95-ayusos-brand-launchers.hook",
+    "usr/local/bin/ayusos-brand-launchers",
+    "usr/local/bin/ayusos-app",
+    "usr/local/bin/ayusos-wallpaper",
+    "etc/xdg/autostart/ayusos-wallpaper.desktop",
+    "usr/local/bin/arch-update",
+    "usr/local/lib/arch-update/arch-update-tray",
+    "usr/share/icons/hicolor/256x256/apps/ayusos.png",
+)
+
+
+def copy_file(source, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+
+
+def update_os_release(root):
+    # /etc takes priority and leaves the distribution-owned /usr file intact.
+    values = (root / "usr/lib/os-release").read_text()
+    overrides = {
+        "NAME": "AyusOS Linux",
+        "PRETTY_NAME": "AyusOS Rolling Release",
+        "ANSI_COLOR": "38;2;25;181;121",
+        "LOGO": "ayusos",
+    }
+    lines = [line for line in values.splitlines() if line.partition("=")[0] not in overrides]
+    lines.extend(f'{name}="{value}"' for name, value in overrides.items())
+    local_release = root / "etc/os-release"
+    local_release.unlink(missing_ok=True)
+    local_release.write_text("\n".join(lines) + "\n")
+
+
+def update_limine(root, esp_mount):
+    boot = root / esp_mount.lstrip("/")
+    config = boot / "limine.conf"
+    if not config.is_file():
+        return
+    original = config.read_text()
+    machine_id = (root / "etc/machine-id").read_text().strip()
+    if not machine_id or f"comment: machine-id={machine_id}" not in original.splitlines():
+        return
+
+    theme = (ASSETS / "limine-branding.conf").read_text()
+    keys = {line.partition(":")[0] for line in theme.splitlines()}
+    keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
+    header, separator, entries = original.partition("\n/")
+    header_lines = [line for line in header.splitlines() if line.partition(":")[0] not in keys]
+    entries = re.sub(r"^\+CachyOS(?=\r?\n|$)", "+AyusOS Rolling", entries, count=1)
+    copy_file(ASSETS / "arranque.png", boot / "ayusos-arranque.png")
+    staged = config.with_name("limine.conf.ayusos-new")
+    staged.write_text("\n".join(header_lines).rstrip() + "\n" + theme.rstrip() + "\n" + separator + entries)
+    staged.replace(config)
+
+
+def run():
+    storage = libcalamares.globalstorage
+    root_mount = storage.value("rootMountPoint")
+    if not root_mount or Path(root_mount).resolve() == Path("/"):
+        return ("No se pudo aplicar la identidad de AyusOS", "Falta el montaje del sistema instalado.")
+    root = Path(root_mount)
+    for relative in FILES:
+        copy_file(OVERLAY / relative, root / relative)
+    icons = "usr/local/share/icons/hicolor/scalable/apps"
+    shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
+    if (root / "usr/bin/kwriteconfig6").is_file():
+        libcalamares.utils.check_target_env_call(
+            ["kwriteconfig6", "--file", "/etc/xdg/kdeglobals", "--group", "General",
+             "--key", "AccentColor", "25,181,121"]
+        )
+    copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
+    if (ASSETS / "apps").is_dir():
+        shutil.copytree(ASSETS / "apps", root / "usr/share/ayusos/apps", dirs_exist_ok=True)
+    update_os_release(root)
+    libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers"])
+    esp = storage.value("efiSystemPartition")
+    if storage.value("packagechooser_bootloader") == "limine" and esp:
+        update_limine(root, esp)

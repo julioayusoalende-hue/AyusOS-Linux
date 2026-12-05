@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=${1:-/}
+applications="${root%/}/usr/share/applications"
+overrides="${root%/}/usr/local/share/applications"
+install -d "$overrides"
+while IFS='|' read -r desktop name; do
+    source_file="$applications/$desktop.desktop"
+    [[ -f "$source_file" ]] || continue
+    temporary=$(mktemp)
+    awk -v name="$name" '
+        /^\[/ { primary = ($0 == "[Desktop Entry]") }
+        primary && /^Name=/ { print "Name=" name; next }
+        primary && /^Name\[/ { next }
+        primary && /^Icon=/ { print "Icon=ayusos"; next }
+        primary && /^Exec=\/usr\/bin\/cachyos-hello([[:space:]]|$)/ {
+            sub(/^Exec=\/usr\/bin\/cachyos-hello/, "Exec=/usr/local/bin/ayusos-app bienvenida")
+        }
+        primary && /^Exec=\/usr\/bin\/cachyos-pi([[:space:]]|$)/ {
+            sub(/^Exec=\/usr\/bin\/cachyos-pi/, "Exec=/usr/local/bin/ayusos-app software")
+        }
+        { print }
+    ' "$source_file" > "$temporary"
+    install -m644 "$temporary" "$overrides/$desktop.desktop"
+    unlink "$temporary"
+done <<'DESKTOPS'
+cachyos-hello|AyusOS Bienvenida
+cachyos-pi|AyusOS Software
+arch-update|AyusOS Update
+arch-update-tray|AyusOS Update (bandeja)
+DESKTOPS

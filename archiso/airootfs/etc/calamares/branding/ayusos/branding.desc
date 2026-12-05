@@ -1,0 +1,26 @@
+---
+componentName: ayusos
+windowExpanding: normal
+windowSize: 1100px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+welcomeExpandingLogo: false
+strings:
+    productName: AyusOS Rolling Release
+    shortProductName: AyusOS
+    version: Rolling
+    shortVersion: Rolling
+    versionedName: AyusOS Rolling Release
+    shortVersionedName: AyusOS Rolling
+    bootloaderEntryName: AyusOS
+images:
+    productLogo: logo.png
+    productIcon: logo.png
+    productWelcome: welcome.png
+style:
+    SidebarBackground: "#11281E"
+    SidebarText: "#F1FFF8"
+    SidebarTextCurrent: "#10291F"
+    SidebarBackgroundCurrent: "#59E3AA"
+slideshow: [welcome.png]

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fondo inicial de AyusOS
+OnlyShowIn=KDE;
+Exec=/usr/local/bin/ayusos-wallpaper
+TryExec=plasma-apply-wallpaperimage
+NoDisplay=true

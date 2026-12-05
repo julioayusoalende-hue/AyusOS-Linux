@@ -1,0 +1,756 @@
+diff --git a/i18n/af/cachyos_hello.ftl b/i18n/af/cachyos_hello.ftl
+index f897f81..2ebd867 100644
+--- a/i18n/af/cachyos_hello.ftl
++++ b/i18n/af/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS – Hallo
++about-dialog-title = AyusOS Rolling – Hallo
+ about-dialog-comments = Welkomskerm vir CachyOS
+ 
+ # Tweaks page
+@@ -80,7 +80,7 @@ testing-iso-warning = Jy gebruik 'n toets-ISO, toets-ISO's word nie as stabiel e
+ tweaksbrowser-label = Toepassings/aanpassings
+ appbrowser-label = Installeer Toepassings
+ launch-start-label = Begin by opstart
+-welcome-title = Welkom by CachyOS!
++welcome-title = Welkom by AyusOS Rolling!
+ welcome-body =
+     Dankie dat jy by ons gemeenskap aangesluit het!
+ 
+diff --git a/i18n/az/cachyos_hello.ftl b/i18n/az/cachyos_hello.ftl
+index f2b1383..cfc7d12 100644
+--- a/i18n/az/cachyos_hello.ftl
++++ b/i18n/az/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS salamlama ekranı
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = Siz sınaq üçün nəzərdə tutulan ISO istifadə edirsi
+ tweaksbrowser-label = Tətbiqlər/Ayarlar
+ appbrowser-label = Tətbiqlər quraşdırmaq
+ launch-start-label = Sistemə girişdə açmaq
+-welcome-title = CachyOS-yə xoş gəldiniz!
++welcome-title = AyusOS Rolling-yə xoş gəldiniz!
+ welcome-body =
+     Cəmiyyətimizə qoşulduğunuz üçün təşəkkür edirik!
+ 
+diff --git a/i18n/bg/cachyos_hello.ftl b/i18n/bg/cachyos_hello.ftl
+index 6853689..a8c3cac 100644
+--- a/i18n/bg/cachyos_hello.ftl
++++ b/i18n/bg/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Приветствен екран за CachyOS
+ 
+ # Tweaks page
+@@ -112,7 +112,7 @@ tweaksbrowser-label = Настройки и помощни програми
+ appbrowser-label = Инсталиране на приложения
+ troubleshooting-label = Отстраняване на проблеми
+ launch-start-label = Стартиране при включване
+-welcome-title = Добре дошли в CachyOS!
++welcome-title = Добре дошли в AyusOS Rolling!
+ welcome-body =
+     Благодарим ви, че се присъединихте към нашата общност!
+ 
+diff --git a/i18n/by/cachyos_hello.ftl b/i18n/by/cachyos_hello.ftl
+index c0222a0..d11ebc5 100644
+--- a/i18n/by/cachyos_hello.ftl
++++ b/i18n/by/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Экран прывітання для CachyOS
+ 
+ # Tweaks page
+@@ -80,7 +80,7 @@ testing-iso-warning = Вы выкарыстоўваеце тэставую ве
+ tweaksbrowser-label = Праграммы/Налады
+ appbrowser-label = Устанавіць Праграммы
+ launch-start-label = Запуск пры старту
+-welcome-title = Сардэчна запрашаем у CachyOS!
++welcome-title = Сардэчна запрашаем у AyusOS Rolling!
+ welcome-body =
+     Дзякуем за тое, што Вы далучыліся да нашай супольнасці!
+ 
+diff --git a/i18n/ca/cachyos_hello.ftl b/i18n/ca/cachyos_hello.ftl
+index 6df3b1c..596c740 100644
+--- a/i18n/ca/cachyos_hello.ftl
++++ b/i18n/ca/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = Benvinguda del CachyOS
++about-dialog-title = Benvinguda del AyusOS Rolling
+ about-dialog-comments = Pantalla de benvinguda per al CachyOS
+ 
+ # Tweaks page
+@@ -98,7 +98,7 @@ testing-iso-warning = Useu una imatge ISO de prova. Les ISO de prova no es consi
+ tweaksbrowser-label = Aplicacions / Retocs
+ appbrowser-label = Instal·leu apliacions
+ launch-start-label = Obre-ho a l'inici
+-welcome-title = Us donem la benvinguda al CachyOS!
++welcome-title = Us donem la benvinguda al AyusOS Rolling!
+ welcome-body =
+     Moltes mercès per unir-vos a la nostra comunitat!
+ 
+diff --git a/i18n/cs/cachyos_hello.ftl b/i18n/cs/cachyos_hello.ftl
+index ae0484c..9235631 100644
+--- a/i18n/cs/cachyos_hello.ftl
++++ b/i18n/cs/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # O dialogu
+-about-dialog-title = CachyOS Vítejte
++about-dialog-title = AyusOS Rolling Vítejte
+ about-dialog-comments = Úvodní obrazovka pro CachyOS
+ 
+ # Stránka s vylepšenímy
+@@ -81,7 +81,7 @@ testing-iso-warning = Používáte testovací ISO, testovací ISO nejsou považo
+ tweaksbrowser-label = Aplikacie/Vylepšení
+ appbrowser-label = Instalovat Aplikace
+ launch-start-label = Spustit při startu
+-welcome-title = Vitejte v CachyOS!
++welcome-title = Vitejte v AyusOS Rolling!
+ welcome-body =
+     Děkujeme, že jste se přidali k naší komunitě!
+ 
+diff --git a/i18n/de/cachyos_hello.ftl b/i18n/de/cachyos_hello.ftl
+index 9abf3bc..1a56887 100644
+--- a/i18n/de/cachyos_hello.ftl
++++ b/i18n/de/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Willkommensdialog für CachyOS
+ 
+ # Tweaks page
+@@ -104,7 +104,7 @@ tweaksbrowser-label = Apps/Optimierungen
+ appbrowser-label = Apps installieren
+ troubleshooting-label = Problembehandlung
+ launch-start-label = Beim Systemstart ausführen
+-welcome-title = Willkommen bei CachyOS!
++welcome-title = Willkommen bei AyusOS Rolling!
+ welcome-body =
+     Danke, dass du dich unserer Community anschließt!
+ 
+diff --git a/i18n/el/cachyos_hello.ftl b/i18n/el/cachyos_hello.ftl
+index e69cb9b..2020821 100644
+--- a/i18n/el/cachyos_hello.ftl
++++ b/i18n/el/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Οθόνη καλωσορίσματος για το CachyOS
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = Χρησιμοποιείτε ένα δοκιμαστικό
+ tweaksbrowser-label = Εφαρμογές/Προσαρμογές
+ appbrowser-label = Εγκατάσταση εφαρμογών
+ launch-start-label = Έναρξη κατά την εκκίνηση
+-welcome-title = Καλώς ορίσατε στο CachyOS!
++welcome-title = Καλώς ορίσατε στο AyusOS Rolling!
+ welcome-body =
+     Σας ευχαριστούμε που γίνατε μέλος της κοινότητάς μας!
+ 
+diff --git a/i18n/en/cachyos_hello.ftl b/i18n/en/cachyos_hello.ftl
+index 29051cb..5c4ab07 100644
+--- a/i18n/en/cachyos_hello.ftl
++++ b/i18n/en/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Welcome screen for CachyOS
+ 
+ # Tweaks page
+@@ -116,7 +116,7 @@ tweaksbrowser-label = Apps/Tweaks
+ appbrowser-label = Install Apps
+ troubleshooting-label = Troubleshooting
+ launch-start-label = Launch at start
+-welcome-title = Welcome to CachyOS!
++welcome-title = Welcome to AyusOS Rolling!
+ welcome-body =
+     Thank you for joining our community!
+ 
+diff --git a/i18n/es/cachyos_hello.ftl b/i18n/es/cachyos_hello.ftl
+index bae46b2..21be52b 100644
+--- a/i18n/es/cachyos_hello.ftl
++++ b/i18n/es/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Pantalla de bienvenida de CachyOS
+ 
+ # Tweaks page
+@@ -101,7 +101,7 @@ testing-iso-warning = Se está utilizando una ISO de prueba; estas versiones no
+ tweaksbrowser-label = Aplicaciones/Ajustes
+ appbrowser-label = Instalar Aplicaciones
+ launch-start-label = Ejecutar al inicio
+-welcome-title = ¡Bienvenido a CachyOS!
++welcome-title = ¡Bienvenido a AyusOS Rolling!
+ welcome-body =
+     ¡Gracias por unirse a nuestra comunidad!
+ 
+diff --git a/i18n/et/cachyos_hello.ftl b/i18n/et/cachyos_hello.ftl
+index a9c83ec..9afdec9 100644
+--- a/i18n/et/cachyos_hello.ftl
++++ b/i18n/et/cachyos_hello.ftl
+@@ -1,4 +1,4 @@
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS-i tervituskuva
+ 
+ # Tweaks page
+@@ -85,7 +85,7 @@ testing-iso-warning = Kasutate testimiseks mõeldud ISO-d, testimis-ISO-sid ei p
+ tweaksbrowser-label = Rakendused/Kohandused
+ appbrowser-label = Paigalda rakendusi
+ launch-start-label = Käivita käivitamisel
+-welcome-title = Tere tulemast CachyOS-i!
++welcome-title = Tere tulemast AyusOS Rolling-i!
+ welcome-body =
+     Täname, et liitusite meie kogukonnaga!
+ 
+diff --git a/i18n/eu/cachyos_hello.ftl b/i18n/eu/cachyos_hello.ftl
+index f6d2fa6..9aeae25 100644
+--- a/i18n/eu/cachyos_hello.ftl
++++ b/i18n/eu/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS-en ongietorri pantaila
+ 
+ # Tweaks page
+@@ -114,7 +114,7 @@ tweaksbrowser-label = Aplikazioak/Doikuntzak
+ appbrowser-label = Instalatu aplikazioak
+ troubleshooting-label = Arazoen konponketa
+ launch-start-label = Abiarazi hasieran
+-welcome-title = Ongi etorri CachyOS-era!
++welcome-title = Ongi etorri AyusOS Rolling-era!
+ welcome-body =
+     Eskerrik asko gure komunitatean sartzeagatik!
+ 
+diff --git a/i18n/fr/cachyos_hello.ftl b/i18n/fr/cachyos_hello.ftl
+index 598f809..f1f9fde 100644
+--- a/i18n/fr/cachyos_hello.ftl
++++ b/i18n/fr/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # Boite de dialogue : À propos
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Écran de bienvenue pour CachyOS
+ 
+ # Page des modifications
+@@ -114,7 +114,7 @@ tweaksbrowser-label = Applications/Modifications
+ appbrowser-label = Installer des Applications
+ troubleshooting-label = Dépannage
+ launch-start-label = Lancer au démarrage
+-welcome-title = Bienvenue sur CachyOS !
++welcome-title = Bienvenue sur AyusOS Rolling !
+ welcome-body =
+     Merci de rejoindre notre communauté !
+ 
+diff --git a/i18n/he/cachyos_hello.ftl b/i18n/he/cachyos_hello.ftl
+index b582980..196f086 100644
+--- a/i18n/he/cachyos_hello.ftl
++++ b/i18n/he/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = תוכנית קבלת הפנים של CachyOS
++about-dialog-title = תוכנית קבלת הפנים של AyusOS Rolling
+ about-dialog-comments = תוכנית קבלת פנים עבור CachyOS
+ 
+ # Tweaks page
+@@ -88,7 +88,7 @@ testing-iso-warning = מחשבך מריץ ISO לבדיקה, דמויות ISO ל
+ tweaksbrowser-label = יישומים/התאמות
+ appbrowser-label = התקנת יישומים
+ launch-start-label = הפעלה בעת עליית המערכת
+-welcome-title = ברוך בואך אל CachyOS!
++welcome-title = ברוך בואך אל AyusOS Rolling!
+ welcome-body =
+     תודה שהצטרפת לקהילה שלנו!
+ 
+diff --git a/i18n/hu/cachyos_hello.ftl b/i18n/hu/cachyos_hello.ftl
+index 2498fa4..6d3135b 100644
+--- a/i18n/hu/cachyos_hello.ftl
++++ b/i18n/hu/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Üdvözlőképernyő a CachyOS-hez
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = Ez egy tesztelésre szánt ISO, nem számít stabilnak és
+ tweaksbrowser-label = Alkalmazások/Finomhangolások
+ appbrowser-label = Alkalmazások telepítése
+ launch-start-label = Automatikus indítás
+-welcome-title = Üdvözlünk a CachyOS-ben!
++welcome-title = Üdvözlünk a AyusOS Rolling-ben!
+ welcome-body =
+     Köszönjük, hogy csatlakoztál a közösségünkhöz!
+ 
+diff --git a/i18n/hy/cachyos_hello.ftl b/i18n/hy/cachyos_hello.ftl
+index 2517940..1e9a755 100644
+--- a/i18n/hy/cachyos_hello.ftl
++++ b/i18n/hy/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS-ի ողջույնի էկրան
+ 
+ # Tweaks page
+@@ -79,7 +79,7 @@ testing-iso-warning = Դուք օգտագործում եք թեստավորմա
+ tweaksbrowser-label = Ծրագրեր/Կարգավորումներ
+ appbrowser-label = Տեղադրել ծրագրեր
+ launch-start-label = Գործարկել մեկնարկին
+-welcome-title = Բարի գալուստ CachyOS!
++welcome-title = Բարի գալուստ AyusOS Rolling!
+ welcome-body =
+     Շնորհակալություն մեր համայնքին միանալու համար:
+ 
+diff --git a/i18n/it/cachyos_hello.ftl b/i18n/it/cachyos_hello.ftl
+index 3cf6ff6..99915e6 100644
+--- a/i18n/it/cachyos_hello.ftl
++++ b/i18n/it/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Schermata di benvenuto per CachyOS
+ 
+ # Tweaks page
+@@ -115,7 +115,7 @@ tweaksbrowser-label = Applicazioni/Personalizzazioni
+ appbrowser-label = Installa Applicazioni
+ troubleshooting-label = Risoluzione dei problemi
+ launch-start-label = Lancia all'avvio
+-welcome-title = Benvenuto in CachyOS!
++welcome-title = Benvenuto in AyusOS Rolling!
+ welcome-body =
+     Grazie per esserti unito alla nostra comunità!
+ 
+diff --git a/i18n/ja/cachyos_hello.ftl b/i18n/ja/cachyos_hello.ftl
+index 0e17409..e92567b 100644
+--- a/i18n/ja/cachyos_hello.ftl
++++ b/i18n/ja/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS のようこそ画面
+ 
+ # Tweaks page
+@@ -108,7 +108,7 @@ tweaksbrowser-label = アプリ/チューニング
+ appbrowser-label = アプリのインストール
+ troubleshooting-label = トラブルシューティング
+ launch-start-label = 起動時に表示
+-welcome-title = CachyOS へようこそ！
++welcome-title = AyusOS Rolling へようこそ！
+ welcome-body =
+     コミュニティに参加いただきありがとうございます！
+ 
+diff --git a/i18n/ka/cachyos_hello.ftl b/i18n/ka/cachyos_hello.ftl
+index d5350fc..7d48420 100644
+--- a/i18n/ka/cachyos_hello.ftl
++++ b/i18n/ka/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS-ის მისალმების ეკრანი
+ 
+ # Tweaks page
+@@ -115,7 +115,7 @@ tweaksbrowser-label = აპები/ცვლილებები
+ appbrowser-label = აპების დაყენება
+ troubleshooting-label = პრობლემების მოგვარება
+ launch-start-label = გაშვება ჩართვისას
+-welcome-title = კეთილი იყოს თქვენი მობრძანება CachyOS-ში!
++welcome-title = კეთილი იყოს თქვენი მობრძანება AyusOS Rolling-ში!
+ welcome-body =
+     მადლობა, რომ შემოუერთდით ჩვენს საზოგადოებას!
+ 
+diff --git a/i18n/ko-KR/cachyos_hello.ftl b/i18n/ko-KR/cachyos_hello.ftl
+index 7eca963..89b8b15 100644
+--- a/i18n/ko-KR/cachyos_hello.ftl
++++ b/i18n/ko-KR/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS의 시작 화면
+ 
+ # Tweaks page
+@@ -86,7 +86,7 @@ testing-iso-warning = 테스트용 ISO를 사용 중입니다. 테스트용 ISO
+ tweaksbrowser-label = 앱/트윅
+ appbrowser-label = 앱 설치
+ launch-start-label = 시작 시 실행
+-welcome-title = CachyOS에 오신 것을 환영합니다!
++welcome-title = AyusOS Rolling에 오신 것을 환영합니다!
+ welcome-body =
+     저희 커뮤니티에 참여해 주셔서 감사합니다!
+ 
+diff --git a/i18n/lt/cachyos_hello.ftl b/i18n/lt/cachyos_hello.ftl
+index 002f6f9..0d51fb2 100644
+--- a/i18n/lt/cachyos_hello.ftl
++++ b/i18n/lt/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS pasveikinimo langas
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = Naudojate bandomąją ISO versiją; bandomosios ISO versij
+ tweaksbrowser-label = Programos / tinkinimas
+ appbrowser-label = Įdiegti programas
+ launch-start-label = Paleisti kartu su sistema
+-welcome-title = Sveiki atvykę į CachyOS!
++welcome-title = Sveiki atvykę į AyusOS Rolling!
+ welcome-body =
+     Ačiū, kad prisijungėte prie mūsų bendruomenės!
+ 
+diff --git a/i18n/nb/cachyos_hello.ftl b/i18n/nb/cachyos_hello.ftl
+index 92d58d2..4f8f916 100644
+--- a/i18n/nb/cachyos_hello.ftl
++++ b/i18n/nb/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Velkomstskjermen til CachyOS
+ 
+ # Tweaks page
+@@ -87,7 +87,7 @@ testing-iso-warning = Du bruker en test-ISO. Test-ISO-er anses ikke som stabile
+ tweaksbrowser-label = Applikasjoner/Justeringer
+ appbrowser-label = Installer Applikasjoner
+ launch-start-label = Kjør ved oppstart
+-welcome-title = Velkommen til CachyOS!
++welcome-title = Velkommen til AyusOS Rolling!
+ welcome-body =
+    Takk for at du blir med i fellesskapet vårt!
+ 
+diff --git a/i18n/nl/cachyos_hello.ftl b/i18n/nl/cachyos_hello.ftl
+index d1b5a1b..f76b6fb 100644
+--- a/i18n/nl/cachyos_hello.ftl
++++ b/i18n/nl/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS – Hallo
++about-dialog-title = AyusOS Rolling – Hallo
+ about-dialog-comments = Welkomstscherm van CachyOS
+ 
+ # Tweaks page
+@@ -80,7 +80,7 @@ testing-iso-warning = U gebruikt een test-ISO, test-ISO's worden niet als stabie
+ tweaksbrowser-label = Programma's/Aanpassingen
+ appbrowser-label = Programma's installeren
+ launch-start-label = Tonen na opstarten
+-welcome-title = Welkom op CachyOS!
++welcome-title = Welkom op AyusOS Rolling!
+ welcome-body =
+     Wat fijn dat we je mogen verwelkomen in onze gemeenschap!
+ 
+diff --git a/i18n/pl/cachyos_hello.ftl b/i18n/pl/cachyos_hello.ftl
+index 385d11c..8cc53c3 100644
+--- a/i18n/pl/cachyos_hello.ftl
++++ b/i18n/pl/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Ekran powitalny CachyOS
+ 
+ # Tweaks page
+@@ -87,7 +87,7 @@ testing-iso-warning = Używasz testowej wersji ISO, testowe wersje ISO nie są u
+ tweaksbrowser-label = Programy/Usprawnienia
+ appbrowser-label = Instalator Programów
+ launch-start-label = Uruchamiaj przy starcie
+-welcome-title = Witaj w CachyOS!
++welcome-title = Witaj w AyusOS Rolling!
+ welcome-body =
+     Dziękujemy za dołączenie do naszej społeczności!
+ 
+diff --git a/i18n/pt-BR/cachyos_hello.ftl b/i18n/pt-BR/cachyos_hello.ftl
+index e364414..371ba14 100644
+--- a/i18n/pt-BR/cachyos_hello.ftl
++++ b/i18n/pt-BR/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Tela de Boas-Vindas do CachyOS
+ 
+ # Tweaks page
+@@ -115,7 +115,7 @@ tweaksbrowser-label = Aplicativos / Ajustes
+ appbrowser-label = Instalar Aplicativos
+ troubleshooting-label = Solução de Problemas
+ launch-start-label = Abrir ao Iniciar
+-welcome-title = Bem-Vindo ao CachyOS!
++welcome-title = Bem-Vindo ao AyusOS Rolling!
+ welcome-body =
+     Obrigado por entrar na nossa comunidade!
+ 
+diff --git a/i18n/pt-PT/cachyos_hello.ftl b/i18n/pt-PT/cachyos_hello.ftl
+index 480db2f..061b7ca 100644
+--- a/i18n/pt-PT/cachyos_hello.ftl
++++ b/i18n/pt-PT/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Ecrã de boas-vindas do CachyOS
+ 
+ # Tweaks page
+@@ -79,7 +79,7 @@ testing-iso-warning = Estás a usar uma ISO de teste; as ISOs de teste não são
+ tweaksbrowser-label = Aplicações/Ajustes
+ appbrowser-label = Instalar Aplicações
+ launch-start-label = Iniciar no arranque
+-welcome-title = Bem-vindo ao CachyOS!
++welcome-title = Bem-vindo ao AyusOS Rolling!
+ welcome-body =
+     Obrigado por te juntares à nossa comunidade!
+ 
+diff --git a/i18n/ru/cachyos_hello.ftl b/i18n/ru/cachyos_hello.ftl
+index 41eba67..bad46ee 100644
+--- a/i18n/ru/cachyos_hello.ftl
++++ b/i18n/ru/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Приветственный экран CachyOS
+ 
+ # Tweaks page
+@@ -104,7 +104,7 @@ testing-iso-warning = Вы используете тестовую версию
+ tweaksbrowser-label = Приложения/Настройки
+ appbrowser-label = Установить ПO
+ launch-start-label = Автозапуск
+-welcome-title = Добро пожаловать в CachyOS!
++welcome-title = Добро пожаловать в AyusOS Rolling!
+ welcome-body =
+     Благодарим Вас за то, что Вы присоединились к нашему сообществу!
+ 
+diff --git a/i18n/sk/cachyos_hello.ftl b/i18n/sk/cachyos_hello.ftl
+index 49e960c..d2e7964 100644
+--- a/i18n/sk/cachyos_hello.ftl
++++ b/i18n/sk/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # O dialógu
+-about-dialog-title = CachyOS Vitajte
++about-dialog-title = AyusOS Rolling Vitajte
+ about-dialog-comments = Úvodná obrazovka pre CachyOS
+ 
+ # Stránka s vylepšeniami
+@@ -81,7 +81,7 @@ testing-iso-warning = Používate testovacie ISO, testovacie ISO nie sú považo
+ tweaksbrowser-label = Aplikácie/Vylepšenia
+ appbrowser-label = Inštalovať aplikácie
+ launch-start-label = Spustiť pri štarte
+-welcome-title = Vitajte v CachyOS!
++welcome-title = Vitajte v AyusOS Rolling!
+ welcome-body =
+     Ďakujeme, že ste sa pridali k našej komunite!
+ 
+diff --git a/i18n/sq/cachyos_hello.ftl b/i18n/sq/cachyos_hello.ftl
+index 2ff90d6..7bfe254 100644
+--- a/i18n/sq/cachyos_hello.ftl
++++ b/i18n/sq/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Ekrani i mirëseardhjes së CachyOS
+ 
+ # Tweaks page
+@@ -86,7 +86,7 @@ testing-iso-warning = Po përdor një ISO testimi, këto ISO nuk konsiderohen t
+ tweaksbrowser-label = Aplikacione/Rregullime
+ appbrowser-label = Instalo Aplikacione
+ launch-start-label = Fillo me sistemin
+-welcome-title = Mirë se vini në CachyOS!
++welcome-title = Mirë se vini në AyusOS Rolling!
+ welcome-body =
+     Faleminderit që iu bashkuat komunitetit tonë!
+ 
+diff --git a/i18n/sv/cachyos_hello.ftl b/i18n/sv/cachyos_hello.ftl
+index c564680..95713f7 100644
+--- a/i18n/sv/cachyos_hello.ftl
++++ b/i18n/sv/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Välkomstskärm för CachyOS
+ 
+ # Tweaks page
+@@ -90,7 +90,7 @@ testing-iso-warning = Du använder en test-ISO, test-ISO:er anses inte vara stab
+ tweaksbrowser-label = Program/Tweaks
+ appbrowser-label = Installera program
+ launch-start-label = Starta vid uppstart
+-welcome-title = Välkommen till CachyOS!
++welcome-title = Välkommen till AyusOS Rolling!
+ welcome-body =
+     Tack för att du ansluter dig till vår gemenskap!
+ 
+diff --git a/i18n/tr/cachyos_hello.ftl b/i18n/tr/cachyos_hello.ftl
+index 23aa8e2..a704ad4 100644
+--- a/i18n/tr/cachyos_hello.ftl
++++ b/i18n/tr/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = CachyOS Hoş Geldin Ekranı
+ 
+ # Tweaks page
+@@ -117,7 +117,7 @@ tweaksbrowser-label = Uygulamalar/İyileştirmeler
+ appbrowser-label = Uygulama kur
+ troubleshooting-label = Sorun giderme
+ launch-start-label = Başlangıçta aç
+-welcome-title = CachyOS'e Hoş Geldiniz!
++welcome-title = AyusOS Rolling'e Hoş Geldiniz!
+ welcome-body =
+     Aramıza katıldığınız için size çok teşekkür ederiz!
+ 
+diff --git a/i18n/uk/cachyos_hello.ftl b/i18n/uk/cachyos_hello.ftl
+index c1f0809..7e2b241 100644
+--- a/i18n/uk/cachyos_hello.ftl
++++ b/i18n/uk/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Вітальний екран CachyOS
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = Ви використовуєте тестове ISO. Те
+ tweaksbrowser-label = Застосунки / Налаштування
+ appbrowser-label = Встановити застосунки
+ launch-start-label = Запускати під час входу
+-welcome-title = Ласкаво просимо до CachyOS!
++welcome-title = Ласкаво просимо до AyusOS Rolling!
+ welcome-body =
+     Дякуємо, що приєдналися до нашої спільноти!
+ 
+diff --git a/i18n/vi/cachyos_hello.ftl b/i18n/vi/cachyos_hello.ftl
+index 9479a31..8616312 100644
+--- a/i18n/vi/cachyos_hello.ftl
++++ b/i18n/vi/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS Hello
++about-dialog-title = AyusOS Rolling
+ about-dialog-comments = Màn hình chào mừng của CachyOS
+ 
+ # Tweaks page
+@@ -87,7 +87,7 @@ testing-iso-warning = Bạn đang sử dụng ISO bản thử nghiệm, bản th
+ tweaksbrowser-label = Phần mềm/Tinh chỉnh
+ appbrowser-label = Cài đặt phần mềm
+ launch-start-label = Xuất hiện thông báo này khi khởi động
+-welcome-title = Chào mừng tới CachyOS!
++welcome-title = Chào mừng tới AyusOS Rolling!
+ welcome-body =
+     Cảm ơn bạn rất nhiều khi đã tham gia cộng đồng của chúng tôi!
+ 
+diff --git a/i18n/zh-CN/cachyos_hello.ftl b/i18n/zh-CN/cachyos_hello.ftl
+index 7f7e339..6e21eff 100644
+--- a/i18n/zh-CN/cachyos_hello.ftl
++++ b/i18n/zh-CN/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS 欢迎
++about-dialog-title = AyusOS Rolling 欢迎
+ about-dialog-comments = CachyOS 的欢迎界面
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = 您正使用测试版的 ISO，测试版 ISO 尚未稳定
+ tweaksbrowser-label = 应用/调整
+ appbrowser-label = 安装应用
+ launch-start-label = 在启动时打开
+-welcome-title = 欢迎使用 CachyOS！
++welcome-title = 欢迎使用 AyusOS Rolling！
+ welcome-body =
+     欢迎您加入我们的社区！
+ 
+diff --git a/i18n/zh-TW/cachyos_hello.ftl b/i18n/zh-TW/cachyos_hello.ftl
+index 67095b3..dee0002 100644
+--- a/i18n/zh-TW/cachyos_hello.ftl
++++ b/i18n/zh-TW/cachyos_hello.ftl
+@@ -1,5 +1,5 @@
+ # About dialog
+-about-dialog-title = CachyOS 歡迎
++about-dialog-title = AyusOS Rolling 歡迎
+ about-dialog-comments = CachyOS 的歡迎介面
+ 
+ # Tweaks page
+@@ -102,7 +102,7 @@ testing-iso-warning = 您正使用測試版的 ISO，測試版 ISO 尚未穩定
+ tweaksbrowser-label = 應用程式／調整
+ appbrowser-label = 安裝應用程式
+ launch-start-label = 開機時開啟
+-welcome-title = 歡迎使用 CachyOS！
++welcome-title = 歡迎使用 AyusOS Rolling！
+ welcome-body =
+     歡迎您加入我們的社群！
+ 
+diff --git a/src/window.rs b/src/window.rs
+index 466f7dd..d3fe244 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -60,10 +60,16 @@ impl HelloWindow {
+ 
+         // Subtitle of headerbar
+         let header: HeaderBar = builder.object("headerbar").expect("Could not get the headerbar");
+-        header.set_subtitle(Some("CachyOS rolling"));
++        header.set_subtitle(Some("AyusOS Rolling Release"));
+ 
+         // Load images
+         let logo_path = format!("{}/{APP_ID}.svg", preferences["logo_path"].as_str().unwrap());
++        let ayusos_logo_path = "/usr/share/icons/hicolor/256x256/apps/ayusos.png";
++        let logo_path = if Path::new(ayusos_logo_path).is_file() {
++            ayusos_logo_path
++        } else {
++            &logo_path
++        };
+         if Path::new(&logo_path).exists() {
+             let logo = Pixbuf::from_file(logo_path).unwrap();
+             main_window.set_icon(Some(&logo));
+@@ -257,6 +263,12 @@ impl HelloWindow {
+ 
+     pub fn show_about_dialog(&self) {
+         let logo_path = format!("/usr/share/icons/hicolor/scalable/apps/{APP_ID}.svg");
++        let ayusos_logo_path = "/usr/share/icons/hicolor/256x256/apps/ayusos.png";
++        let logo_path = if Path::new(ayusos_logo_path).is_file() {
++            ayusos_logo_path
++        } else {
++            &logo_path
++        };
+         let logo = Pixbuf::from_file(logo_path).unwrap();
+ 
+         let dialog = gtk::AboutDialog::builder()
+diff --git a/ui/cachyos-hello.glade b/ui/cachyos-hello.glade
+index 83f5db6..7d4429e 100644
+--- a/ui/cachyos-hello.glade
++++ b/ui/cachyos-hello.glade
+@@ -70,7 +70,7 @@ along with cachyos-welcome.  If not, see <http://www.gnu.org/licenses/>.
+               <object class="GtkLabel" id="welcometitle">
+                 <property name="visible">True</property>
+                 <property name="can-focus">False</property>
+-                <property name="label" translatable="yes">Welcome to CachyOS!</property>
++                <property name="label" translatable="yes">Welcome to AyusOS Rolling!</property>
+                 <attributes>
+                   <attribute name="weight" value="bold"/>
+                   <attribute name="scale" value="2"/>
+@@ -539,7 +539,7 @@ We, the CachyOS Developers, hope that you will enjoy using CachyOS as much as we
+       <object class="GtkHeaderBar" id="headerbar">
+         <property name="visible">True</property>
+         <property name="can-focus">False</property>
+-        <property name="title">CachyOS Hello</property>
++        <property name="title">AyusOS Bienvenida</property>
+         <property name="show-close-button">True</property>
+         <child>
+           <placeholder/>

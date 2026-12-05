@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app=${1:?}
+shift
+payload=/usr/share/ayusos/apps
+case "$app" in
+    bienvenida)
+        package=cachyos-hello
+        expected=0.28.2-1
+        upstream=/usr/bin/cachyos-hello
+        branded="$payload/cachyos-hello"
+        ;;
+    software)
+        package=cachyos-packageinstaller
+        expected=2.0.2-1
+        upstream=/usr/bin/cachyos-pi
+        branded="$payload/cachyos-pi"
+        ;;
+    update)
+        package=cachy-update
+        expected=4.5.1-1
+        upstream=/usr/bin/arch-update
+        branded="$payload/arch-update-tray"
+        ;;
+    update-tray)
+        package=cachy-update
+        expected=4.5.1-1
+        upstream=/usr/lib/arch-update/arch-update-tray
+        branded="$payload/arch-update-tray"
+        ;;
+    *) exit 2 ;;
+esac
+if [[ -x "$branded" ]] && [[ $(pacman -Q "$package") == "$package $expected" ]]; then
+    if [[ "$app" == update ]]; then
+        export ARCH_UPDATE_LIBDIR=${ARCH_UPDATE_LIBDIR:-"$payload/arch-update-lib"}
+    else
+        exec "$branded" "$@"
+    fi
+fi
+exec "$upstream" "$@"
