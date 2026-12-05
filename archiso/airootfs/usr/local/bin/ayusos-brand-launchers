@@ -73,3 +73,23 @@ if [[ -f "$plasma" ]]; then
         s@^(Image|PreviewImage)=/usr/share/wallpapers/cachyos-wallpapers/.*@\1=/usr/share/ayusos/escritorio.jpg@
     }' "$plasma"
 fi
+
+# Raise the compact profile to standard height without changing panel layout.
+panel_files=("$skeleton/plasmashellrc")
+if [[ ${2:-} == --installed ]]; then
+    panel_files+=("${root%/}"/home/*/.config/plasmashellrc)
+fi
+for panel_file in "${panel_files[@]}"; do
+    [[ -f "$panel_file" && ! -L "$panel_file" ]] || continue
+    temporary=$(mktemp)
+    awk '
+        /^\[/ { panel = ($0 ~ /^\[PlasmaViews\]\[Panel [0-9]+\]/) }
+        panel && /^thickness=30$/ { $0 = "thickness=44" }
+        { print }
+    ' "$panel_file" > "$temporary"
+    # Preserve the owner and mode when updating a new user's configuration.
+    if ! cmp -s "$temporary" "$panel_file"; then
+        cat "$temporary" > "$panel_file"
+    fi
+    unlink "$temporary"
+done

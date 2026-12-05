@@ -115,7 +115,7 @@ def run():
         for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray", "cachyos-kernel-manager", "scx-manager"):
             (payload / binary).chmod(0o755)
     update_os_release(root)
-    libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers"])
+    libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
     esp = storage.value("efiSystemPartition")
     if storage.value("packagechooser_bootloader") == "limine" and esp:
         update_limine(root, esp)
