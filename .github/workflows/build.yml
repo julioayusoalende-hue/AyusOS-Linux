@@ -52,7 +52,7 @@ jobs:
         id: dependencies
         run: |
           sudo pacman -Syu --noconfirm archiso cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
-          sudo pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6
+          sudo pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu
 
       - name: Create build user
         id: user-archiso

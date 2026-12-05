@@ -14,8 +14,22 @@ while IFS='|' read -r original id name; do
     install -d "$package/contents/images"
     git -C "$source_repo" show "$revision:$prefix/$original" > "$work/$original"
     dimensions=$(magick identify -format '%wx%h' "$work/$original")
-    magick "$work/$original" -colorspace gray -colorspace sRGB \
-        -level-colors '#092719','#d6fbe8' -strip -quality 91 \
+    image="$work/$original"
+    if [[ "$id" == ayusos-claro || "$id" == ayusos-oscuro ]]; then
+        # The two main wallpapers share the same lettering coordinates at 3840 × 2160.
+        magick \
+            \( "$image" -crop 1140x1+1350+1436 +repage \) \
+            \( "$image" -crop 1140x1+1350+1520 +repage \) \
+            -append -filter Triangle -resize '1140x84!' "$work/subtitle-background.png"
+        ink='#1c2721'
+        [[ "$id" != ayusos-oscuro ]] || ink='#e1f3e8'
+        magick "$image" "$work/subtitle-background.png" -geometry +1350+1437 -composite \
+            -font DejaVu-Sans -pointsize 55 -fill "$ink" -gravity North \
+            -annotate +0+1446 'Rolling Release · KDE Plasma' "$work/rolling.png"
+        image="$work/rolling.png"
+    fi
+    magick "$image" -colorspace gray -colorspace sRGB \
+        \( -size 1x256 gradient:'#092719-#d6fbe8' \) -clut -type TrueColor -strip -quality 91 \
         "$package/contents/images/$dimensions.${original##*.}"
     cat > "$package/metadata.json" <<JSON
 {"KPlugin":{"Id":"org.ayusos.wallpaper.$id","Name":"$name","Authors":[{"Name":"AyusOS"}]}}
