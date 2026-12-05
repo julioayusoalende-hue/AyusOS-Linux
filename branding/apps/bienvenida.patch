@@ -1,5 +1,5 @@
 diff --git a/i18n/af/cachyos_hello.ftl b/i18n/af/cachyos_hello.ftl
-index f897f81..40b3bc7 100644
+index f897f81..003526c 100644
 --- a/i18n/af/cachyos_hello.ftl
 +++ b/i18n/af/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -11,7 +11,7 @@ index f897f81..40b3bc7 100644
  
  # Tweaks page
  tweaks = Aanpassings
-@@ -75,13 +75,13 @@ calamares-install-type = Calamares installeer tipe
+@@ -75,13 +75,15 @@ calamares-install-type = Calamares installeer tipe
  offline-error = Kan nie aanlyn installasie begin nie! Geen internetverbinding nie
  unsupported-hw-warning = Jy probeer om te installeer op hardeware wat nie deur die huidige ISO ondersteun word nie, jou installasie sal nie vir ondersteuning in aanmerking kom nie
  desktop-on-handheld-error = Jy probeer om die Desktop-uitgawe op 'n draagbare toestel te installeer. Gebruik asseblief die Handheld-uitgawe vir behoorlike ondersteuning op hierdie hardeware
@@ -28,8 +28,10 @@ index f897f81..40b3bc7 100644
  
 -    Ons, die CachyOS-ontwikkelaars, hoop dat jy dit net soveel sal geniet om CachyOS te gebruik as wat ons dit geniet om dit te bou. Die skakels hieronder sal jou help om met jou nuwe bedryfstelsel te begin. Geniet dus die ervaring, en moenie huiwer om vir ons jou terugvoer te stuur nie.
 +    Ons, die AyusOS-ontwikkelaars, hoop dat jy dit net soveel sal geniet om AyusOS te gebruik as wat ons dit geniet om dit te bou. Die skakels hieronder sal jou help om met jou nuwe bedryfstelsel te begin. Geniet dus die ervaring, en moenie huiwer om vir ons jou terugvoer te stuur nie.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/ar/cachyos_hello.ftl b/i18n/ar/cachyos_hello.ftl
-index 6e5d2e5..5fdd1ee 100644
+index 6e5d2e5..e4314c4 100644
 --- a/i18n/ar/cachyos_hello.ftl
 +++ b/i18n/ar/cachyos_hello.ftl
 @@ -81,7 +81,7 @@ calamares-install-type = نوع تثبيت Calamares
@@ -41,8 +43,14 @@ index 6e5d2e5..5fdd1ee 100644
  testing-iso-warning = أنت تستخدم نسخة ISO تجريبية، ونسخ ISO التجريبية لا تعتبر مستقرة وجاهزة للاستخدام
  tweaksbrowser-label = تطبيقات/تطويعات
  appbrowser-label = ثبّت تطبيقات
+@@ -91,3 +91,5 @@ welcome-body =
+     نشكرك على انضمامك إلى مجتمعنا!
+ 
+     نحن، مطورو كاشي أو إس، نأمل أن تستمتع باستخدام كاشي أو إس بقدر استمتاعنا ببنائه. ستساعدك الروابط أدناه على البدء بنظام تشغيلك الجديد. لذا استمتع بالتجربة، ولا تتردد في إرسال ملاحظاتك إلينا.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/az/cachyos_hello.ftl b/i18n/az/cachyos_hello.ftl
-index f2b1383..c520bf7 100644
+index f2b1383..748c92a 100644
 --- a/i18n/az/cachyos_hello.ftl
 +++ b/i18n/az/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -54,7 +62,7 @@ index f2b1383..c520bf7 100644
  
  # Tweaks page
  tweaks = Ayarlar
-@@ -97,12 +97,12 @@ calamares-install-type = Calamares quraşdırma növü
+@@ -97,13 +97,15 @@ calamares-install-type = Calamares quraşdırma növü
  offline-error = Şəbəkə üzərindən quraşdımanı başlatmaq mümkün olmadı! İnternet bağlantısı yoxdur
  unsupported-hw-warning = Hazırkı ISO faylının dəstəkləmədiyi bir cihaza quraşdırmağa cəhd edirsiniz, quraşdırmanız heç bir dəstəyə sahib olmayacaq
  desktop-on-handheld-error = Siz masaüstü variantını daşınabilən cihaza quraşdırmağa cəhd edirsiniz. Belə cihaz üçün nəzrdə tutulan Handheld variantını istifadə etməniz xahiş olunur
@@ -69,8 +77,11 @@ index f2b1383..c520bf7 100644
  welcome-body =
      Cəmiyyətimizə qoşulduğunuz üçün təşəkkür edirik!
  
+     Biz, CashyOS tərtibatçıları ümid edirik ki, biz onu tərtib etməkdən aldığımız qədər siz də onu istifadə etməkdən zövq alacaqsınız. Aşağıdakı keçidlər sizə yeni əməliyyat sisteminizdən istifadəyə başlamağa kömək edəcək. CashyOS-nin üstünlüklərindən yararlanın və rəylərinizi bizə göndərməkdən çəkinməyin.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/bg/cachyos_hello.ftl b/i18n/bg/cachyos_hello.ftl
-index 6853689..62da221 100644
+index 6853689..1e9ce9f 100644
 --- a/i18n/bg/cachyos_hello.ftl
 +++ b/i18n/bg/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -82,7 +93,7 @@ index 6853689..62da221 100644
  
  # Tweaks page
  tweaks = Настройки
-@@ -106,14 +106,14 @@ calamares-install-type = Тип инсталация Calamares
+@@ -106,14 +106,16 @@ calamares-install-type = Тип инсталация Calamares
  offline-error = Не може да се стартира онлайн инсталацията! Няма интернет връзка.
  unsupported-hw-warning = Опитвате се да инсталирате на хардуер, който не се поддържа от текущото ISO. Инсталацията няма да отговаря на условията за поддръжка.
  desktop-on-handheld-error = Опитвате се да инсталирате настолната версия на преносимо устройство (handheld). Моля, използвайте версията Handheld за правилна поддръжка на този хардуер.
@@ -100,8 +111,10 @@ index 6853689..62da221 100644
  
 -    Надяваме се, че ще използвате CachyOS с удоволствие – точно толкова, колкото на нас ни доставя удоволствие да я създаваме. Връзките по-долу ще ви помогнат да започнете работа с новата си операционна система. Насладете се на работата с нея и не се колебайте да ни изпратите обратна връзка.
 +    Надяваме се, че ще използвате AyusOS с удоволствие – точно толкова, колкото на нас ни доставя удоволствие да я създаваме. Връзките по-долу ще ви помогнат да започнете работа с новата си операционна система. Насладете се на работата с нея и не се колебайте да ни изпратите обратна връзка.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/by/cachyos_hello.ftl b/i18n/by/cachyos_hello.ftl
-index c0222a0..8d58116 100644
+index c0222a0..166364d 100644
 --- a/i18n/by/cachyos_hello.ftl
 +++ b/i18n/by/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -113,7 +126,7 @@ index c0222a0..8d58116 100644
  
  # Tweaks page
  tweaks = Твікі
-@@ -75,13 +75,13 @@ calamares-install-type = тып усталёўкі Calamares
+@@ -75,13 +75,15 @@ calamares-install-type = тып усталёўкі Calamares
  offline-error = Не ўдаецца запусціць анлайн-усталёўку! Няма падлучэння да Інтэрнэту
  unsupported-hw-warning = Вы спрабуеце ўсталяваць на абсталяванне, якое не падтрымліваецца бягучым ISO, ваша ўстаноўка не будзе мець права на падтрымку
  desktop-on-handheld-error = Вы спрабуеце ўсталяваць настольную рэдакцыю на партатыўнай прыладзе. Калі ласка, выкарыстоўвайце рэдакцыю Handheld для належнай падтрымкі на гэтым абсталяванні
@@ -130,8 +143,10 @@ index c0222a0..8d58116 100644
  
 -    Мы, распрацоўшчыкі CachyOS, спадзяемся, што карыстаючыся гэтай сістэмай, Вы будзеце адчуваць такое ж задавальненне, якое мы адчувалі, ствараючы яе. Прадстаўленыя ніжэй спасылкі дапамогуць Вам пачаць працу. Атрымлівайце асалоду ад функцыяналам CachyOS і пакідайце свае водгукі.
 +    Мы, распрацоўшчыкі AyusOS, спадзяемся, што карыстаючыся гэтай сістэмай, Вы будзеце адчуваць такое ж задавальненне, якое мы адчувалі, ствараючы яе. Прадстаўленыя ніжэй спасылкі дапамогуць Вам пачаць працу. Атрымлівайце асалоду ад функцыяналам AyusOS і пакідайце свае водгукі.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/ca/cachyos_hello.ftl b/i18n/ca/cachyos_hello.ftl
-index 6df3b1c..1660dd4 100644
+index 6df3b1c..ab002b3 100644
 --- a/i18n/ca/cachyos_hello.ftl
 +++ b/i18n/ca/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -143,7 +158,7 @@ index 6df3b1c..1660dd4 100644
  
  # Tweaks page
  tweaks = Retocs
-@@ -93,13 +93,13 @@ calamares-install-type = Tipus d'instal·lació per al Calamares
+@@ -93,13 +93,15 @@ calamares-install-type = Tipus d'instal·lació per al Calamares
  offline-error = No es pot iniciar la instal·lació en línia! No hi ha connexió a Internet.
  unsupported-hw-warning = Esteu intentant d'instal·lar el sistema en un maquinari que no és compatible amb la imatge ISO actual. La instal·lació no podrà rebre suport.
  desktop-on-handheld-error = Esteu intentant d'instal·lar l'edició d'escriptori en un dispositiu portàtil. Si us plau, useu l'edició Handheld per a un suport adequat en aquest maquinari.
@@ -160,8 +175,10 @@ index 6df3b1c..1660dd4 100644
  
 -    Nosaltres, els desenvolupadors del CachyOS, esperem que gaudiu d'usar el CachyOS tant com a nosaltres ens agrada fer-lo. Els enllaços següents us ajudaran a començar. Gaudiu de l'experiència i no dubteu a enviar-nos-en comentaris.
 +    Nosaltres, els desenvolupadors del AyusOS, esperem que gaudiu d'usar el AyusOS tant com a nosaltres ens agrada fer-lo. Els enllaços següents us ajudaran a començar. Gaudiu de l'experiència i no dubteu a enviar-nos-en comentaris.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/cs/cachyos_hello.ftl b/i18n/cs/cachyos_hello.ftl
-index ae0484c..1c00054 100644
+index ae0484c..e255063 100644
 --- a/i18n/cs/cachyos_hello.ftl
 +++ b/i18n/cs/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -173,7 +190,7 @@ index ae0484c..1c00054 100644
  
  # Stránka s vylepšenímy
  tweaks = Vylepšení
-@@ -76,13 +76,13 @@ calamares-install-type = Typ Instalace Calamares
+@@ -76,13 +76,15 @@ calamares-install-type = Typ Instalace Calamares
  offline-error = Nedá se spustit online instalace! Žádné internetové připojení
  unsupported-hw-warning = Pokoušíte se instalovat na hardware, který není podporován aktuální verzí ISO, vaše instalace nebude mít nárok na podporu
  desktop-on-handheld-error = Pokoušíte se nainstalovat desktopovou edici na přenosné zařízení. Pro správnou podporu na tomto hardwaru prosím použijte edici Handheld
@@ -190,8 +207,10 @@ index ae0484c..1c00054 100644
  
 -    My, vývojáři CachyOS, doufáme, že budete používat CachyOS se stejným nadšením, s jakým ho my vytváříme. Odkazy níže vám pomůžou začíť s vaším novým operačním systémem. Užijte si zážitek a neváhajte nám poslat vaší zpětnou vazbu.
 +    My, vývojáři AyusOS, doufáme, že budete používat AyusOS se stejným nadšením, s jakým ho my vytváříme. Odkazy níže vám pomůžou začíť s vaším novým operačním systémem. Užijte si zážitek a neváhajte nám poslat vaší zpětnou vazbu.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/de/cachyos_hello.ftl b/i18n/de/cachyos_hello.ftl
-index 9abf3bc..9ea3b58 100644
+index 9abf3bc..ba9da68 100644
 --- a/i18n/de/cachyos_hello.ftl
 +++ b/i18n/de/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -203,7 +222,7 @@ index 9abf3bc..9ea3b58 100644
  
  # Tweaks page
  tweaks = Optimierungen
-@@ -98,14 +98,14 @@ section-project = PROJEKT
+@@ -98,14 +98,16 @@ section-project = PROJEKT
  offline-error = Die Online-Installation kann nicht gestartet werden! Keine Internetverbindung
  unsupported-hw-warning = Du versuchst, die Installation auf Hardware durchzuführen, die von der aktuellen ISO nicht unterstützt wird, daher kannst du für deine Installation keinen Support in Anspruch nehmen
  desktop-on-handheld-error = Du versuchst, die Desktop-Edition auf einem Handheld-Gerät zu installieren. Bitte verwende die Handheld-Edition für ordnungsgemäße Unterstützung auf dieser Hardware
@@ -221,8 +240,10 @@ index 9abf3bc..9ea3b58 100644
  
 -    Wir, die CachyOS-Entwickler, hoffen, dass du es genauso sehr genießen wirst, CachyOS zu benutzen, wie wir es genießen, es zu entwickeln. Die Links unten werden dir helfen dich in deinem neuen Betriebssystem zurechtzufinden. Genieße diese Erfahrung und zögere nicht dein Feedback an uns zu senden.
 +    Wir, die AyusOS-Entwickler, hoffen, dass du es genauso sehr genießen wirst, AyusOS zu benutzen, wie wir es genießen, es zu entwickeln. Die Links unten werden dir helfen dich in deinem neuen Betriebssystem zurechtzufinden. Genieße diese Erfahrung und zögere nicht dein Feedback an uns zu senden.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/el/cachyos_hello.ftl b/i18n/el/cachyos_hello.ftl
-index e69cb9b..d4bc150 100644
+index e69cb9b..f85397b 100644
 --- a/i18n/el/cachyos_hello.ftl
 +++ b/i18n/el/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -234,7 +255,7 @@ index e69cb9b..d4bc150 100644
  
  # Tweaks page
  tweaks = Προσαρμογές
-@@ -97,13 +97,13 @@ calamares-install-type = Τύπος εγκατάστασης Calamares
+@@ -97,13 +97,15 @@ calamares-install-type = Τύπος εγκατάστασης Calamares
  offline-error = Δεν είναι δυνατή η εκκίνηση της online εγκατάστασης! Δεν υπάρχει σύνδεση στο διαδίκτυο
  unsupported-hw-warning = Προσπαθείτε να κάνετε εγκατάσταση σε υλικό που δεν υποστηρίζεται από το τρέχον ISO· η εγκατάστασή σας δεν θα λαμβάνει επίσημη υποστήριξη
  desktop-on-handheld-error = Προσπαθείτε να εγκαταστήσετε την έκδοση Desktop σε φορητή κονσόλα. Χρησιμοποιήστε την έκδοση Handheld για τη σωστή υποστήριξη αυτού του υλικού
@@ -251,8 +272,10 @@ index e69cb9b..d4bc150 100644
  
 -    Εμείς, οι προγραμματιστές του CachyOS, ελπίζουμε να ευχαριστηθείτε τη χρήση του CachyOS όσο ευχαριστιόμαστε κι εμείς την ανάπτυξή του. Οι παρακάτω σύνδεσμοι θα σας βοηθήσουν να ξεκινήσετε με το νέο σας λειτουργικό σύστημα. Απολαύστε λοιπόν την εμπειρία και μην διστάσετε να μας στείλετε τα σχόλιά σας.
 +    Εμείς, οι προγραμματιστές του AyusOS, ελπίζουμε να ευχαριστηθείτε τη χρήση του AyusOS όσο ευχαριστιόμαστε κι εμείς την ανάπτυξή του. Οι παρακάτω σύνδεσμοι θα σας βοηθήσουν να ξεκινήσετε με το νέο σας λειτουργικό σύστημα. Απολαύστε λοιπόν την εμπειρία και μην διστάσετε να μας στείλετε τα σχόλιά σας.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/en/cachyos_hello.ftl b/i18n/en/cachyos_hello.ftl
-index 29051cb..5d25d77 100644
+index 29051cb..50605af 100644
 --- a/i18n/en/cachyos_hello.ftl
 +++ b/i18n/en/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -264,7 +287,7 @@ index 29051cb..5d25d77 100644
  
  # Tweaks page
  tweaks = Tweaks
-@@ -110,14 +110,14 @@ calamares-install-type = Calamares install type
+@@ -110,14 +110,16 @@ calamares-install-type = Calamares install type
  offline-error = Unable to start online installation! No internet connection
  unsupported-hw-warning = You are attempting to install on hardware not supported by the current ISO, your installation will not be eligible for support
  desktop-on-handheld-error = You are attempting to install the Desktop edition on a handheld device. Please use the Handheld edition for proper support on this hardware
@@ -282,8 +305,10 @@ index 29051cb..5d25d77 100644
  
 -    We, the CachyOS Developers, hope that you will enjoy using CachyOS as much as we enjoy building it. The links below will help you get started with your new operating system. So enjoy the experience, and don't hesitate to send us your feedback.
 +    We, the AyusOS Developers, hope that you will enjoy using AyusOS as much as we enjoy building it. The links below will help you get started with your new operating system. So enjoy the experience, and don't hesitate to send us your feedback.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/es/cachyos_hello.ftl b/i18n/es/cachyos_hello.ftl
-index bae46b2..24b9761 100644
+index bae46b2..53a7c0d 100644
 --- a/i18n/es/cachyos_hello.ftl
 +++ b/i18n/es/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -295,7 +320,7 @@ index bae46b2..24b9761 100644
  
  # Tweaks page
  tweaks = Ajustes
-@@ -96,13 +96,13 @@ calamares-install-type = Tipo de instalación Calamares
+@@ -96,13 +96,15 @@ calamares-install-type = Tipo de instalación Calamares
  offline-error = ¡No se pudo iniciar la instalación en línea! No hay conexión a internet
  unsupported-hw-warning = Se está intentando instalar en hardware no soportado por la ISO actual; la instalación no contará con soporte oficial.
  desktop-on-handheld-error = Se está intentando instalar la edición de Escritorio en un dispositivo portátil. Por favor, utilice la edición Handheld para obtener un soporte adecuado en este hardware.
@@ -312,8 +337,10 @@ index bae46b2..24b9761 100644
  
 -    Quienes desarrollamos CachyOS deseamos que disfrute este sistema operativo tanto como nosotros disfrutamos creándolo. Los enlaces a continuación le ayudarán a dar sus primeros pasos. Disfrute la experiencia y no dude en enviarnos sus comentarios.
 +    Quienes desarrollamos AyusOS deseamos que disfrute este sistema operativo tanto como nosotros disfrutamos creándolo. Los enlaces a continuación le ayudarán a dar sus primeros pasos. Disfrute la experiencia y no dude en enviarnos sus comentarios.
++
++ayusos-kernel-manager-title = AyusOS Gestor de núcleos
 diff --git a/i18n/et/cachyos_hello.ftl b/i18n/et/cachyos_hello.ftl
-index a9c83ec..398183e 100644
+index a9c83ec..a75c318 100644
 --- a/i18n/et/cachyos_hello.ftl
 +++ b/i18n/et/cachyos_hello.ftl
 @@ -1,5 +1,5 @@
@@ -324,7 +351,7 @@ index a9c83ec..398183e 100644
  
  # Tweaks page
  tweaks = Kohandused
-@@ -80,13 +80,13 @@ calamares-install-type = Calamares'i paigalduse tüüp
+@@ -80,13 +80,15 @@ calamares-install-type = Calamares'i paigalduse tüüp
  offline-error = Võrgupaigaldust ei saa alustada! Internetiühendus puudub
  unsupported-hw-warning = Proovite paigaldada riistvarale, mida praegune ISO ei toeta, teie paigaldus ei kuulu toe alla
  desktop-on-handheld-error = Proovite paigaldada töölaua väljaannet pihuseadmele. Palun kasutage selle riistvara nõuetekohaseks toeks väljaannet Handheld
@@ -341,8 +368,10 @@ index a9c83ec..398183e 100644
  
 -    Meie, CachyOS-i arendajad, loodame, et teile meeldib CachyOS-i kasutamine sama palju kui meile selle ehitamine. Allolevad lingid aitavad teil oma uue operatsioonisüsteemiga alustada. Nii et nautige kogemust ja ärge kartke meile oma tagasisidet saata.
 +    Meie, AyusOS-i arendajad, loodame, et teile meeldib AyusOS-i kasutamine sama palju kui meile selle ehitamine. Allolevad lingid aitavad teil oma uue operatsioonisüsteemiga alustada. Nii et nautige kogemust ja ärge kartke meile oma tagasisidet saata.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/eu/cachyos_hello.ftl b/i18n/eu/cachyos_hello.ftl
-index f6d2fa6..8ac11a8 100644
+index f6d2fa6..ddf2f92 100644
 --- a/i18n/eu/cachyos_hello.ftl
 +++ b/i18n/eu/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -354,7 +383,7 @@ index f6d2fa6..8ac11a8 100644
  
  # Tweaks page
  tweaks = Doikuntzak
-@@ -108,14 +108,14 @@ calamares-install-type = Calamares instalazio mota
+@@ -108,14 +108,16 @@ calamares-install-type = Calamares instalazio mota
  offline-error = Ezin da lineako instalazioa hasi! Ez dago interneteko konexiorik
  unsupported-hw-warning = Uneko ISOak onartzen ez duen hardware batean instalatzen saiatzen ari zara, zure instalazioak ez du laguntza ofizialik jasoko
  desktop-on-handheld-error = Mahaigaineko bertsioa gailu eramangarri (handheld) batean instalatzen saiatzen ari zara. Mesedez, erabili Handheld bertsioa hardware honetan euskarri egokia izateko
@@ -372,8 +401,10 @@ index f6d2fa6..8ac11a8 100644
  
 -    Guk, CachyOS-eko garatzaileok, CachyOS erabiltzen guk sortzen gozatu dugun adina gozatzea espero dugu. Azpiko estekek zure sistema eragile berriarekin lehen urratsak ematen lagunduko dizute. Beraz, gozatu esperientziaz, eta ez izan zalantzarik zure iritziak guri bidaltzeko.
 +    Guk, AyusOS-eko garatzaileok, AyusOS erabiltzen guk sortzen gozatu dugun adina gozatzea espero dugu. Azpiko estekek zure sistema eragile berriarekin lehen urratsak ematen lagunduko dizute. Beraz, gozatu esperientziaz, eta ez izan zalantzarik zure iritziak guri bidaltzeko.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/fr/cachyos_hello.ftl b/i18n/fr/cachyos_hello.ftl
-index 598f809..1ff140f 100644
+index 598f809..189f8a0 100644
 --- a/i18n/fr/cachyos_hello.ftl
 +++ b/i18n/fr/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -385,7 +416,7 @@ index 598f809..1ff140f 100644
  
  # Page des modifications
  tweaks = Modifications
-@@ -108,14 +108,14 @@ calamares-install-type = Type d'installation Calamares
+@@ -108,14 +108,16 @@ calamares-install-type = Type d'installation Calamares
  offline-error = Impossible de démarrer l'installation en ligne ! Pas de connexion internet
  unsupported-hw-warning = Vous tentez d'installer sur du matériel non supporté par l\'ISO actuelle, votre installation ne sera pas éligible à de l\'assistance
  desktop-on-handheld-error = Vous tentez d\'installer l\'édition Desktop sur un appareil portable. Veuillez utiliser l\'édition Handheld pour une prise en charge correcte de ce matériel
@@ -403,8 +434,10 @@ index 598f809..1ff140f 100644
  
 -    Nous, les développeurs de CachyOS, espérons que vous aimerez autant CachyOS que nous avons aimé le développer. Les liens ci-dessous vous aiderons à prendre en main votre nouveau système d\'exploitation. Profitez donc de l\'expérience, et n'hésitez pas à nous envoyer vos retours.
 +    Nous, les développeurs de AyusOS, espérons que vous aimerez autant AyusOS que nous avons aimé le développer. Les liens ci-dessous vous aiderons à prendre en main votre nouveau système d\'exploitation. Profitez donc de l\'expérience, et n'hésitez pas à nous envoyer vos retours.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/he/cachyos_hello.ftl b/i18n/he/cachyos_hello.ftl
-index b582980..27911bb 100644
+index b582980..d618b56 100644
 --- a/i18n/he/cachyos_hello.ftl
 +++ b/i18n/he/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -416,7 +449,7 @@ index b582980..27911bb 100644
  
  # Tweaks page
  tweaks = התאמות
-@@ -83,13 +83,13 @@ calamares-install-type = סוג ההתקנה של Calamares
+@@ -83,13 +83,15 @@ calamares-install-type = סוג ההתקנה של Calamares
  offline-error = אין אפשרות להתחיל בהורדה מקוונת! אין חיבור לאינטרנט
  unsupported-hw-warning = מתבצע ניסיון להתקנה על חומרה שאינה נתמכת על ידי ה־ISO הנוכחי, התקנה זו לא תהיה זכאית לקבלת תמיכה
  desktop-on-handheld-error = מתבצע ניסיון להתקין את מהדורת שולחן העבודה על מכשיר נייד. נא להשתמש במהדורת Handheld לקבלת תמיכה נאותה בחומרה זו
@@ -433,8 +466,10 @@ index b582980..27911bb 100644
  
 -    אנחנו, מפתחי CachyOS, מקווים שיהיה לך כיף להשתמש ב־CachyOS כמו שאנחנו נהנים מעבודת הפיתוח שלה. הקישורים הבאים יעזרו לך להתחיל להשתמש במערכת ההפעלה החדשה שלך. מקווים שתהיה לך חוויה מהנה, ולא להסס לשלוח לנו משוב.
 +    אנחנו, מפתחי AyusOS, מקווים שיהיה לך כיף להשתמש ב־AyusOS כמו שאנחנו נהנים מעבודת הפיתוח שלה. הקישורים הבאים יעזרו לך להתחיל להשתמש במערכת ההפעלה החדשה שלך. מקווים שתהיה לך חוויה מהנה, ולא להסס לשלוח לנו משוב.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/hu/cachyos_hello.ftl b/i18n/hu/cachyos_hello.ftl
-index 2498fa4..9b61cef 100644
+index 2498fa4..9969e60 100644
 --- a/i18n/hu/cachyos_hello.ftl
 +++ b/i18n/hu/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -446,7 +481,7 @@ index 2498fa4..9b61cef 100644
  
  # Tweaks page
  tweaks = Finomhangolások
-@@ -97,13 +97,13 @@ calamares-install-type = Calamares telepítési típus
+@@ -97,13 +97,15 @@ calamares-install-type = Calamares telepítési típus
  offline-error = Nem sikerült elindítani az online telepítést! Nincs internetkapcsolat
  unsupported-hw-warning = Olyan hardverre próbálsz telepíteni, amit ez az ISO nem támogat, így a telepítésed nem lesz jogosult hivatalos támogatásra
  desktop-on-handheld-error = A Desktop kiadást próbálod telepíteni egy kézi eszközre. A megfelelő támogatás érdekében ezen a hardveren használd a Handheld kiadást
@@ -463,8 +498,10 @@ index 2498fa4..9b61cef 100644
  
 -    Mi, a CachyOS fejlesztői reméljük, hogy legalább annyira élvezni fogod a CachyOS használatát, mint amennyire mi élveztük a megalkotását. Az alábbi linkek segítenek az elindulásban az új operációs rendszerrel. Jó szórakozást, és ne habozz visszajelzést küldeni nekünk!
 +    Mi, a AyusOS fejlesztői reméljük, hogy legalább annyira élvezni fogod a AyusOS használatát, mint amennyire mi élveztük a megalkotását. Az alábbi linkek segítenek az elindulásban az új operációs rendszerrel. Jó szórakozást, és ne habozz visszajelzést küldeni nekünk!
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/hy/cachyos_hello.ftl b/i18n/hy/cachyos_hello.ftl
-index 2517940..02fe760 100644
+index 2517940..ab1634b 100644
 --- a/i18n/hy/cachyos_hello.ftl
 +++ b/i18n/hy/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -476,7 +513,7 @@ index 2517940..02fe760 100644
  
  # Tweaks page
  tweaks = Կարգավորումներ
-@@ -74,13 +74,13 @@ calamares-install-type = Calamares տեղադրման տեսակ
+@@ -74,13 +74,15 @@ calamares-install-type = Calamares տեղադրման տեսակ
  offline-error = Չhաջողվեց սկսել օնլայն տեղադրումը! Ինտերնետ կապ չկա
  unsupported-hw-warning = Դուք փորձում եք տեղադրել չաջակցվող սարքավորման վրա, որը չի աջակցվում ընթացիկ ISO-ի կողմից, ձեր տեղադրումը չի ստանա աջակցություն
  desktop-on-handheld-error = Դուք փորձում եք տեղադրել Desktop տարբերակը handheld սարքի վրա։ Խնդրում ենք օգտագործել Handheld տարբերակը՝ այս սարքավորուման համար համապատասխան աջակցություն ստանալու համար
@@ -493,8 +530,10 @@ index 2517940..02fe760 100644
  
 -    Մենք՝ CachyOS-ի մշակողներս, հույս ունենք, որ դուք կվայելեք CachyOS-ը նույնքան, որքան մենք՝ այն ստեղծելիս: Ստորև բերված հղումները կօգնեն ձեզ սկսել աշխատանքը ձեր նոր օպերացիոն համակարգի հետ: Վայելեք փորձը և մի վարանեք ուղարկել մեզ ձեր կարծիքը:
 +    Մենք՝ AyusOS-ի մշակողներս, հույս ունենք, որ դուք կվայելեք AyusOS-ը նույնքան, որքան մենք՝ այն ստեղծելիս: Ստորև բերված հղումները կօգնեն ձեզ սկսել աշխատանքը ձեր նոր օպերացիոն համակարգի հետ: Վայելեք փորձը և մի վարանեք ուղարկել մեզ ձեր կարծիքը:
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/it/cachyos_hello.ftl b/i18n/it/cachyos_hello.ftl
-index 3cf6ff6..478654f 100644
+index 3cf6ff6..962e338 100644
 --- a/i18n/it/cachyos_hello.ftl
 +++ b/i18n/it/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -506,7 +545,7 @@ index 3cf6ff6..478654f 100644
  
  # Tweaks page
  tweaks = Personalizzazioni
-@@ -109,14 +109,14 @@ calamares-install-type = Tipo di installazione Calamares
+@@ -109,14 +109,16 @@ calamares-install-type = Tipo di installazione Calamares
  offline-error = Impossibile avviare l'installazione online! Connessione a internet assente
  unsupported-hw-warning = Si sta tentando di effettuare l'installazione su un hardware non supportato dall'ISO corrente; l'installazione non potrà beneficiare dell'assistenza
  desktop-on-handheld-error = Si sta tentando di installare l'edizione Desktop su un dispositivo portatile. Si prega di utilizzare l'edizione Handheld per un supporto adeguato su questo hardware
@@ -524,8 +563,10 @@ index 3cf6ff6..478654f 100644
  
 -    Noi, gli sviluppatori di CachyOS, speriamo che trovi l'utilizzo di CachyOS altrettanto piacevole quanto lo troviamo noi nello svilupparlo. I collegamenti sottostanti ti aiuteranno a orientarti nel tuo nuovo sistema operativo. Per cui goditi l'esperienza e non esitare a inviarci la tua opinione.
 +    Noi, gli sviluppatori di AyusOS, speriamo che trovi l'utilizzo di AyusOS altrettanto piacevole quanto lo troviamo noi nello svilupparlo. I collegamenti sottostanti ti aiuteranno a orientarti nel tuo nuovo sistema operativo. Per cui goditi l'esperienza e non esitare a inviarci la tua opinione.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/ja/cachyos_hello.ftl b/i18n/ja/cachyos_hello.ftl
-index 0e17409..00f39d4 100644
+index 0e17409..d2bed04 100644
 --- a/i18n/ja/cachyos_hello.ftl
 +++ b/i18n/ja/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -537,7 +578,7 @@ index 0e17409..00f39d4 100644
  
  # Tweaks page
  tweaks = チューニング
-@@ -102,14 +102,14 @@ calamares-install-type = Calamares でインストール
+@@ -102,14 +102,16 @@ calamares-install-type = Calamares でインストール
  offline-error = インターネットに接続されていないため、オンラインでのインストールを開始できません
  unsupported-hw-warning = 現在の ISO に対応していないハードウェアにインストールしようとしているため、サポート対象外になります
  desktop-on-handheld-error = ハンドヘルド型デバイスにデスクトップ版をインストールしようとしています。ハードウェアに適切に対応するため、ハンドヘルド版を利用してください
@@ -555,8 +596,10 @@ index 0e17409..00f39d4 100644
  
 -    CachyOS 開発チーム一同、情熱を持って開発した CachyOS を皆さまに楽しんでいただけることを願っています。下のリンクは、はじめてこの OS を利用する場合に役立ちます。CachyOS をぜひご活用ください。フィードバックもお待ちしております。
 +    AyusOS 開発チーム一同、情熱を持って開発した AyusOS を皆さまに楽しんでいただけることを願っています。下のリンクは、はじめてこの OS を利用する場合に役立ちます。AyusOS をぜひご活用ください。フィードバックもお待ちしております。
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/ka/cachyos_hello.ftl b/i18n/ka/cachyos_hello.ftl
-index d5350fc..9dd424c 100644
+index d5350fc..1d9fd6d 100644
 --- a/i18n/ka/cachyos_hello.ftl
 +++ b/i18n/ka/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -568,7 +611,7 @@ index d5350fc..9dd424c 100644
  
  # Tweaks page
  tweaks = ცვლილებები
-@@ -109,14 +109,14 @@ calamares-install-type = Calamares-ის დაყენების ტიპ
+@@ -109,14 +109,15 @@ calamares-install-type = Calamares-ის დაყენების ტიპ
  offline-error = ინტერნეტიდან დაყენების დაწყება შეუძლებელია! ინტერნეტთან კავშირი არ არსებობს
  unsupported-hw-warning = თქვენ ცდილობთ დაყენებას მოწყობილობაზე, რომელიც ამ ISO-ის მიერ მხარდაჭერილი არაა. თუ მაინც დააყენებთ, მხარდაჭერის მიღების უფლება არ გექნებათ
  desktop-on-handheld-error = თქვენ ცდილობთ, კომპიუტერის ვერსია პორტატულ მოწყობილობაზე დააყენოთ. აპარატურის სათანადო მხარდაჭერისთვის გამოიყენეთ სისტემის პორტატული ვერსია
@@ -587,9 +630,9 @@ index d5350fc..9dd424c 100644
 -    ჩვენ, CachyOS-ის დეველოპერები, ვიმედოვნებთ, რომ თქვენ ისე ისიამოვნებთ CachyOS-ით, როგორც ჩვენ მისი აგებისას. ბმულები ქვემოთ დაგეხმარებათ, თქვენს ახალ ოპერაციულ სისტემასთან მუშაობა დაიწყოთ. ასე რომ, ისიამოვნეთ და ნუ შეიკავებთ თავს, თქვენი აზრი გაგვიზიაროთ.
 \ No newline at end of file
 +    ჩვენ, AyusOS-ის დეველოპერები, ვიმედოვნებთ, რომ თქვენ ისე ისიამოვნებთ AyusOS-ით, როგორც ჩვენ მისი აგებისას. ბმულები ქვემოთ დაგეხმარებათ, თქვენს ახალ ოპერაციულ სისტემასთან მუშაობა დაიწყოთ. ასე რომ, ისიამოვნეთ და ნუ შეიკავებთ თავს, თქვენი აზრი გაგვიზიაროთ.
-\ No newline at end of file
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/ko-KR/cachyos_hello.ftl b/i18n/ko-KR/cachyos_hello.ftl
-index 7eca963..f2be75f 100644
+index 7eca963..15af5fc 100644
 --- a/i18n/ko-KR/cachyos_hello.ftl
 +++ b/i18n/ko-KR/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -601,7 +644,7 @@ index 7eca963..f2be75f 100644
  
  # Tweaks page
  tweaks = 트윅
-@@ -81,13 +81,13 @@ calamares-install-type = Calamares 설치 유형
+@@ -81,13 +81,15 @@ calamares-install-type = Calamares 설치 유형
  offline-error = 온라인 설치를 시작할 수 없습니다! 인터넷에 연결되어 있지 않습니다
  unsupported-hw-warning = 현재 ISO가 지원하지 않는 하드웨어에 설치를 시도 중입니다. 이 설치는 지원 대상이 아닙니다
  desktop-on-handheld-error = 휴대용 기기에 데스크톱 에디션을 설치하려고 합니다. 이 하드웨어에 대한 적절한 지원을 위해 핸드헬드 에디션을 사용해 주세요
@@ -618,8 +661,10 @@ index 7eca963..f2be75f 100644
  
 -    저희 CachyOS 개발팀은 여러분이 CachyOS를 사용하는 것을 저희가 개발하는 것만큼 즐기시기를 바랍니다. 아래 링크들은 여러분의 새로운 운영 체제를 시작하는 데 도움이 될 것입니다. 그러니 CachyOS를 즐겁게 경험하시고, 언제든지 저희에게 피드백을 보내주세요.
 +    저희 AyusOS 개발팀은 여러분이 AyusOS를 사용하는 것을 저희가 개발하는 것만큼 즐기시기를 바랍니다. 아래 링크들은 여러분의 새로운 운영 체제를 시작하는 데 도움이 될 것입니다. 그러니 AyusOS를 즐겁게 경험하시고, 언제든지 저희에게 피드백을 보내주세요.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/lt/cachyos_hello.ftl b/i18n/lt/cachyos_hello.ftl
-index 002f6f9..58a4b00 100644
+index 002f6f9..9cc7e93 100644
 --- a/i18n/lt/cachyos_hello.ftl
 +++ b/i18n/lt/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -631,7 +676,7 @@ index 002f6f9..58a4b00 100644
  
  # Tweaks page
  tweaks = Tinkinimas
-@@ -97,13 +97,13 @@ calamares-install-type = Calamares diegimo tipas
+@@ -97,13 +97,15 @@ calamares-install-type = Calamares diegimo tipas
  offline-error = Nepavyko paleisti internetinio diegimo! Nėra interneto ryšio
  unsupported-hw-warning = Bandote diegti įrangai, kurios ši ISO versija nepalaiko; tokiam diegimui palaikymas nebus teikiamas
  desktop-on-handheld-error = Bandote diegti Desktop leidimą į delninį įrenginį. Kad ši įranga būtų tinkamai palaikoma, naudokite Handheld leidimą
@@ -648,8 +693,10 @@ index 002f6f9..58a4b00 100644
  
 -    Mes, CachyOS kūrėjai, tikimės, kad naudotis CachyOS jums bus taip pat malonu, kaip mums ją kurti. Toliau pateiktos nuorodos padės pradėti darbą su naująja operacine sistema. Tad mėgaukitės patirtimi ir nedvejodami atsiųskite mums savo atsiliepimus.
 +    Mes, AyusOS kūrėjai, tikimės, kad naudotis AyusOS jums bus taip pat malonu, kaip mums ją kurti. Toliau pateiktos nuorodos padės pradėti darbą su naująja operacine sistema. Tad mėgaukitės patirtimi ir nedvejodami atsiųskite mums savo atsiliepimus.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/nb/cachyos_hello.ftl b/i18n/nb/cachyos_hello.ftl
-index 92d58d2..4fb1419 100644
+index 92d58d2..9a2d359 100644
 --- a/i18n/nb/cachyos_hello.ftl
 +++ b/i18n/nb/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -661,7 +708,7 @@ index 92d58d2..4fb1419 100644
  
  # Tweaks page
  tweaks = Justeringer
-@@ -82,13 +82,13 @@ calamares-install-type = Calamares installasjonstype
+@@ -82,13 +82,15 @@ calamares-install-type = Calamares installasjonstype
  offline-error = Kan ikke starte installasjonen fra internett! Ingen internettforbindelse
  unsupported-hw-warning = Du prøver å installere på maskinvare som ikke støttes av gjeldende ISO. Installasjonen din vil ikke være kvalifisert for støtte.
  desktop-on-handheld-error = Du prøver å installere Desktop-utgaven på en håndholdt enhet. Vennligst bruk Handheld-utgaven for riktig støtte på denne maskinvaren
@@ -678,8 +725,10 @@ index 92d58d2..4fb1419 100644
  
 -    Vi, CachyOS-utviklerne, håper at du vil like å bruke CachyOS like mye som vi liker å bygge det. Lenkene nedenfor vil hjelpe deg med å komme i gang med ditt nye operativsystem. Så nyt opplevelsen, og ikke nøl med å sende oss tilbakemeldingen din.
 +    Vi, AyusOS-utviklerne, håper at du vil like å bruke AyusOS like mye som vi liker å bygge det. Lenkene nedenfor vil hjelpe deg med å komme i gang med ditt nye operativsystem. Så nyt opplevelsen, og ikke nøl med å sende oss tilbakemeldingen din.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/nl/cachyos_hello.ftl b/i18n/nl/cachyos_hello.ftl
-index d1b5a1b..f046812 100644
+index d1b5a1b..422aa20 100644
 --- a/i18n/nl/cachyos_hello.ftl
 +++ b/i18n/nl/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -691,7 +740,7 @@ index d1b5a1b..f046812 100644
  
  # Tweaks page
  tweaks = Aanpassingen
-@@ -75,13 +75,13 @@ calamares-install-type = Calamares-installatietype
+@@ -75,13 +75,15 @@ calamares-install-type = Calamares-installatietype
  offline-error = De installatie kan niet worden gestart: er is geen internetverbinding
  unsupported-hw-warning = U probeert te installeren op hardware die niet wordt ondersteund door de huidige ISO, uw installatie komt niet in aanmerking voor ondersteuning
  desktop-on-handheld-error = U probeert de Desktop-editie te installeren op een draagbaar apparaat. Gebruik alstublieft de Handheld-editie voor goede ondersteuning op deze hardware
@@ -708,8 +757,10 @@ index d1b5a1b..f046812 100644
  
 -    Wij, de CachyOS-ontwikkelaars, hopen dat je net zoveel plezier beleeft aan het gebruiken van CachyOS als wij dat hebben in de ontwikkeling ervan. Met behulp van onderstaande links kun je jezelf wegwijs maken in dit voor jou nieuwe besturingssysteem. Geniet ervan en stuur ons desnoods wat feedback.
 +    Wij, de AyusOS-ontwikkelaars, hopen dat je net zoveel plezier beleeft aan het gebruiken van AyusOS als wij dat hebben in de ontwikkeling ervan. Met behulp van onderstaande links kun je jezelf wegwijs maken in dit voor jou nieuwe besturingssysteem. Geniet ervan en stuur ons desnoods wat feedback.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/pl/cachyos_hello.ftl b/i18n/pl/cachyos_hello.ftl
-index 385d11c..43eb416 100644
+index 385d11c..03471cc 100644
 --- a/i18n/pl/cachyos_hello.ftl
 +++ b/i18n/pl/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -721,7 +772,7 @@ index 385d11c..43eb416 100644
  
  # Tweaks page
  tweaks = Usprawnienia
-@@ -82,13 +82,13 @@ calamares-install-type = Typ instalacji Calamares
+@@ -82,13 +82,15 @@ calamares-install-type = Typ instalacji Calamares
  offline-error = Instalacja online niemożliwa! Brak połączenia internetowego
  unsupported-hw-warning = Próba instalacji na sprzęcie nieobsługiwanym przez aktualne ISO spowoduje, że instalacja nie będzie objęta pomocą techniczną
  desktop-on-handheld-error = Próbujesz zainstalować edycję Desktop na urządzeniu przenośnym. Proszę użyć edycji Handheld, aby uzyskać prawidłowe wsparcie na tym sprzęcie
@@ -738,8 +789,10 @@ index 385d11c..43eb416 100644
  
 -    My, programiści CachyOS, mamy nadzieję, że używanie CachyOS przyniesie Ci tyle radości ile nam jego tworzenie. Poniższe odnośniki pomogą Ci w rozpoczęciu używania nowego systemu operacyjnego. Życzymy miłych wrażeń, nie wahaj się podzielić się z nami swoją opinią.
 +    My, programiści AyusOS, mamy nadzieję, że używanie AyusOS przyniesie Ci tyle radości ile nam jego tworzenie. Poniższe odnośniki pomogą Ci w rozpoczęciu używania nowego systemu operacyjnego. Życzymy miłych wrażeń, nie wahaj się podzielić się z nami swoją opinią.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/pt-BR/cachyos_hello.ftl b/i18n/pt-BR/cachyos_hello.ftl
-index e364414..a70be28 100644
+index e364414..320a6f2 100644
 --- a/i18n/pt-BR/cachyos_hello.ftl
 +++ b/i18n/pt-BR/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -751,7 +804,7 @@ index e364414..a70be28 100644
  
  # Tweaks page
  tweaks = Ajustes
-@@ -109,14 +109,14 @@ calamares-install-type = Calamares install type
+@@ -109,14 +109,16 @@ calamares-install-type = Calamares install type
  offline-error = Não foi possível iniciar a instalação! Sem conexão com a internet.
  unsupported-hw-warning = Você está tentando instalar o CachyOS em um hardware incompatível com a versão atual. Sua versão não é elegível para suporte.
  desktop-on-handheld-error = Você está tentando instalar a edição Desktop em um dispositivo portátil. Por favor, use a edição Handheld para suporte adequado neste hardware
@@ -769,8 +822,10 @@ index e364414..a70be28 100644
  
 -    Nós, os desenvolvedores do CachyOS, esperamos que você goste de usá-lo o tanto quanto gostamos de desenvolvê-lo! Os links abaixo ajudarão você dar os primeiros passos com seu novo sistema operacional. Aproveite a experiência, e não hesite em dar seu feedback!
 +    Nós, os desenvolvedores do AyusOS, esperamos que você goste de usá-lo o tanto quanto gostamos de desenvolvê-lo! Os links abaixo ajudarão você dar os primeiros passos com seu novo sistema operacional. Aproveite a experiência, e não hesite em dar seu feedback!
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/pt-PT/cachyos_hello.ftl b/i18n/pt-PT/cachyos_hello.ftl
-index 480db2f..7b07cb9 100644
+index 480db2f..1521c0d 100644
 --- a/i18n/pt-PT/cachyos_hello.ftl
 +++ b/i18n/pt-PT/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -782,7 +837,7 @@ index 480db2f..7b07cb9 100644
  
  # Tweaks page
  tweaks = Ajustes
-@@ -74,13 +74,13 @@ calamares-install-type = Tipo de instalação Calamares
+@@ -74,13 +74,15 @@ calamares-install-type = Tipo de instalação Calamares
  offline-error = Impossível iniciar a instalação online! Sem ligação à internet
  unsupported-hw-warning = Estás a tentar instalar num hardware não suportado pela ISO atual; a tua instalação não será elegível para suporte
  desktop-on-handheld-error = Estás a tentar instalar a edição Desktop num dispositivo portátil (handheld). Por favor, utiliza a edição Handheld para o suporte adequado neste hardware
@@ -799,8 +854,10 @@ index 480db2f..7b07cb9 100644
  
 -    Nós, os programadores do CachyOS, esperamos que desfrutes do uso do CachyOS tanto quanto nós desfrutamos a construí-lo. As ligações abaixo ajudar-te-ão a começar com o teu novo sistema operativo. Por isso, aproveita a experiência e não hesites em enviar-nos o teu feedback.
 +    Nós, os programadores do AyusOS, esperamos que desfrutes do uso do AyusOS tanto quanto nós desfrutamos a construí-lo. As ligações abaixo ajudar-te-ão a começar com o teu novo sistema operativo. Por isso, aproveita a experiência e não hesites em enviar-nos o teu feedback.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/ru/cachyos_hello.ftl b/i18n/ru/cachyos_hello.ftl
-index 41eba67..0fc4b22 100644
+index 41eba67..ba0d050 100644
 --- a/i18n/ru/cachyos_hello.ftl
 +++ b/i18n/ru/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -812,7 +869,7 @@ index 41eba67..0fc4b22 100644
  
  # Tweaks page
  tweaks = Настройки
-@@ -99,13 +99,13 @@ calamares-install-type = Calamares тип установки
+@@ -99,13 +99,15 @@ calamares-install-type = Calamares тип установки
  offline-error = Не удается запустить онлайн-установку! Нет подключения к Интернету
  unsupported-hw-warning = Вы пытаетесь установить систему на оборудовании, не поддерживаемом текущим ISO. Ваша установка не будет иметь поддержки
  desktop-on-handheld-error = Вы пытаетесь установить редакцию Desktop на портативном устройстве. Пожалуйста, используйте редакцию Handheld для надлежащей поддержки на этом оборудовании
@@ -829,8 +886,10 @@ index 41eba67..0fc4b22 100644
  
 -    Мы, разработчики CachyOS, надеемся, что пользуясь этой системой, Вы будете испытывать такое же удовольствие, какое испытывали мы, создавая ее. Представленные ниже ссылки помогут Вам начать работу. Наслаждайтесь функционалом CachyOS и оставляйте свои отзывы.
 +    Мы, разработчики AyusOS, надеемся, что пользуясь этой системой, Вы будете испытывать такое же удовольствие, какое испытывали мы, создавая ее. Представленные ниже ссылки помогут Вам начать работу. Наслаждайтесь функционалом AyusOS и оставляйте свои отзывы.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/sk/cachyos_hello.ftl b/i18n/sk/cachyos_hello.ftl
-index 49e960c..418fb30 100644
+index 49e960c..a1dfe27 100644
 --- a/i18n/sk/cachyos_hello.ftl
 +++ b/i18n/sk/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -842,7 +901,7 @@ index 49e960c..418fb30 100644
  
  # Stránka s vylepšeniami
  tweaks = Vylepšenia
-@@ -76,13 +76,13 @@ calamares-install-type = Typ inštalácie Calamares
+@@ -76,13 +76,15 @@ calamares-install-type = Typ inštalácie Calamares
  offline-error = Nedá sa spustiť online inštalácia! Žiadne internetové pripojenie
  unsupported-hw-warning = Pokúšate sa nainštalovať na hardvér, ktorý nie je podporovaný aktuálnou verziou ISO, vaša inštalácia nebude mať nárok na podporu
  desktop-on-handheld-error = Pokúšate sa nainštalovať desktopovú edíciu na prenosné zariadenie. Pre správnu podporu na tomto hardvéri prosím použite edíciu Handheld
@@ -859,8 +918,10 @@ index 49e960c..418fb30 100644
  
 -    My, vývojári CachyOS, dúfame, že budete používať CachyOS s rovnakým nadšením, s akým ho my vytvárame. Odkazy nižšie vám pomôžu začať s vaším novým operačným systémom. Užite si zážitok a neváhajte nám poslať vašu spätnú väzbu.
 +    My, vývojári AyusOS, dúfame, že budete používať AyusOS s rovnakým nadšením, s akým ho my vytvárame. Odkazy nižšie vám pomôžu začať s vaším novým operačným systémom. Užite si zážitok a neváhajte nám poslať vašu spätnú väzbu.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/sq/cachyos_hello.ftl b/i18n/sq/cachyos_hello.ftl
-index 2ff90d6..501d900 100644
+index 2ff90d6..4bf2173 100644
 --- a/i18n/sq/cachyos_hello.ftl
 +++ b/i18n/sq/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -872,7 +933,7 @@ index 2ff90d6..501d900 100644
  
  # Tweaks page
  tweaks = Rregullime
-@@ -81,13 +81,13 @@ calamares-install-type = Lloji i instalimit Calamares
+@@ -81,13 +81,15 @@ calamares-install-type = Lloji i instalimit Calamares
  offline-error = Pamundësi për të filluar instalimin online! Nuk ka lidhje me internetin
  unsupported-hw-warning = Po tenton të instalosh në pajisje që nuk mbështetet nga kjo ISO, instalimi yt nuk do të jetë i përkrahur
  desktop-on-handheld-error = Po tenton të instalosh edicionin Desktop në një pajisje të dorës. Të lutem përdor edicionin Handheld për mbështetje të duhur në këtë pajisje
@@ -889,8 +950,10 @@ index 2ff90d6..501d900 100644
  
 -    Ne, zhvilluesit e CachyOS, shpresojmë që të kënaqeni duke përdorur CachyOS po aq sa kënaqemi ne duke e ndërtuar. Vegëzat më poshtë do t’ju ndihmojnë të filloni me sistemin tuaj të ri operativ. Shijoni eksperiencën dhe mos hezitoni të na dërgoni mendimet apo sugjerimet tuaja.
 +    Ne, zhvilluesit e AyusOS, shpresojmë që të kënaqeni duke përdorur AyusOS po aq sa kënaqemi ne duke e ndërtuar. Vegëzat më poshtë do t’ju ndihmojnë të filloni me sistemin tuaj të ri operativ. Shijoni eksperiencën dhe mos hezitoni të na dërgoni mendimet apo sugjerimet tuaja.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/sv/cachyos_hello.ftl b/i18n/sv/cachyos_hello.ftl
-index c564680..338ce5e 100644
+index c564680..b8efc41 100644
 --- a/i18n/sv/cachyos_hello.ftl
 +++ b/i18n/sv/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -902,7 +965,7 @@ index c564680..338ce5e 100644
  
  # Tweaks page
  tweaks = Tweaks
-@@ -85,13 +85,13 @@ calamares-install-type = Calamares installationstyp
+@@ -85,13 +85,14 @@ calamares-install-type = Calamares installationstyp
  offline-error = Det går inte att starta online-installationen! Ingen internetanslutning
  unsupported-hw-warning = Du försöker installera på maskinvara som inte stöds av den aktuella ISO:n, din installation kommer inte att vara berättigad till support
  desktop-on-handheld-error = Du försöker installera Desktop-utgåvan på en handhållen enhet. Använd Handheld-utgåvan för korrekt stöd på denna maskinvara
@@ -920,9 +983,9 @@ index c564680..338ce5e 100644
 -    Vi, CachyOS-utvecklarna, hoppas att du kommer att tycka om att använda CachyOS lika mycket som vi tycker om att bygga det. Länkarna nedan hjälper dig att komma igång med ditt nya operativsystem. Så njut av upplevelsen och tveka inte att skicka oss din feedback.
 \ No newline at end of file
 +    Vi, AyusOS-utvecklarna, hoppas att du kommer att tycka om att använda AyusOS lika mycket som vi tycker om att bygga det. Länkarna nedan hjälper dig att komma igång med ditt nya operativsystem. Så njut av upplevelsen och tveka inte att skicka oss din feedback.
-\ No newline at end of file
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/tr/cachyos_hello.ftl b/i18n/tr/cachyos_hello.ftl
-index 23aa8e2..3906a0f 100644
+index 23aa8e2..cdd9cb8 100644
 --- a/i18n/tr/cachyos_hello.ftl
 +++ b/i18n/tr/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -934,7 +997,7 @@ index 23aa8e2..3906a0f 100644
  
  # Tweaks page
  tweaks = İnce ayarlar
-@@ -111,14 +111,14 @@ calamares-install-type = Calamares kurulum tipi
+@@ -111,14 +111,16 @@ calamares-install-type = Calamares kurulum tipi
  offline-error = Çevrimiçi kurulum başlatılamadı! Bir internet bağlantısı bulunmuyor.
  unsupported-hw-warning = Mevcut ISO tarafından desteklenmeyen bir donanıma kurulum yapmaya çalışıyorsunuz, kurulumunuz destek için uygun olmayacaktır
  desktop-on-handheld-error = Masaüstü sürümünü bir el cihazına kurmaya çalışıyorsunuz. Lütfen bu donanımda uygun destek için Handheld sürümünü kullanın
@@ -952,8 +1015,10 @@ index 23aa8e2..3906a0f 100644
  
 -    CachyOS Geliştirici Ekibi olarak, bizler yapımında ne kadar zevk aldıysak, sizlerin de CachyOS'i kullanırken o kadar memnun kalacağınızı umut ediyoruz. Aşağıdaki bağlantılar, yeni işletim sisteminizi kullanma konusunda sizlere yardımcı olacaktır. Bu vesileyle tecrübenizin tadını çıkarın, fikir ve düşüncelerinizi bizlerle paylaşmaktan çekinmeyin.
 +    AyusOS Geliştirici Ekibi olarak, bizler yapımında ne kadar zevk aldıysak, sizlerin de AyusOS'i kullanırken o kadar memnun kalacağınızı umut ediyoruz. Aşağıdaki bağlantılar, yeni işletim sisteminizi kullanma konusunda sizlere yardımcı olacaktır. Bu vesileyle tecrübenizin tadını çıkarın, fikir ve düşüncelerinizi bizlerle paylaşmaktan çekinmeyin.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/uk/cachyos_hello.ftl b/i18n/uk/cachyos_hello.ftl
-index c1f0809..47bddca 100644
+index c1f0809..4ee598e 100644
 --- a/i18n/uk/cachyos_hello.ftl
 +++ b/i18n/uk/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -965,7 +1030,7 @@ index c1f0809..47bddca 100644
  
  # Tweaks page
  tweaks = Налаштування
-@@ -97,13 +97,13 @@ calamares-install-type = Тип встановлення Calamares
+@@ -97,13 +97,15 @@ calamares-install-type = Тип встановлення Calamares
  offline-error = Неможливо запустити онлайн-встановлення — відсутнє інтернет-з’єднання
  unsupported-hw-warning = Ви намагаєтеся встановити систему на обладнання, яке не підтримується поточним ISO. Така інсталяція не підлягатиме підтримці
  desktop-on-handheld-error = Ви намагаєтеся встановити настільну версію на портативний пристрій. Використовуйте портативну версію для належної підтримки
@@ -982,8 +1047,10 @@ index c1f0809..47bddca 100644
  
 -    Ми, команда розробників CachyOS, сподіваємося, що вам буде так само приємно користуватися цією системою, як нам — створювати її. Посилання нижче допоможуть швидко розпочати роботу. Насолоджуйтесь і не соромтеся ділитися своїми відгуками.
 +    Ми, команда розробників AyusOS, сподіваємося, що вам буде так само приємно користуватися цією системою, як нам — створювати її. Посилання нижче допоможуть швидко розпочати роботу. Насолоджуйтесь і не соромтеся ділитися своїми відгуками.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/vi/cachyos_hello.ftl b/i18n/vi/cachyos_hello.ftl
-index 9479a31..0f2b0ac 100644
+index 9479a31..798e372 100644
 --- a/i18n/vi/cachyos_hello.ftl
 +++ b/i18n/vi/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -995,7 +1062,7 @@ index 9479a31..0f2b0ac 100644
  
  # Tweaks page
  tweaks = chỉnh sửa
-@@ -82,13 +82,13 @@ calamares-install-type = Calamares install type
+@@ -82,13 +82,15 @@ calamares-install-type = Calamares install type
  offline-error = Không thể cài đặt online! Không có kết nối mạng
  unsupported-hw-warning = Bạn đang cố cài đặt lên phần cứng không được hỗ trợ bởi ISO đang dùng, bạn sẽ không được hỗ trợ
  desktop-on-handheld-error = Bạn đang cố cài đặt phiên bản Desktop lên thiết bị cầm tay. Vui lòng sử dụng phiên bản Handheld để được hỗ trợ đúng cách trên phần cứng này
@@ -1012,8 +1079,10 @@ index 9479a31..0f2b0ac 100644
  
 -    Chúng tôi, những người phát triển nên CachyOS, mong rằng bạn sẽ cảm thấy tuyệt vời khi sử dụng CachyOS cũng giống như chúng tôi rất vui khi xây dựng lên nó. Các đường dẫn dưới đây sẽ giúp bạn bắt đầu với hệ điều hành mới này. Vì vậy cứ thoải mái sử dụng và tận hưởng đi, và đừng ngần ngại gửi phản hồi cho chúng tôi nhé.
 +    Chúng tôi, những người phát triển nên AyusOS, mong rằng bạn sẽ cảm thấy tuyệt vời khi sử dụng AyusOS cũng giống như chúng tôi rất vui khi xây dựng lên nó. Các đường dẫn dưới đây sẽ giúp bạn bắt đầu với hệ điều hành mới này. Vì vậy cứ thoải mái sử dụng và tận hưởng đi, và đừng ngần ngại gửi phản hồi cho chúng tôi nhé.
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/zh-CN/cachyos_hello.ftl b/i18n/zh-CN/cachyos_hello.ftl
-index 7f7e339..6f90083 100644
+index 7f7e339..9e5916f 100644
 --- a/i18n/zh-CN/cachyos_hello.ftl
 +++ b/i18n/zh-CN/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -1025,7 +1094,7 @@ index 7f7e339..6f90083 100644
  
  # Tweaks page
  tweaks = 调整
-@@ -97,13 +97,13 @@ calamares-install-type = Calamares 安装类型
+@@ -97,13 +97,15 @@ calamares-install-type = Calamares 安装类型
  offline-error = 无法开始在线安装！无网络连接
  unsupported-hw-warning = 您正尝试安装在当前 ISO 不支持的硬件上，您的安装将不会被合法地支持
  desktop-on-handheld-error = 您正尝试在手持设备上安装桌面版。请使用手持版以获得与此硬件的良好兼容性。
@@ -1042,8 +1111,10 @@ index 7f7e339..6f90083 100644
  
 -    我们是 CachyOS 的开发者，希望您能像我们开发一样愉快地使用 CachyOS！下方的链接将帮助您开始探索您的新操作系统，请尽管享受您的体验，如果您有任何的反馈或意见，不用犹豫！发送给我们！
 +    我们是 AyusOS 的开发者，希望您能像我们开发一样愉快地使用 AyusOS！下方的链接将帮助您开始探索您的新操作系统，请尽管享受您的体验，如果您有任何的反馈或意见，不用犹豫！发送给我们！
++
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/i18n/zh-TW/cachyos_hello.ftl b/i18n/zh-TW/cachyos_hello.ftl
-index 67095b3..64a6a62 100644
+index 67095b3..be6300b 100644
 --- a/i18n/zh-TW/cachyos_hello.ftl
 +++ b/i18n/zh-TW/cachyos_hello.ftl
 @@ -1,6 +1,6 @@
@@ -1055,7 +1126,7 @@ index 67095b3..64a6a62 100644
  
  # Tweaks page
  tweaks = 調整
-@@ -97,13 +97,13 @@ calamares-install-type = Calamares 安裝類型
+@@ -97,13 +97,14 @@ calamares-install-type = Calamares 安裝類型
  offline-error = 無法開始線上安裝！無網路連線
  unsupported-hw-warning = 您正嘗試安裝在目前 ISO 不支援的硬體上，您的安裝將不會受到正式支援
  desktop-on-handheld-error = 您正嘗試在掌上型裝置上安裝桌面版。請使用掌機版以獲得良好的硬體相容性。
@@ -1073,7 +1144,7 @@ index 67095b3..64a6a62 100644
 -    我們是 CachyOS 的開發者，希望您能像我們開發時一樣愉快地使用 CachyOS！下方的連結將幫助您開始探索您的新作業系統，請盡情享受您的體驗，如果您有任何回饋或意見，請隨時發送給我們！
 \ No newline at end of file
 +    我們是 AyusOS 的開發者，希望您能像我們開發時一樣愉快地使用 AyusOS！下方的連結將幫助您開始探索您的新作業系統，請盡情享受您的體驗，如果您有任何回饋或意見，請隨時發送給我們！
-\ No newline at end of file
++ayusos-kernel-manager-title = AyusOS Kernel Manager
 diff --git a/src/main.rs b/src/main.rs
 index ff5e480..13b0aef 100644
 --- a/src/main.rs
@@ -1087,6 +1158,92 @@ index ff5e480..13b0aef 100644
  
          let application = gtk::Application::new(
              Some(APP_ID),       // Application id
+diff --git a/src/pages/mod.rs b/src/pages/mod.rs
+index 18758e2..986903e 100644
+--- a/src/pages/mod.rs
++++ b/src/pages/mod.rs
+@@ -12,7 +12,7 @@ use gtk::prelude::*;
+ 
+ use gtk::{Builder, glib};
+ use tracing::debug;
+-use which::which;
++use gio::prelude::AppInfoExt;
+ 
+ #[macro_export]
+ macro_rules! create_gtk_button {
+@@ -178,17 +178,15 @@ fn create_apps_section() -> Option<gtk::Box> {
+     label.set_justify(gtk::Justification::Center);
+     label.set_text(&fl!("applications"));
+ 
+-    // Check first btn.
+     if utils::is_cachyos_pi_installed() {
+-        let cachyos_pi = gtk::Button::with_label("CachyOS PackageInstaller");
+-        cachyos_pi.connect_clicked(on_appbtn_clicked);
+-        box_collection.pack_start(&cachyos_pi, true, true, 2);
++        let software = gtk::Button::with_label("AyusOS Software");
++        software.connect_clicked(|_| launch_desktop_app("cachyos-pi.desktop"));
++        box_collection.pack_start(&software, true, true, 2);
+     }
+-    // Check second btn.
+-    if Path::new("/sbin/cachyos-kernel-manager").exists() {
+-        let cachyos_km = gtk::Button::with_label("CachyOS Kernel Manager");
+-        cachyos_km.connect_clicked(on_appbtn_clicked);
+-        box_collection.pack_start(&cachyos_km, true, true, 2);
++    if Path::new("/usr/bin/cachyos-kernel-manager").exists() {
++        let kernel_manager = gtk::Button::with_label(&fl!("ayusos-kernel-manager-title"));
++        kernel_manager.connect_clicked(|_| launch_desktop_app("org.cachyos.KernelManager.desktop"));
++        box_collection.pack_start(&kernel_manager, true, true, 2);
+     }
+ 
+     topbox.pack_start(&label, true, true, 5);
+@@ -412,29 +410,10 @@ fn on_clear_pkgcache_btn_clicked(_: &gtk::Button) {
+     });
+ }
+ 
+-fn on_appbtn_clicked(button: &gtk::Button) {
+-    // Get button label.
+-    let name = button.label().unwrap();
+-    let binname = if name == "CachyOS PackageInstaller" {
+-        "cachyos-pi"
+-    } else if name == "CachyOS Kernel Manager" {
+-        "cachyos-kernel-manager"
+-    } else {
+-        ""
+-    };
+-
+-    // Get executable path, overwise return if it doesn't exist.
+-    let exec_path = which(binname);
+-    if exec_path.is_err() {
+-        return;
++fn launch_desktop_app(desktop_id: &str) {
++    if let Some(app) = gio::DesktopAppInfo::new(desktop_id) {
++        if let Err(error) = app.launch(&[], None::<&gio::AppLaunchContext>) {
++            debug!(%error, desktop_id, "Could not launch application");
++        }
+     }
+-
+-    // Spawn child process in separate thread.
+-    std::thread::spawn(move || {
+-        // Get executable path.
+-        let exec_path = exec_path.unwrap().to_str().unwrap().to_owned();
+-        let exit_status = utils::spawn_detached(&exec_path).expect("Failed to spawn process");
+-
+-        debug!("Exit status successfully? = {:?}", exit_status.success());
+-    });
+ }
+diff --git a/src/pages/tweaks.rs b/src/pages/tweaks.rs
+index bd2728f..40d6818 100644
+--- a/src/pages/tweaks.rs
++++ b/src/pages/tweaks.rs
+@@ -52,7 +52,7 @@ pub(crate) fn create_options_section() -> gtk::Box {
+     let bpftune_btn = create_tweak_checkbox!("Bpftune", TweakName::Bpftune);
+     let bluetooth_btn = create_tweak_checkbox!("Bluetooth", TweakName::Bluetooth);
+     let ananicy_cpp_btn = create_tweak_checkbox!("Ananicy Cpp", TweakName::Ananicy);
+-    let cachy_update_btn = create_tweak_checkbox!("Cachy Update", TweakName::CachyUpdate);
++    let cachy_update_btn = create_tweak_checkbox!("AyusOS Update", TweakName::CachyUpdate);
+ 
+     // set tooltips
+     psd_btn.set_tooltip_text(Some(&fl!("tweak-psd-tooltip")));
 diff --git a/src/window.rs b/src/window.rs
 index 466f7dd..d3fe244 100644
 --- a/src/window.rs
