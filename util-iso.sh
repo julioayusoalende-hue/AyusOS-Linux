@@ -196,6 +196,11 @@ run_build() {
             94bec80306cbecdc314402a42f0ffea12a572806
     fi
     "$src_dir/branding/generate-wallpapers.sh" "$debian_source" "$live_root/usr/local/share/wallpapers"
+    install -Dm644 \
+        "$live_root/usr/local/share/wallpapers/org.ayusos.wallpaper.ayusos-oscuro/contents/images/3840x2160.jpg" \
+        "$live_root/usr/share/ayusos/escritorio.jpg"
+    magick "$live_root/usr/share/ayusos/escritorio.jpg" -resize '1280x720>' -strip \
+        "$live_root/usr/share/ayusos/plasma-preview.jpg"
     install -Dm644 "$src_dir/branding/limine-branding.conf" \
         "$live_root/usr/share/ayusos/limine-branding.conf"
     if [[ -n ${AYUSOS_APP_BUILD_DIR:-} ]]; then

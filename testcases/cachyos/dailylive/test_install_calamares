@@ -139,6 +139,10 @@ function test_calamares_partitions() {
 
 function test_calamares_desktop() {
     qt_wait_for_text "$FUNCNAME" "$text_calamares_desktop" 10 5
+    if qt_search_screenshot "$FUNCNAME" "No Desktop" || qt_search_screenshot "$FUNCNAME" "GNOME"; then
+        qt_test_fail "Calamares offered a desktop other than KDE Plasma"
+        return 1
+    fi
     qt_send_key_combo "spc"
     qt_screenshot_ppm "$FUNCNAME"
 }

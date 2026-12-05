@@ -70,6 +70,6 @@ config="$skeleton/alacritty/alacritty.toml"
 plasma="${root%/}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
 if [[ -f "$plasma" ]]; then
     sed -i -E -e 's/^icon=org\.cachyos\.hello$/icon=ayusos-inicio/' -e '/^\[Containments\].*\[Wallpaper\]/,/^\[/ {
-        s@^(Image|PreviewImage)=/usr/share/wallpapers/cachyos-wallpapers/.*@\1=/usr/local/share/wallpapers/org.ayusos.wallpaper.ayusos-oscuro@
+        s@^(Image|PreviewImage)=/usr/share/wallpapers/cachyos-wallpapers/.*@\1=/usr/share/ayusos/escritorio.jpg@
     }' "$plasma"
 fi

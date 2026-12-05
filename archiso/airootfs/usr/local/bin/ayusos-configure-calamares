@@ -14,6 +14,20 @@ sed -E \
     -e 's/^([[:space:]]*)- bootloader[[:space:]]*$/\1- bootloader\n\1- ayusosbranding/' \
     "$settings" > "$generated"
 install -Dm644 "$generated" "$destination"
+install -Dm644 /usr/local/share/ayusos/packagechooser_desktop.conf \
+    /etc/calamares/modules/packagechooser_desktop.conf
+
+modules=/etc/calamares/modules
+awk -f /usr/local/share/ayusos/netinstall-kde.awk "$modules/netinstall.yaml" > "$generated"
+install -Dm644 "$generated" "$modules/netinstall-ayusos.yaml"
+sed -E \
+    -e '/^[[:space:]]*-[[:space:]]+https?:/d' \
+    -e 's@file:///etc/calamares/modules/netinstall(\.yaml|-ayusos\.yaml)@file:///etc/calamares/modules/netinstall-ayusos.yaml@' \
+    -e 's/sidebar\[sp\]:/sidebar[es]:/' \
+    -e '/^[[:space:]]*title\[es\]:/d' \
+    -e '/^[[:space:]]*title: "Additional packages"/a\ title[es]: "Paquetes adicionales"' \
+    "$modules/netinstall.conf" > "$generated"
+install -Dm644 "$generated" "$modules/netinstall.conf"
 
 packages=/etc/calamares/modules/pacstrap.conf
 for package in cachyos-hello cachyos-packageinstaller cachy-update; do

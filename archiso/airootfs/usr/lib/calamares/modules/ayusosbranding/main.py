@@ -108,6 +108,7 @@ def run():
                  "--key", key, value]
             )
     copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
+    copy_file(ASSETS / "escritorio.jpg", root / "usr/share/ayusos/escritorio.jpg")
     if (ASSETS / "apps").is_dir():
         payload = root / "usr/share/ayusos/apps"
         shutil.copytree(ASSETS / "apps", payload, dirs_exist_ok=True)
