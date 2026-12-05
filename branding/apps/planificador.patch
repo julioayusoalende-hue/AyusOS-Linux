@@ -1,0 +1,66 @@
+diff --git a/src/schedext-window-internal.cpp b/src/schedext-window-internal.cpp
+index 4babe33..5cafe26 100644
+--- a/src/schedext-window-internal.cpp
++++ b/src/schedext-window-internal.cpp
+@@ -120,7 +120,7 @@ SchedExtWindow::SchedExtWindow(QWidget* parent)
+         if (loader_config.has_value()) {
+             m_scx_config = std::make_unique<scx::loader::Config>(std::move(*loader_config));
+         } else {
+-            QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Cannot initialize scx_loader configuration"));
++            QMessageBox::critical(this, "AyusOS Planificador", tr("Cannot initialize scx_loader configuration"));
+             return;
+         }
+     }
+@@ -136,7 +136,7 @@ SchedExtWindow::SchedExtWindow(QWidget* parent)
+     if (supported_scheds.has_value()) {
+         m_ui->schedext_combo_box->addItems(*supported_scheds);
+     } else {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Cannot get information from scx_loader!\nIs it working?\nThis is needed for the app to work properly"));
++        QMessageBox::critical(this, "AyusOS Planificador", tr("Cannot get information from scx_loader!\nIs it working?\nThis is needed for the app to work properly"));
+ 
+         // hide all components which depends on scheduler management
+         m_ui->schedext_combo_box->setHidden(true);
+@@ -212,7 +212,7 @@ void SchedExtWindow::on_disable() noexcept {
+     m_ui->apply_button->setEnabled(false);
+ 
+     if (!m_scx_config->disable_scheduler(m_config_path)) {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Cannot disable scx_loader"));
++        QMessageBox::critical(this, "AyusOS Planificador", tr("Cannot disable scx_loader"));
+     }
+ 
+     m_ui->disable_button->setEnabled(true);
+@@ -236,7 +236,7 @@ void SchedExtWindow::on_sched_profile_changed() noexcept {
+             sched_args << std::move(*scx_flags_for_mode);
+         }
+     } else {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Cannot get scx flags from scx_loader configuration!"));
++        QMessageBox::critical(this, "AyusOS Planificador", tr("Cannot get scx flags from scx_loader configuration!"));
+     }
+ 
+     m_ui->schedext_flags_edit->setText(sched_args.join(' '));
+@@ -281,7 +281,7 @@ void SchedExtWindow::on_apply() noexcept {
+     const auto& use_default_flags = m_ui->schedext_default_options_checkbox->isChecked();
+ 
+     if (!m_scx_config->apply_scheduler_change(current_selected, scx_mode, extra_flags, use_default_flags, m_config_path)) {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Cannot set default scx scheduler with mode! Scheduler %1 with mode %2").arg(QString::fromStdString(current_selected), QString::fromStdString(current_profile)));
++        QMessageBox::critical(this, "AyusOS Planificador", tr("Cannot set default scx scheduler with mode! Scheduler %1 with mode %2").arg(QString::fromStdString(current_selected), QString::fromStdString(current_profile)));
+     }
+ 
+     m_ui->disable_button->setEnabled(true);
+diff --git a/src/schedext-window.ui b/src/schedext-window.ui
+index 6697f85..68e4430 100644
+--- a/src/schedext-window.ui
++++ b/src/schedext-window.ui
+@@ -14,10 +14,10 @@
+    </rect>
+   </property>
+   <property name="windowTitle">
+-   <string>CachyOS Configure sched-ext</string>
++   <string>AyusOS Planificador</string>
+   </property>
+   <property name="windowIcon">
+-   <iconset theme="cachyos-kernel-manager"/>
++   <iconset theme="ayusos-planificador"/>
+   </property>
+   <widget class="QWidget" name="central_widget">
+    <layout class="QVBoxLayout" name="verticalLayout">

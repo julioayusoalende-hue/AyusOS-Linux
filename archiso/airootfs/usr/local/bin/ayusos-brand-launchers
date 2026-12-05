@@ -5,42 +5,71 @@ root=${1:-/}
 applications="${root%/}/usr/share/applications"
 overrides="${root%/}/usr/local/share/applications"
 install -d "$overrides"
-while IFS='|' read -r desktop name; do
+while IFS='|' read -r desktop name icon; do
     source_file="$applications/$desktop.desktop"
     [[ -f "$source_file" ]] || continue
     temporary=$(mktemp)
-    awk -v name="$name" '
+    awk -v name="$name" -v icon="$icon" '
         /^\[/ { primary = ($0 == "[Desktop Entry]") }
         primary && /^Name=/ { print "Name=" name; next }
         primary && /^Name\[/ { next }
-        primary && /^Icon=/ { print "Icon=ayusos"; next }
+        primary && /^Icon=/ { print "Icon=" icon; next }
+        /^(Name|Comment|GenericName|Keywords)(\[[^]]+\])?=/ {
+            gsub(/[Cc]achy-Update/, "AyusOS Update")
+            gsub(/[Cc]achy[Oo][Ss]/, "AyusOS")
+        }
         primary && /^Exec=\/usr\/bin\/cachyos-hello([[:space:]]|$)/ {
             sub(/^Exec=\/usr\/bin\/cachyos-hello/, "Exec=/usr/local/bin/ayusos-app bienvenida")
         }
         primary && /^Exec=\/usr\/bin\/cachyos-pi([[:space:]]|$)/ {
             sub(/^Exec=\/usr\/bin\/cachyos-pi/, "Exec=/usr/local/bin/ayusos-app software")
         }
+        primary && /^Exec=(\/usr\/bin\/)?cachyos-kernel-manager([[:space:]]|$)/ {
+            sub(/^Exec=(\/usr\/bin\/)?cachyos-kernel-manager/, "Exec=/usr/local/bin/ayusos-app kernel")
+        }
+        primary && /^Exec=(\/usr\/bin\/)?scx-manager([[:space:]]|$)/ {
+            sub(/^Exec=(\/usr\/bin\/)?scx-manager/, "Exec=/usr/local/bin/ayusos-app planificador")
+        }
         { print }
     ' "$source_file" > "$temporary"
     install -m644 "$temporary" "$overrides/$desktop.desktop"
-    if [[ "$desktop" == cachyos-hello ]]; then
-        autostart="${root%/}/etc/skel/.config/autostart/$desktop.desktop"
-        if [[ -f "$autostart" ]]; then
-            sed -i -e 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' \
-                -e 's/^Name=.*/Name=AyusOS Bienvenida/' -e 's/^Icon=.*/Icon=ayusos/' "$autostart"
-        fi
-    fi
     unlink "$temporary"
 done <<'DESKTOPS'
-cachyos-hello|AyusOS Bienvenida
-cachyos-pi|AyusOS Software
-arch-update|AyusOS Update
-arch-update-tray|AyusOS Update (bandeja)
+cachyos-hello|AyusOS Bienvenida|ayusos-bienvenida
+cachyos-pi|AyusOS Software|ayusos-software
+arch-update|AyusOS Update|ayusos-update
+arch-update-tray|AyusOS Update (bandeja)|ayusos-update
+org.cachyos.KernelManager|AyusOS Gestor de núcleos|ayusos-kernel
+org.cachyos.scx-manager|AyusOS Planificador|ayusos-planificador
+calamares|Instalar AyusOS|ayusos-instalar
+io.calamares.calamares|Instalar AyusOS|ayusos-instalar
 DESKTOPS
+
+skeleton="${root%/}/etc/skel/.config"
+autostart="$skeleton/autostart/cachyos-hello.desktop"
+if [[ -f "$autostart" ]]; then
+    sed -i -e 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' \
+        -e 's/^Name=.*/Name=AyusOS Bienvenida/' -e 's/^Icon=.*/Icon=ayusos-bienvenida/' \
+        -e '/^Comment/s/[Cc]achy[Oo][Ss]/AyusOS/g' "$autostart"
+fi
+
+for config in "$skeleton/kdeglobals" "$skeleton/kdedefaults/kdeglobals"; do
+    if [[ -f "$config" ]]; then
+        kwriteconfig6 --file "$config" --group Icons --key Theme AyusOS
+        kwriteconfig6 --file "$config" --group General --key AccentColor 25,181,121
+    fi
+done
+for config in "$skeleton/gtk-3.0/settings.ini" "$skeleton/gtk-4.0/settings.ini"; do
+    [[ ! -f "$config" ]] || sed -i 's/^gtk-icon-theme-name=breeze-dark$/gtk-icon-theme-name=AyusOS/' "$config"
+done
+config="$skeleton/xsettingsd/xsettingsd.conf"
+[[ ! -f "$config" ]] || sed -i 's/^Net\/IconThemeName "breeze-dark"$/Net\/IconThemeName "AyusOS"/' "$config"
+config="$skeleton/alacritty/alacritty.toml"
+[[ ! -f "$config" ]] || sed -i 's/^title = "Alacritty@CachyOS"$/title = "Alacritty@AyusOS"/' "$config"
 
 plasma="${root%/}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
 if [[ -f "$plasma" ]]; then
-    sed -i -E '/^\[Containments\].*\[Wallpaper\]/,/^\[/ {
-        s@^(Image|PreviewImage)=/usr/share/wallpapers/cachyos-wallpapers/.*@\1=/usr/share/ayusos/arranque.png@
+    sed -i -E -e 's/^icon=org\.cachyos\.hello$/icon=ayusos-inicio/' -e '/^\[Containments\].*\[Wallpaper\]/,/^\[/ {
+        s@^(Image|PreviewImage)=/usr/share/wallpapers/cachyos-wallpapers/.*@\1=/usr/local/share/wallpapers/org.ayusos.wallpaper.ayusos-oscuro@
     }' "$plasma"
 fi

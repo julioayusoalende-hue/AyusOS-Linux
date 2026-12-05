@@ -182,8 +182,114 @@ index 24185ae..f92552b 100644
          <translation>CachyOS 軟體包安裝器</translation>
      </message>
      <message>
+diff --git a/qml/AppImagePage.qml b/qml/AppImagePage.qml
+index 9b2ec28..386afc6 100644
+--- a/qml/AppImagePage.qml
++++ b/qml/AppImagePage.qml
+@@ -144,7 +144,7 @@ Item {
+         id: pageHeader
+         visible: root.ready
+         title: qsTr("AppImage")
+-        subtitle: qsTr("Apps you downloaded as a single file. Not checked, not sandboxed and not updated by CachyOS.")
++        subtitle: qsTr("Apps you downloaded as a single file. Not checked, not sandboxed and not updated by AyusOS.")
+         actions: [
+             PillButton {
+                 visible: root.client.tracking
+diff --git a/qml/AurPage.qml b/qml/AurPage.qml
+index ae5d2bf..eb4e1fc 100644
+--- a/qml/AurPage.qml
++++ b/qml/AurPage.qml
+@@ -37,7 +37,7 @@ Item {
+         id: pageHeader
+         visible: Backend.aurEnabled
+         title: qsTr("AUR")
+-        subtitle: qsTr("Community packages, built on your machine. Not reviewed by CachyOS.")
++        subtitle: qsTr("Community packages, built on your machine. Not reviewed by AyusOS.")
+ 
+         UpdatesBanner {
+             visible: !root.searching && count > 0
+diff --git a/qml/FlatpakPage.qml b/qml/FlatpakPage.qml
+index ceb65d9..f881f4c 100644
+--- a/qml/FlatpakPage.qml
++++ b/qml/FlatpakPage.qml
+@@ -54,7 +54,7 @@ Item {
+         id: pageHeader
+         visible: root.ready
+         title: qsTr("Flatpak")
+-        subtitle: qsTr("Sandboxed apps from Flathub. Not packaged by CachyOS.")
++        subtitle: qsTr("Sandboxed apps from Flathub. Not packaged by AyusOS.")
+ 
+         UpdatesBanner {
+             visible: !root.searching && count > 0
+diff --git a/qml/HomePage.qml b/qml/HomePage.qml
+index 35b3e36..7145f1a 100644
+--- a/qml/HomePage.qml
++++ b/qml/HomePage.qml
+@@ -46,7 +46,7 @@ ScrollPage {
+ 
+             PlainText {
+                 width: heroText.width
+-                text: qsTr("Software for CachyOS")
++                text: qsTr("Software for AyusOS")
+                 color: Look.heroText
+                 font.pixelSize: Look.fontHero
+                 font.weight: Font.Bold
+@@ -55,7 +55,7 @@ ScrollPage {
+ 
+             PlainText {
+                 width: heroText.width
+-                text: qsTr("Optimised packages from the CachyOS and Arch repositories, plus the AUR when you want it.")
++                text: qsTr("Optimised packages from the base system and Arch repositories, plus the AUR.")
+                 color: Look.heroSub
+                 font.pixelSize: Look.fontLead
+                 wrapMode: Text.WordWrap
+diff --git a/qml/Look.qml b/qml/Look.qml
+index 2891312..f0f59f0 100644
+--- a/qml/Look.qml
++++ b/qml/Look.qml
+@@ -21,26 +21,26 @@ QtObject {
+     // `hero` is the banner on the start page: gradient, text, button and picture.
+     readonly property var themes: ({
+         "classic": {
+-            title: qsTr("Classic"), hint: qsTr("The original teal look"),
++            title: qsTr("Classic"), hint: qsTr("The AyusOS green palette"),
+             dark: {
+                 window: "#0e1315", sidebar: "#0a0e10", surface: "#171e21", surfaceHover: "#1e272b", surfaceAlt: "#212b30",
+                 border: "#263136", text: "#e9eff1", textMuted: "#8c9da4",
+-                accent: "#22d3b7", accentHover: "#4be0c9", accentSoft: "#12332f", onAccent: "#04211c",
++                accent: "#47da9b", accentHover: "#72edb5", accentSoft: "#12332f", onAccent: "#04211c",
+                 arch: "#5ab0f2", archSoft: "#14293a"
+             },
+             light: {
+                 window: "#f3f5f6", sidebar: "#e9edef", surface: "#ffffff", surfaceHover: "#f7fafa", surfaceAlt: "#e8edef",
+                 border: "#d9e0e3", text: "#132022", textMuted: "#5a6b71",
+-                accent: "#0a9f88", accentHover: "#0b8f7b", accentSoft: "#d6f3ee", onAccent: "#ffffff",
++                accent: "#178251", accentHover: "#146a44", accentSoft: "#d6f3ee", onAccent: "#ffffff",
+                 arch: "#1273c4", archSoft: "#dcedfb"
+             },
+             hero: {
+-                stops: ["#0b7f6f", "#10a48d", "#1c6fb8"], text: "#ffffff", sub: "#e6fffa",
++                stops: ["#0d5040", "#118355", "#206b4c"], text: "#ffffff", sub: "#e6fffa",
+                 button: "#eafffb", buttonHover: "#ffffff", ink: "#075f53", image: "icons/cachyos-pi.png"
+             }
+         },
+         "midnight": {
+-            title: qsTr("Midnight"), hint: qsTr("Blue-black with the colours of the CachyOS logo"),
++            title: qsTr("Midnight"), hint: qsTr("Dark green with the AyusOS colours"),
+             dark: {
+                 window: "#0a0e14", sidebar: "#070a0f", surface: "#111823", surfaceHover: "#172131", surfaceAlt: "#1b2636",
+                 border: "#212d3d", text: "#e6edf5", textMuted: "#8696ab",
+@@ -54,7 +54,7 @@ QtObject {
+                 arch: "#1273c4", archSoft: "#dcedfb"
+             },
+             hero: {
+-                stops: ["#0c2a33", "#0d3b45", "#0b5f7a"], text: "#ffffff", sub: "#bfe9ee",
++                stops: ["#11291c", "#165337", "#18764e"], text: "#ffffff", sub: "#bfe9ee",
+                 button: "#2fe0c4", buttonHover: "#62ead4", ink: "#03201c", image: "icons/cachyos-logo.png"
+             }
+         },
 diff --git a/qml/Main.qml b/qml/Main.qml
-index c952f43..bfb4d52 100644
+index c952f43..eee5def 100644
 --- a/qml/Main.qml
 +++ b/qml/Main.qml
 @@ -163,7 +163,7 @@ ApplicationWindow {
@@ -195,6 +301,59 @@ index c952f43..bfb4d52 100644
      color: Look.window
  
      onActiveFocusItemChanged: if (activeFocusItem !== null) reveal(activeFocusItem)
+@@ -239,7 +239,7 @@ ApplicationWindow {
+                     anchors.verticalCenter: brand.verticalCenter
+ 
+                     PlainText {
+-                        text: qsTr("CachyOS")
++                        text: qsTr("AyusOS")
+                         font.pixelSize: Look.fontTitle
+                         font.weight: Font.Bold
+                     }
+diff --git a/qml/SettingsPage.qml b/qml/SettingsPage.qml
+index 3a96de1..b2cae28 100644
+--- a/qml/SettingsPage.qml
++++ b/qml/SettingsPage.qml
+@@ -135,7 +135,7 @@ ScrollPage {
+         SourceCard {
+             width: sources.width
+             title: qsTr("Arch User Repository (AUR)")
+-            description: qsTr("Build recipes written by the community. They are not reviewed by CachyOS, are built on your machine and can run any code while doing so, so read the PKGBUILD before installing.")
++            description: qsTr("Build recipes written by the community. They are not reviewed by AyusOS, are built on your machine and can run any code while doing so, so read the PKGBUILD before installing.")
+             warning: Backend.paruAvailable ? "" : qsTr("Building AUR packages needs “paru”, which is not installed. You can still search and review packages.")
+             active: Backend.aurEnabled
+             onToggled: Backend.aurEnabled = !Backend.aurEnabled
+@@ -144,7 +144,7 @@ ScrollPage {
+         SourceCard {
+             width: sources.width
+             title: qsTr("Flatpak")
+-            description: qsTr("Sandboxed apps from Flathub and other Flatpak remotes. They are packaged by their developers or the Flathub community, not by CachyOS, and bring their own libraries.")
++            description: qsTr("Sandboxed apps from Flathub and other Flatpak remotes. They are packaged by their developers or the Flathub community, not by AyusOS, and bring their own libraries.")
+             warning: Backend.flatpakEnabled && !Backend.flatpak.loading && !Backend.flatpak.available
+                 ? qsTr("Flatpak is not installed. You can install it from the Flatpak page.") : ""
+             active: Backend.flatpakEnabled
+@@ -168,7 +168,7 @@ ScrollPage {
+         SettingCard {
+             width: mirrors.width
+             title: qsTr("Rank the mirrors by speed")
+-            description: qsTr("Packages are downloaded from the first mirror that answers. Ranking measures the Arch and CachyOS mirrors from your connection and rewrites the mirror lists to prefer the fast ones. Worth doing when downloads are slow or fail.")
++            description: qsTr("Packages are downloaded from the first mirror that answers. Ranking measures the Arch and base system mirrors from your connection and rewrites the mirror lists to prefer the fast ones. Worth doing when downloads are slow or fail.")
+             warning: Backend.canRateMirrors ? "" : qsTr("Ranking needs the “cachyos-rate-mirrors” package, which is not installed.")
+ 
+             PillButton {
+diff --git a/qml/SourceBadge.qml b/qml/SourceBadge.qml
+index 846bd85..945d587 100644
+--- a/qml/SourceBadge.qml
++++ b/qml/SourceBadge.qml
+@@ -6,7 +6,7 @@ Pill {
+ 
+     text: {
+         switch (source) {
+-        case "cachyos": return qsTr("CachyOS");
++        case "cachyos": return qsTr("Base repository");
+         case "arch": return qsTr("Arch");
+         case "aur": return qsTr("AUR");
+         case "flatpak": return qsTr("Flatpak");
 diff --git a/src/main.cpp b/src/main.cpp
 index 8e8f9b6..8caf964 100644
 --- a/src/main.cpp

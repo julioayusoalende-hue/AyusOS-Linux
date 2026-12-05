@@ -6,6 +6,10 @@ Target = cachyos-hello
 Target = cachyos-kde-settings
 Target = cachyos-packageinstaller
 Target = cachy-update
+Target = cachyos-kernel-manager
+Target = scx-manager
+Target = cachyos-calamares
+Target = cachyos-alacritty-config
 
 [Action]
 Description = Aplicando la identidad de AyusOS a los lanzadores

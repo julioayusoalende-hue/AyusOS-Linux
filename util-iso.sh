@@ -188,6 +188,14 @@ run_build() {
     [ -d "$outFolder/$_profile" ] || mkdir -p "$outFolder/$_profile"
     local live_root="${work_dir}/archiso/airootfs"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
+    local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
+    if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
+        git init -q "$debian_source"
+        git -C "$debian_source" fetch --quiet --depth 1 \
+            https://github.com/julioayusoalende-hue/AyusOS-Linux.git \
+            94bec80306cbecdc314402a42f0ffea12a572806
+    fi
+    "$src_dir/branding/generate-wallpapers.sh" "$debian_source" "$live_root/usr/local/share/wallpapers"
     install -Dm644 "$src_dir/branding/limine-branding.conf" \
         "$live_root/usr/share/ayusos/limine-branding.conf"
     if [[ -n ${AYUSOS_APP_BUILD_DIR:-} ]]; then
@@ -198,10 +206,15 @@ run_build() {
         install -Dm755 "$builds/software/build/cachyos-pi" "$applications/cachyos-pi"
         install -Dm755 "$builds/update/src/tray/target/release/arch-update-tray" "$applications/arch-update-tray"
         install -Dm644 -t "$applications/arch-update-lib" "$builds/update/src/lib/"*.sh
+        install -Dm755 "$builds/kernel/build/cachyos-kernel-manager" "$applications/cachyos-kernel-manager"
+        install -Dm755 "$builds/planificador/build/scx-manager" "$applications/scx-manager"
+        install -Dm755 "$builds/planificador/prefix/lib/libscxctl-ui.so.1" "$applications/libscxctl-ui.so.1"
         cat >> "${work_dir}/archiso/profiledef.sh" <<'EOF'
 file_permissions["/usr/share/ayusos/apps/cachyos-hello"]="0:0:755"
 file_permissions["/usr/share/ayusos/apps/cachyos-pi"]="0:0:755"
 file_permissions["/usr/share/ayusos/apps/arch-update-tray"]="0:0:755"
+file_permissions["/usr/share/ayusos/apps/cachyos-kernel-manager"]="0:0:755"
+file_permissions["/usr/share/ayusos/apps/scx-manager"]="0:0:755"
 EOF
     fi
     (
@@ -216,7 +229,8 @@ EOF
             usr/local/bin/arch-update \
             usr/local/lib/arch-update/arch-update-tray \
             usr/share/icons/hicolor/256x256/apps/ayusos.png \
-            usr/local/share/icons/hicolor/scalable/apps "$overlay"
+            usr/local/share/icons/hicolor/scalable/apps \
+            usr/local/share/icons/AyusOS "$overlay"
         chmod 755 "$overlay/usr/local/bin/"* "$overlay/usr/local/lib/arch-update/arch-update-tray"
     )
 

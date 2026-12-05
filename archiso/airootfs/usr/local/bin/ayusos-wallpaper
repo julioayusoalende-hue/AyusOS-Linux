@@ -4,7 +4,7 @@ set -eu
 state=${XDG_STATE_HOME:-"$HOME/.local/state"}/ayusos
 [ ! -e "$state/wallpaper-applied" ] || exit 0
 for attempt in 1 2 3 4 5; do
-    if plasma-apply-wallpaperimage /usr/share/ayusos/arranque.png; then
+    if plasma-apply-wallpaperimage /usr/local/share/wallpapers/org.ayusos.wallpaper.ayusos-oscuro; then
         mkdir -p "$state"
         touch "$state/wallpaper-applied"
         exit 0

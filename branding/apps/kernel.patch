@@ -1,0 +1,113 @@
+diff --git a/src/conf-window.cpp b/src/conf-window.cpp
+index cc258c9..21b9015 100644
+--- a/src/conf-window.cpp
++++ b/src/conf-window.cpp
+@@ -387,7 +387,7 @@ void ConfWindow::finished_proc(int exit_code, QProcess::ExitStatus) noexcept {
+ 
+         fmt::print("success\n");
+ 
+-        auto res = QMessageBox::question(this, "CachyOS Kernel Manager", tr("Do you want to install build packages?"));
++        auto res = QMessageBox::question(this, "AyusOS Gestor de núcleos", tr("Do you want to install build packages?"));
+         if (res == QMessageBox::Yes) {
+             fmt::print("pressed yes\n");
+ 
+@@ -765,7 +765,7 @@ void ConfWindow::on_save() noexcept {
+     /* clang-format on */
+ 
+     if (!ConfigOptions::write_config_file(config_options, save_file_path)) {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Failed to save config options to file: %1").arg(QString::fromStdString(save_file_path)));
++        QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("Failed to save config options to file: %1").arg(QString::fromStdString(save_file_path)));
+         return;
+     }
+ }
+@@ -783,7 +783,7 @@ void ConfWindow::on_load() noexcept {
+ 
+     auto config_options = ConfigOptions::parse_from_file(load_file_path);
+     if (!config_options) {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Failed to load config options from file: %1").arg(QString::fromStdString(load_file_path)));
++        QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("Failed to load config options from file: %1").arg(QString::fromStdString(load_file_path)));
+         return;
+     }
+ 
+@@ -805,6 +805,6 @@ void ConfWindow::on_load() noexcept {
+     options_page_ui_obj->custom_name_edit->setText(QString::fromStdString(config_options->custom_name_edit));
+ 
+     if (combobox_stat != 0) {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Config file(%1) is outdated").arg(QString::fromStdString(load_file_path)));
++        QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("Config file(%1) is outdated").arg(QString::fromStdString(load_file_path)));
+     }
+ }
+diff --git a/src/conf-window.ui b/src/conf-window.ui
+index bbf4bee..dedacc7 100644
+--- a/src/conf-window.ui
++++ b/src/conf-window.ui
+@@ -14,10 +14,10 @@
+    </rect>
+   </property>
+   <property name="windowTitle">
+-   <string>CachyOS Kernel Manager Configure</string>
++   <string>Configurar núcleos de AyusOS</string>
+   </property>
+   <property name="windowIcon">
+-   <iconset theme="cachyos-kernel-manager">
++   <iconset theme="ayusos-kernel">
+     <normaloff>.</normaloff>.</iconset>
+   </property>
+   <widget class="QWidget" name="central_widget">
+diff --git a/src/km-window.cpp b/src/km-window.cpp
+index c5488cd..1b12b78 100644
+--- a/src/km-window.cpp
++++ b/src/km-window.cpp
+@@ -141,7 +141,7 @@ MainWindow::MainWindow(QWidget* parent)
+                 // NOTE: we don't want to override handle, because we would need to invalidate kernels then.
+                 auto* temp_handle = utils::parse_alpm("/", "/var/lib/pacman/", &m_err);
+                 if (temp_handle == nullptr) {
+-                    QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Failed to initialize alpm handle (%1)").arg(alpm_strerror(m_err)));
++                    QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("Failed to initialize alpm handle (%1)").arg(alpm_strerror(m_err)));
+                 }
+ 
+                 // [1.2]
+@@ -154,7 +154,7 @@ MainWindow::MainWindow(QWidget* parent)
+                 // fetch kernels and repopulate tree widget again
+                 if (is_kernel_status_changed) {
+                     if (m_handle != nullptr && utils::release_alpm(m_handle, &m_err) != 0) {
+-                        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Failed to release alpm handle (%1)").arg(alpm_strerror(m_err)));
++                        QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("Failed to release alpm handle (%1)").arg(alpm_strerror(m_err)));
+                     }
+ 
+                     m_handle = temp_handle;
+@@ -200,7 +200,7 @@ MainWindow::MainWindow(QWidget* parent)
+             m_conf_window->show();
+             return;
+         }
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("Failed to clone repository!\nPlease check your internet connection and try again"));
++        QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("Failed to clone repository!\nPlease check your internet connection and try again"));
+     });
+     connect(m_conf_progress_dialog, &QProgressDialog::canceled, this, [&]() {
+         fmt::print("the operation was canceled!\n");
+@@ -226,7 +226,7 @@ MainWindow::MainWindow(QWidget* parent)
+     });
+ 
+     if (m_kernels.empty()) {
+-        QMessageBox::critical(this, "CachyOS Kernel Manager", tr("No kernels found!\nPlease run `pacman -Sy` to update DB!\nThis is needed for the app to work properly"));
++        QMessageBox::critical(this, "AyusOS Gestor de núcleos", tr("No kernels found!\nPlease run `pacman -Sy` to update DB!\nThis is needed for the app to work properly"));
+     }
+ 
+     // Connect buttons signal
+diff --git a/src/km-window.ui b/src/km-window.ui
+index 62a09c1..02bf14e 100644
+--- a/src/km-window.ui
++++ b/src/km-window.ui
+@@ -14,10 +14,10 @@
+    </rect>
+   </property>
+   <property name="windowTitle">
+-   <string>CachyOS Kernel Manager</string>
++   <string>AyusOS Gestor de núcleos</string>
+   </property>
+   <property name="windowIcon">
+-   <iconset theme="cachyos-kernel-manager"/>
++   <iconset theme="ayusos-kernel"/>
+   </property>
+   <widget class="QWidget" name="centralwidget">
+    <layout class="QVBoxLayout" name="verticalLayout">

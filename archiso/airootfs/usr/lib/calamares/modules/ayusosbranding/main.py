@@ -40,6 +40,10 @@ def update_os_release(root):
         "PRETTY_NAME": "AyusOS Rolling Release",
         "ANSI_COLOR": "38;2;25;181;121",
         "LOGO": "ayusos",
+        "HOME_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux",
+        "DOCUMENTATION_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux",
+        "SUPPORT_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux/discussions",
+        "BUG_REPORT_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux/issues",
     }
     lines = [line for line in values.splitlines() if line.partition("=")[0] not in overrides]
     lines.extend(f'{name}="{value}"' for name, value in overrides.items())
@@ -81,18 +85,33 @@ def run():
         copy_file(OVERLAY / relative, destination)
         if relative in EXECUTABLES:
             destination.chmod(0o755)
-    icons = "usr/local/share/icons/hicolor/scalable/apps"
-    shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
+    for icons in ("usr/local/share/icons/hicolor/scalable/apps", "usr/local/share/icons/AyusOS"):
+        shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
+    wallpapers = Path("usr/local/share/wallpapers")
+    for package in (Path("/") / wallpapers).glob("org.ayusos.wallpaper.*"):
+        shutil.copytree(package, root / wallpapers / package.name, dirs_exist_ok=True)
+    pacman_conf = root / "etc/pacman.conf"
+    wallpaper_exclusions = "NoExtract = usr/share/wallpapers/cachyos-wallpapers/* usr/share/wallpapers/Next/*"
+    if pacman_conf.is_file():
+        configuration = pacman_conf.read_text()
+        if "usr/share/wallpapers/cachyos-wallpapers/*" not in configuration:
+            configuration = configuration.replace("[options]\n", f"[options]\n{wallpaper_exclusions}\n", 1)
+            pacman_conf.write_text(configuration)
+    for name in ("cachyos-wallpapers", "Next"):
+        installed_collection = root / "usr/share/wallpapers" / name
+        if installed_collection.is_dir() and not installed_collection.is_symlink():
+            shutil.rmtree(installed_collection)
     if (root / "usr/bin/kwriteconfig6").is_file():
-        libcalamares.utils.check_target_env_call(
-            ["kwriteconfig6", "--file", "/etc/xdg/kdeglobals", "--group", "General",
-             "--key", "AccentColor", "25,181,121"]
-        )
+        for group, key, value in (("General", "AccentColor", "25,181,121"), ("Icons", "Theme", "AyusOS")):
+            libcalamares.utils.check_target_env_call(
+                ["kwriteconfig6", "--file", "/etc/xdg/kdeglobals", "--group", group,
+                 "--key", key, value]
+            )
     copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
     if (ASSETS / "apps").is_dir():
         payload = root / "usr/share/ayusos/apps"
         shutil.copytree(ASSETS / "apps", payload, dirs_exist_ok=True)
-        for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray"):
+        for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray", "cachyos-kernel-manager", "scx-manager"):
             (payload / binary).chmod(0o755)
     update_os_release(root)
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers"])

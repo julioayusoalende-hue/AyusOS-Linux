@@ -44,3 +44,17 @@ La validación de una ISO completa requiere arrancar en una VM UEFI,
 completar Calamares con Limine y comprobar el primer arranque, las apps,
 la bandeja de actualizaciones y el fondo de Limine. También queda por
 verificar el arranque en BIOS.
+
+## Escritorio y fondos
+
+El tema de iconos AyusOS cubre el menú de Plasma, la información del sistema,
+el instalador y los lanzadores de Bienvenida, Software, Update, Gestor de
+núcleos y Planificador. Hereda los iconos funcionales de Breeze. El perfil
+también ajusta los valores iniciales de Plasma y GTK.
+
+La compilación usa ImageMagick para generar los 13 fondos de AyusOS Debian
+en verde y registrarlos en el selector de Plasma. El fondo inicial es
+AyusOS Oscuro. Para compilar con una copia local de la edición Debian,
+establece `AYUSOS_DEBIAN_SOURCE` en la ruta absoluta de su repositorio Git.
+Los nombres de paquetes, servicios e identificadores que requiere CachyOS
+se conservan para que el sistema pueda seguir actualizándose.

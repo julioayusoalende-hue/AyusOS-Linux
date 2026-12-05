@@ -17,6 +17,18 @@ case "$app" in
         upstream=/usr/bin/cachyos-pi
         branded="$payload/cachyos-pi"
         ;;
+    kernel)
+        package=cachyos-kernel-manager
+        expected=1.19.0-1
+        upstream=/usr/bin/cachyos-kernel-manager
+        branded="$payload/cachyos-kernel-manager"
+        ;;
+    planificador)
+        package=scx-manager
+        expected=1.17.1-1
+        upstream=/usr/bin/scx-manager
+        branded="$payload/scx-manager"
+        ;;
     update)
         package=cachy-update
         expected=4.5.1-1
@@ -35,6 +47,9 @@ if [[ -x "$branded" ]] && [[ $(pacman -Q "$package") == "$package $expected" ]];
     if [[ "$app" == update ]]; then
         export ARCH_UPDATE_LIBDIR=${ARCH_UPDATE_LIBDIR:-"$payload/arch-update-lib"}
     else
+        if [[ "$app" == kernel || "$app" == planificador ]]; then
+            export LD_LIBRARY_PATH="$payload${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        fi
         exec "$branded" "$@"
     fi
 fi

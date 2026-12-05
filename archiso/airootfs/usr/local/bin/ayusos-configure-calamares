@@ -10,6 +10,7 @@ generated=$(mktemp)
 trap 'unlink "$generated"' EXIT
 sed -E \
     -e 's/^branding:.*/branding: ayusos/' \
+    -e 's/^([[:space:]]*)- plymouthcfg[[:space:]]*$/\1- ayusosassets\n\1- plymouthcfg/' \
     -e 's/^([[:space:]]*)- bootloader[[:space:]]*$/\1- bootloader\n\1- ayusosbranding/' \
     "$settings" > "$generated"
 install -Dm644 "$generated" "$destination"
@@ -20,3 +21,12 @@ for package in cachyos-hello cachyos-packageinstaller cachy-update; do
         sed -i "/^basePackages:[[:space:]]*$/a\  - $package" "$packages"
     fi
 done
+
+grub=/etc/calamares/modules/grubcfg.conf
+if [[ -f "$grub" ]]; then
+    sed -i -E 's@^([[:space:]]*)GRUB_THEME:.*@\1GRUB_BACKGROUND: "/usr/share/ayusos/arranque.png"@' "$grub"
+fi
+plymouth=/etc/calamares/modules/plymouthcfg.conf
+if [[ -f "$plymouth" ]]; then
+    sed -i -E 's/^(plymouth_theme(_amdgpu)?):.*/\1: ayusos/' "$plymouth"
+fi

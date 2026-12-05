@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=AyusOS
+Comment=Iconos de AyusOS Rolling Release
+Inherits=breeze-dark,breeze,hicolor
+Directories=128x128/apps
+
+[128x128/apps]
+Size=128
+Context=Applications
+Type=Scalable
+MinSize=16
+MaxSize=256
