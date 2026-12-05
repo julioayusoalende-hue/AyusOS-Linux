@@ -3,6 +3,7 @@ Operation = Install
 Operation = Upgrade
 Type = Package
 Target = cachyos-hello
+Target = cachyos-kde-settings
 Target = cachyos-packageinstaller
 Target = cachy-update
 

@@ -23,6 +23,13 @@ while IFS='|' read -r desktop name; do
         { print }
     ' "$source_file" > "$temporary"
     install -m644 "$temporary" "$overrides/$desktop.desktop"
+    if [[ "$desktop" == cachyos-hello ]]; then
+        autostart="${root%/}/etc/skel/.config/autostart/$desktop.desktop"
+        if [[ -f "$autostart" ]]; then
+            sed -i -e 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' \
+                -e 's/^Name=.*/Name=AyusOS Bienvenida/' -e 's/^Icon=.*/Icon=ayusos/' "$autostart"
+        fi
+    fi
     unlink "$temporary"
 done <<'DESKTOPS'
 cachyos-hello|AyusOS Bienvenida
@@ -30,3 +37,10 @@ cachyos-pi|AyusOS Software
 arch-update|AyusOS Update
 arch-update-tray|AyusOS Update (bandeja)
 DESKTOPS
+
+plasma="${root%/}/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if [[ -f "$plasma" ]]; then
+    sed -i -E '/^\[Containments\].*\[Wallpaper\]/,/^\[/ {
+        s@^(Image|PreviewImage)=/usr/share/wallpapers/cachyos-wallpapers/.*@\1=/usr/share/ayusos/arranque.png@
+    }' "$plasma"
+fi
