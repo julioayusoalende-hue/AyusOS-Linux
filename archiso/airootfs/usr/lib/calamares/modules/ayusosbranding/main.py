@@ -18,10 +18,18 @@ FILES = (
     "usr/share/icons/hicolor/256x256/apps/ayusos.png",
 )
 
+EXECUTABLES = {
+    "usr/local/bin/ayusos-brand-launchers",
+    "usr/local/bin/ayusos-app",
+    "usr/local/bin/ayusos-wallpaper",
+    "usr/local/bin/arch-update",
+    "usr/local/lib/arch-update/arch-update-tray",
+}
+
 
 def copy_file(source, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
+    shutil.copyfile(source, destination)
 
 
 def update_os_release(root):
@@ -69,7 +77,10 @@ def run():
         return ("No se pudo aplicar la identidad de AyusOS", "Falta el montaje del sistema instalado.")
     root = Path(root_mount)
     for relative in FILES:
-        copy_file(OVERLAY / relative, root / relative)
+        destination = root / relative
+        copy_file(OVERLAY / relative, destination)
+        if relative in EXECUTABLES:
+            destination.chmod(0o755)
     icons = "usr/local/share/icons/hicolor/scalable/apps"
     shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
     if (root / "usr/bin/kwriteconfig6").is_file():
@@ -79,7 +90,10 @@ def run():
         )
     copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
     if (ASSETS / "apps").is_dir():
-        shutil.copytree(ASSETS / "apps", root / "usr/share/ayusos/apps", dirs_exist_ok=True)
+        payload = root / "usr/share/ayusos/apps"
+        shutil.copytree(ASSETS / "apps", payload, dirs_exist_ok=True)
+        for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray"):
+            (payload / binary).chmod(0o755)
     update_os_release(root)
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers"])
     esp = storage.value("efiSystemPartition")

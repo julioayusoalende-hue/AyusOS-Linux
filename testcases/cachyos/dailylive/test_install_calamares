@@ -25,6 +25,11 @@ function qt_wait_else() {
         if qt_search_screenshot "$test_name" "$text"; then
             return 0
         fi
+        if qt_search_screenshot "$test_name" "Installation Failed"; then
+            "$fallback" "$test_name"
+            qt_test_fail "Calamares reported Installation Failed"
+            return 1
+        fi
         qt_wait_for_seconds "$interval"
     done
 
