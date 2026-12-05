@@ -30,7 +30,7 @@ sed -E \
 install -Dm644 "$generated" "$modules/netinstall.conf"
 
 packages=/etc/calamares/modules/pacstrap.conf
-for package in cachyos-hello cachyos-packageinstaller cachy-update; do
+for package in cachyos-hello cachyos-packageinstaller cachy-update fastfetch; do
     if ! grep -Fxq "  - $package" "$packages"; then
         sed -i "/^basePackages:[[:space:]]*$/a\  - $package" "$packages"
     fi
@@ -43,4 +43,11 @@ fi
 plymouth=/etc/calamares/modules/plymouthcfg.conf
 if [[ -f "$plymouth" ]]; then
     sed -i -E 's/^(plymouth_theme(_amdgpu)?):.*/\1: ayusos/' "$plymouth"
+fi
+
+users=/etc/calamares/modules/users.conf
+if [[ -f "$users" ]]; then
+    sed -i -E '/^hostname:/,/^[^[:space:]#]/ {
+        s/^([[:space:]]*template:[[:space:]]*")cachyos-/\1ayusos-/
+    }' "$users"
 fi

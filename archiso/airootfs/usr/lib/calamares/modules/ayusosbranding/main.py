@@ -9,6 +9,8 @@ ASSETS = Path("/usr/share/ayusos")
 OVERLAY = Path("/usr/local/share/ayusos-installed-overlay")
 FILES = (
     "etc/pacman.d/hooks/95-ayusos-brand-launchers.hook",
+    "etc/xdg/fastfetch/config.jsonc",
+    "etc/xdg/fastfetch/ayusos.txt",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
@@ -50,6 +52,13 @@ def update_os_release(root):
     local_release = root / "etc/os-release"
     local_release.unlink(missing_ok=True)
     local_release.write_text("\n".join(lines) + "\n")
+
+    lsb_release = root / "etc/lsb-release"
+    if lsb_release.is_file():
+        lines = lsb_release.read_text().splitlines()
+        lines = [line for line in lines if not line.startswith("DISTRIB_DESCRIPTION=")]
+        lines.append('DISTRIB_DESCRIPTION="AyusOS Rolling Release"')
+        lsb_release.write_text("\n".join(lines) + "\n")
 
 
 def update_limine(root, esp_mount):

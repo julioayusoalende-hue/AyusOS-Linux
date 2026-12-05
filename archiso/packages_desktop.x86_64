@@ -22,6 +22,7 @@ cachyos-fish-config
 cachyos-hello
 cachyos-packageinstaller
 cachy-update
+fastfetch
 cachyos-hooks
 cachyos-kde-settings
 cachyos-keyring

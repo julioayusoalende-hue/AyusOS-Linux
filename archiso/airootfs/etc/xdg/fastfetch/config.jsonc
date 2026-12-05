@@ -1,0 +1,23 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/etc/xdg/fastfetch/ayusos.txt",
+    "color": { "1": "#59e3aa", "2": "#dcffee" },
+    "padding": { "right": 3 }
+  },
+  "display": {
+    "color": { "keys": "#59e3aa", "title": "#59e3aa" }
+  },
+  "modules": [
+    "title", "separator", "os", "host",
+    {
+      "type": "command",
+      "key": "Kernel",
+      "text": "uname -sr | sed -E 's/-cachyos(-|$)/\\1/'"
+    },
+    "uptime", "packages", "shell", "display", "de", "wm", "wmtheme",
+    "theme", "icons", "font", "cursor", "terminal", "terminalfont",
+    "cpu", "gpu", "memory", "swap", "disk", "localip", "battery",
+    "poweradapter", "locale", "break", "colors"
+  ]
+}

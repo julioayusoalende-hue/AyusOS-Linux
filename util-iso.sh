@@ -231,6 +231,7 @@ EOF
         mkdir -p "$overlay"
         cp -r --parents \
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
+            etc/xdg/fastfetch \
             usr/local/bin/ayusos-brand-launchers \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
