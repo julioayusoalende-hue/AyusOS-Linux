@@ -46,30 +46,7 @@ main() {
 ########## System: $SYSTEM
 EOF
 
-    local settings="/usr/share/calamares/settings_${mode}.conf"
-    if ! grep -Eq '^[[:space:]]+- bootloader[[:space:]]*$' "$settings"; then
-        printf '%s\n' 'No se encontró la fase de arranque de Calamares.' >&2
-        return 1
-    fi
-    local generated
-    generated=$(mktemp) || return 1
-    if ! sed -E \
-        -e 's/^branding:.*/branding: ayusos/' \
-        -e 's/^([[:space:]]*)- bootloader[[:space:]]*$/\1- bootloader\n\1- ayusosbranding/' \
-        "$settings" > "$generated" ||
-        ! sudo install -Dm644 "$generated" /etc/calamares/settings.conf; then
-        unlink "$generated"
-        return 1
-    fi
-    unlink "$generated"
-
-    local packages=/etc/calamares/modules/pacstrap.conf
-    local package
-    for package in cachyos-hello cachyos-packageinstaller cachy-update; do
-        if ! grep -Fxq "  - $package" "$packages"; then
-            sudo sed -i "/^basePackages:[[:space:]]*$/a\  - $package" "$packages" || return 1
-        fi
-    done
+    sudo /usr/local/bin/ayusos-configure-calamares "$mode" || return 1
     exec pkexec-wrapper calamares -D6 >> $log
 }
 

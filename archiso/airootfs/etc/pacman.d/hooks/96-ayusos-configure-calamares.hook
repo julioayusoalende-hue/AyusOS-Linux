@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = cachyos-calamares
+
+[Action]
+Description = Preparando el instalador AyusOS
+When = PostTransaction
+Exec = /usr/local/bin/ayusos-configure-calamares

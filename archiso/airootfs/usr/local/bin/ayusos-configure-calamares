@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode=${1:-online}
+settings="/usr/share/calamares/settings_${mode}.conf"
+destination=/etc/calamares/settings.conf
+grep -Eq '^[[:space:]]+- bootloader[[:space:]]*$' "$settings"
+
+generated=$(mktemp)
+trap 'unlink "$generated"' EXIT
+sed -E \
+    -e 's/^branding:.*/branding: ayusos/' \
+    -e 's/^([[:space:]]*)- bootloader[[:space:]]*$/\1- bootloader\n\1- ayusosbranding/' \
+    "$settings" > "$generated"
+install -Dm644 "$generated" "$destination"
+
+packages=/etc/calamares/modules/pacstrap.conf
+for package in cachyos-hello cachyos-packageinstaller cachy-update; do
+    if ! grep -Fxq "  - $package" "$packages"; then
+        sed -i "/^basePackages:[[:space:]]*$/a\  - $package" "$packages"
+    fi
+done

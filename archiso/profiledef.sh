@@ -26,6 +26,7 @@ file_permissions=(
   ["/root/.gnupg"]="0:0:700"
   ["/usr/local/bin/choose-mirror"]="0:0:755"
   ["/usr/local/bin/ayusos-brand-launchers"]="0:0:755"
+  ["/usr/local/bin/ayusos-configure-calamares"]="0:0:755"
   ["/usr/local/bin/ayusos-app"]="0:0:755"
   ["/usr/local/bin/ayusos-wallpaper"]="0:0:755"
   ["/usr/local/bin/arch-update"]="0:0:755"
