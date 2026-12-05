@@ -201,6 +201,10 @@ run_build() {
         "$live_root/usr/share/ayusos/escritorio.jpg"
     magick "$live_root/usr/share/ayusos/escritorio.jpg" -resize '1280x720>' -strip \
         "$live_root/usr/share/ayusos/plasma-preview.jpg"
+    local tour="$live_root/etc/calamares/branding/ayusos/tour"
+    install -Dm644 "$live_root/usr/share/ayusos/plasma-preview.jpg" "$tour/plasma.jpg"
+    install -Dm644 -t "$tour" \
+        "$live_root/usr/local/share/icons/AyusOS/128x128/apps/"{ayusos-software,ayusos-update,ayusos-bienvenida}.png
     install -Dm644 "$src_dir/branding/limine-branding.conf" \
         "$live_root/usr/share/ayusos/limine-branding.conf"
     if [[ -n ${AYUSOS_APP_BUILD_DIR:-} ]]; then

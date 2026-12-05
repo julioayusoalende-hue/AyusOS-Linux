@@ -23,4 +23,5 @@ style:
     SidebarText: "#F1FFF8"
     SidebarTextCurrent: "#10291F"
     SidebarBackgroundCurrent: "#59E3AA"
-slideshow: [welcome.png]
+slideshow: show.qml
+slideshowAPI: 2
