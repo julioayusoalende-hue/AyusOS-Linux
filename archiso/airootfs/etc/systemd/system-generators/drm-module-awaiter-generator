@@ -1,0 +1,11 @@
+#!/bin/sh
+
+# Virtual GPU drivers can be built into the kernel and lack a module device unit.
+if /usr/bin/systemd-detect-virt --vm --quiet; then
+    exit 0
+fi
+
+upstream=/usr/lib/systemd/system-generators/drm-module-awaiter-generator
+if [ -x "$upstream" ]; then
+    exec "$upstream" "$@"
+fi

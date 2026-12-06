@@ -20,6 +20,7 @@ file_permissions=(
   ["/etc/gshadow"]="0:0:400"
   ["/root"]="0:0:750"
   ["/etc/polkit-1/rules.d"]="0:0:750"
+  ["/etc/systemd/system-generators/drm-module-awaiter-generator"]="0:0:755"
   ["/etc/sudoers.d"]="0:0:750"
   ["/etc/sudoers.d/g_wheel"]="0:0:440"
   ["/root/.automated_script.sh"]="0:0:755"

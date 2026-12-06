@@ -29,7 +29,7 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git rust meson clang cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf
 
       - uses: actions/checkout@v6
         with:
@@ -50,7 +50,8 @@ jobs:
           {
               printf '%s\n' "$source_sha"
               cat upstream.tsv
-              pacman -Q pacman glibc glib2 gtk3 qt6-base qt6-declarative appstream-qt rust
+              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
+              printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
           } > candidate/input.lock
           previous='https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64/input.lock'
           if curl -fsSL "$previous" -o previous.lock && cmp -s previous.lock candidate/input.lock; then
