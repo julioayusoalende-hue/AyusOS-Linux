@@ -262,8 +262,16 @@ EOF
     )
 
     sudo mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
+    local built_root="$work_dir/x86_64/airootfs"
+    diff -u \
+        <(find "$live_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
+        <(sudo find "$built_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
+        || die "La ISO no contiene exactamente la colección de fondos de AyusOS"
+    local launcher_icon=usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
+    sudo cmp -s -- "$live_root/$launcher_icon" "$built_root/$launcher_icon" \
+        || die "La ISO no contiene el icono actualizado del lanzador AyusOS"
     local detected_os
-    detected_os=$(sudo chroot "$work_dir/x86_64/airootfs" /usr/bin/fastfetch \
+    detected_os=$(sudo chroot "$built_root" /usr/bin/fastfetch \
         --config none --logo none --pipe true --structure OS)
     [[ "$detected_os" == 'OS: AyusOS Rolling Release '* ]] || die "Identidad del Live incorrecta: %s" "$detected_os"
     sudo chown $USER $outFolder

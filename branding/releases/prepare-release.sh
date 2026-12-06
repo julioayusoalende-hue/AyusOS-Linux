@@ -1,19 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-artifact=$(realpath "${1:?Indica el ZIP generado por GitHub Actions}")
+artifact=$(realpath "${1:?Indica el ZIP o directorio generado por GitHub Actions}")
 output=$(realpath -m "${2:?Indica el directorio de entrega}")
 version=${3:-1.0-beta1}
 [[ "$version" =~ ^[0-9]+\.[0-9]+(-[a-z0-9]+)?$ ]]
 install -d "$output"
-mapfile -t images < <(unzip -Z1 "$artifact" | sed -n '/^[^/]*\.iso$/p')
+if [[ -d "$artifact" ]]; then
+    mapfile -t images < <(find "$artifact" -maxdepth 1 -type f -name '*.iso' -printf '%f\n')
+else
+    mapfile -t images < <(unzip -Z1 "$artifact" | sed -n '/^[^/]*\.iso$/p')
+fi
 [[ ${#images[@]} == 1 ]]
 image=${images[0]}
 iso="ayusos-rolling-$version-x86_64.iso"
 stage=$(mktemp -d --tmpdir="$output" .release.XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
-unzip -p "$artifact" "$image" > "$stage/$iso"
-read -r published_hash published_filename < <(unzip -p "$artifact" "$image.sha256")
+if [[ -d "$artifact" ]]; then
+    cp --reflink=auto -- "$artifact/$image" "$stage/$iso"
+    read -r published_hash published_filename < "$artifact/$image.sha256"
+else
+    unzip -p "$artifact" "$image" > "$stage/$iso"
+    read -r published_hash published_filename < <(unzip -p "$artifact" "$image.sha256")
+fi
 [[ "$published_hash" =~ ^[a-f0-9]{64}$ && "$published_filename" == "$image" ]]
 (
     cd "$stage"

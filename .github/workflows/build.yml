@@ -6,6 +6,12 @@ on:
     - feature/ayusos-cachyos-kde
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      source_revision:
+        description: Revisión de AyusOS Rolling que se va a compilar
+        type: string
+        required: true
 
 concurrency:
   group: ${{ github.ref }}
@@ -37,6 +43,8 @@ jobs:
         id: clone
         uses: actions/checkout@v6
         with:
+          repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
+          ref: ${{ inputs.source_revision || '' }}
           fetch-depth: 0
 
       - name: Add CachyOS keyring
@@ -62,7 +70,7 @@ jobs:
           chmod -R a+rw .
 
       - name: Build AyusOS applications
-        if: vars.AYUSOS_MANAGED_REPOSITORY != 'true'
+        if: ${{ !inputs.source_revision && vars.AYUSOS_MANAGED_REPOSITORY != 'true' }}
         run: |
           install -d -o builder /tmp/ayusos-apps
           sudo -H -u builder bash ./branding/apps/build.sh /tmp/ayusos-apps
@@ -70,7 +78,7 @@ jobs:
       - name: Build ISO (${{ steps.date.outputs.builddate }})
         id: build
         env:
-          AYUSOS_MANAGED_REPOSITORY: ${{ vars.AYUSOS_MANAGED_REPOSITORY }}
+          AYUSOS_MANAGED_REPOSITORY: ${{ inputs.source_revision && 'true' || vars.AYUSOS_MANAGED_REPOSITORY }}
         run: |
           sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
             AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
@@ -127,6 +135,9 @@ jobs:
       - name: Clone CachyOS-Live-ISO
         id: clone
         uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
+          ref: ${{ inputs.source_revision || '' }}
 
       - name: Install dependencies
         id: dependencies
