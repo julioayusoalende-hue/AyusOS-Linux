@@ -1,6 +1,5 @@
 """Apply the Live branding to a successfully installed target."""
 from pathlib import Path
-import re
 import shutil
 
 import libcalamares
@@ -51,15 +50,26 @@ def update_limine(root, esp_mount):
         return
     original = config.read_text()
     machine_id = (root / "etc/machine-id").read_text().strip()
-    if not machine_id or f"comment: machine-id={machine_id}" not in original.splitlines():
+    marker = f"comment: machine-id={machine_id}"
+    if not machine_id or marker not in (line.strip() for line in original.splitlines()):
         return
+
+    header, separator, entries = original.partition("\n/")
+    title, _, children = entries.partition("\n")
+    if title not in ("+CachyOS", "+AyusOS Rolling", "+AyusOS Rolling Release"):
+        return
+
+    # Limine counts the expanded OS folder as entry 1. Its first kernel is entry 2.
+    # The kernel generator needs the machine ID on that folder to reuse it.
+    if children.split("\n", 1)[0].strip() == marker:
+        children = children.partition("\n")[2]
+    entries = "+AyusOS Rolling Release\n    " + marker + "\n" + children
 
     theme = (ASSETS / "limine-branding.conf").read_text()
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
-    header, separator, entries = original.partition("\n/")
-    header_lines = [line for line in header.splitlines() if line.partition(":")[0] not in keys]
-    entries = re.sub(r"^\+CachyOS(?=\r?\n|$)", "+AyusOS Rolling", entries, count=1)
+    header_lines = [line for line in header.splitlines()
+                    if line.partition(":")[0].strip().lower() not in keys and line.strip() != marker]
     copy_file(ASSETS / "arranque.png", boot / "ayusos-arranque.png")
     staged = config.with_name("limine.conf.ayusos-new")
     staged.write_text("\n".join(header_lines).rstrip() + "\n" + theme.rstrip() + "\n" + separator + entries)
