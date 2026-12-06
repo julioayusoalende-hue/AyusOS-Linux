@@ -53,11 +53,20 @@ jobs:
           trap 'rm -rf -- "$ssh_dir"' EXIT
           printf '%s\n' "$SF_SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$ssh_dir/known_hosts"
+          remote="$SF_USER@frs.sourceforge.net"
+          directory="/home/frs/project/ayusos-linux/rolling/${TAG#v}"
+          # SourceForge's rsync server does not support --mkpath.
+          sftp -b - -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" "$remote" <<EOF
+          -mkdir ${directory%/*}
+          -mkdir $directory
+          cd $directory
+          EOF
           cd "$RUNNER_TEMP/rolling"
           for attempt in 1 2 3; do
-              if rsync -t --mkpath --partial-dir=.rsync-partial --chmod=F644,D755 \
+              if rsync -t --partial-dir=.rsync-partial --chmod=F644,D755 \
                   -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
-                  -- ./*.iso ./*.iso.sha256 "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/rolling/${TAG#v}/"; then
+                  -- ./*.iso ./*.iso.sha256 "$remote:$directory/"; then
                   exit 0
               fi
               sleep "$((attempt*10))"
