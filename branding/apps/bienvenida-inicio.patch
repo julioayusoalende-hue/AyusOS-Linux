@@ -15,7 +15,7 @@ index 40382d5..513f11e 100644
 -        "twitter": "https://twitter.com/cachyos",
 -        "wiki": "https://wiki.cachyos.org",
 -        "release": "https://blog.cachyos.org"
-+        "project": "https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde"
++        "project": "https://github.com/julioayusoalende-hue/AyusOS-Rolling"
      }
  }
 diff --git a/i18n/en/cachyos_hello.ftl b/i18n/en/cachyos_hello.ftl

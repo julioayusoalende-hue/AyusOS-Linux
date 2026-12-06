@@ -2,6 +2,8 @@
 
 AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
 
+[Documentación y soporte de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
+
 ## Descargar y verificar la ISO
 
 1. Abre [las compilaciones de AyusOS Rolling en GitHub Actions](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/workflows/build.yml?query=branch%3Afeature%2Fayusos-cachyos-kde) y selecciona la última que haya terminado correctamente.
@@ -26,6 +28,6 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 - [Código fuente de la edición Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde)
 - [Procedimiento automatizado para compilar la ISO](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/feature/ayusos-cachyos-kde/.github/workflows/build.yml)
-- [Incidencias de AyusOS](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
+- [Incidencias de AyusOS](https://github.com/julioayusoalende-hue/AyusOS-Rolling/issues)
 
 Al informar de un problema, indica la fecha y el nombre de la ISO, si ocurre en la sesión Live o tras la instalación, y los pasos para reproducirlo. Si usas una máquina virtual, incluye el hipervisor, el gestor de arranque y el sistema de archivos seleccionados.
