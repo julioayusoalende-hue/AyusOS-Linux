@@ -1,4 +1,3 @@
-alacritty
 alsa-utils
 amd-ucode
 arch-install-scripts
@@ -56,7 +55,6 @@ fakeroot
 fatresize
 firefox
 gcc
-ghostty-terminfo
 gpart
 gparted
 gptfdisk

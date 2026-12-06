@@ -1159,19 +1159,18 @@ index ff5e480..13b0aef 100644
          let application = gtk::Application::new(
              Some(APP_ID),       // Application id
 diff --git a/src/pages/mod.rs b/src/pages/mod.rs
-index 18758e2..986903e 100644
+index 18758e2..056f74b 100644
 --- a/src/pages/mod.rs
 +++ b/src/pages/mod.rs
-@@ -12,7 +12,7 @@ use gtk::prelude::*;
+@@ -12,7 +12,6 @@ use gtk::prelude::*;
  
  use gtk::{Builder, glib};
  use tracing::debug;
 -use which::which;
-+use gio::prelude::AppInfoExt;
  
  #[macro_export]
  macro_rules! create_gtk_button {
-@@ -178,17 +178,15 @@ fn create_apps_section() -> Option<gtk::Box> {
+@@ -178,17 +177,15 @@ fn create_apps_section() -> Option<gtk::Box> {
      label.set_justify(gtk::Justification::Center);
      label.set_text(&fl!("applications"));
  
@@ -1196,7 +1195,7 @@ index 18758e2..986903e 100644
      }
  
      topbox.pack_start(&label, true, true, 5);
-@@ -412,29 +410,10 @@ fn on_clear_pkgcache_btn_clicked(_: &gtk::Button) {
+@@ -412,29 +409,12 @@ fn on_clear_pkgcache_btn_clicked(_: &gtk::Button) {
      });
  }
  
@@ -1215,21 +1214,22 @@ index 18758e2..986903e 100644
 -    let exec_path = which(binname);
 -    if exec_path.is_err() {
 -        return;
-+fn launch_desktop_app(desktop_id: &str) {
-+    if let Some(app) = gio::DesktopAppInfo::new(desktop_id) {
-+        if let Err(error) = app.launch(&[], None::<&gio::AppLaunchContext>) {
-+            debug!(%error, desktop_id, "Could not launch application");
-+        }
-     }
+-    }
 -
 -    // Spawn child process in separate thread.
--    std::thread::spawn(move || {
++fn launch_desktop_app(desktop_id: &'static str) {
+     std::thread::spawn(move || {
 -        // Get executable path.
 -        let exec_path = exec_path.unwrap().to_str().unwrap().to_owned();
 -        let exit_status = utils::spawn_detached(&exec_path).expect("Failed to spawn process");
 -
 -        debug!("Exit status successfully? = {:?}", exit_status.success());
--    });
++        let launched = subprocess::Exec::cmd("/usr/bin/gtk-launch")
++            .arg(desktop_id)
++            .detached()
++            .join();
++        debug!(desktop_id, result = ?launched, "Desktop launcher result");
+     });
  }
 diff --git a/src/pages/tweaks.rs b/src/pages/tweaks.rs
 index bd2728f..40d6818 100644

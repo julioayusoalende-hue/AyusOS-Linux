@@ -1,5 +1,7 @@
 [General]
 AccentColor=25,181,121
+TerminalApplication=ghostty
+TerminalService=com.mitchellh.ghostty.desktop
 
 [Icons]
 Theme=AyusOS

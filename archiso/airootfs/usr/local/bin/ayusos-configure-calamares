@@ -18,7 +18,8 @@ install -Dm644 /usr/local/share/ayusos/packagechooser_desktop.conf \
     /etc/calamares/modules/packagechooser_desktop.conf
 
 modules=/etc/calamares/modules
-awk -f /usr/local/share/ayusos/netinstall-kde.awk "$modules/netinstall.yaml" > "$generated"
+awk -f /usr/local/share/ayusos/netinstall-kde.awk \
+    /usr/local/share/ayusos/default-apps.list "$modules/netinstall.yaml" > "$generated"
 install -Dm644 "$generated" "$modules/netinstall-ayusos.yaml"
 sed -E \
     -e '/^[[:space:]]*-[[:space:]]+https?:/d' \

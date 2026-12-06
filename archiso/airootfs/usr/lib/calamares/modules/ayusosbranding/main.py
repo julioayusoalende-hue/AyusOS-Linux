@@ -111,7 +111,13 @@ def run():
         if installed_collection.is_dir() and not installed_collection.is_symlink():
             shutil.rmtree(installed_collection)
     if (root / "usr/bin/kwriteconfig6").is_file():
-        for group, key, value in (("General", "AccentColor", "25,181,121"), ("Icons", "Theme", "AyusOS")):
+        defaults = (
+            ("General", "AccentColor", "25,181,121"),
+            ("General", "TerminalApplication", "ghostty"),
+            ("General", "TerminalService", "com.mitchellh.ghostty.desktop"),
+            ("Icons", "Theme", "AyusOS"),
+        )
+        for group, key, value in defaults:
             libcalamares.utils.check_target_env_call(
                 ["kwriteconfig6", "--file", "/etc/xdg/kdeglobals", "--group", group,
                  "--key", key, value]
