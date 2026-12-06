@@ -97,10 +97,11 @@ jobs:
               test -s "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-$icon.png"
           done
 
+          test -s /usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
           wallpapers=/usr/local/share/wallpapers
-          test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq 3
+          test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq 5
           test "$(magick identify -format '%wx%h' "$wallpapers/Next/contents/images/3840x2160.jpg")" = 3840x2160
-          for pair in falla-de-jade anillo-de-bruma; do
+          for pair in falla-de-jade anillo-de-bruma costa-del-flysch patio-de-azahar; do
               for variant in images images_dark; do
                   image="$wallpapers/org.ayusos.wallpaper.$pair/contents/$variant/2560x1440.jpg"
                   test "$(magick identify -format '%wx%h' "$image")" = 2560x1440

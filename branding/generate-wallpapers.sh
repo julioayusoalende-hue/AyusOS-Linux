@@ -36,13 +36,24 @@ write_metadata "$default" Next 'AyusOS Oscuro'
 while IFS='|' read -r id name; do
     plugin="org.ayusos.wallpaper.$id"
     package="$destination/$plugin"
-    install -d "$package/contents/"{images,images_dark}
-    magick "$originals/$id/claro.jpg" -filter Lanczos -resize '2560x1440^' \
-        -gravity center -extent 2560x1440 -strip -quality 94 "$package/contents/images/2560x1440.jpg"
-    magick "$originals/$id/oscuro.jpg" -filter Lanczos -resize '2560x1440^' \
-        -gravity center -extent 2560x1440 -strip -quality 94 "$package/contents/images_dark/2560x1440.jpg"
+    while IFS='|' read -r variant directory; do
+        original="$originals/$id/$variant.jpg"
+        target="$package/contents/$directory/2560x1440.jpg"
+        if [[ $(magick identify -format '%wx%h' "$original") == 2560x1440 ]]; then
+            install -Dm644 "$original" "$target"
+        else
+            install -d "$package/contents/$directory"
+            magick "$original" -filter Lanczos -resize '2560x1440^' -gravity center \
+                -extent 2560x1440 -strip -quality 94 "$target"
+        fi
+    done <<'VARIANTS'
+claro|images
+oscuro|images_dark
+VARIANTS
     write_metadata "$package" "$plugin" "$name"
 done <<'PAIRS'
 falla-de-jade|Falla de Jade
 anillo-de-bruma|Anillo de Bruma
+costa-del-flysch|Costa del Flysch
+patio-de-azahar|Patio de Azahar
 PAIRS
