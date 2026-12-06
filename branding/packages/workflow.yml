@@ -82,6 +82,8 @@ jobs:
         if: steps.inputs.outputs.publish == 'true'
         shell: bash
         run: |
+          # The GitHub Actions container cannot create network namespaces for pacman hooks.
+          sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
           pacman -U --noconfirm candidate/*.pkg.tar.zst
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
               /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager | sort -u)" = ayusos-apps
