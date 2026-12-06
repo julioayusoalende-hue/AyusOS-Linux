@@ -9,6 +9,7 @@ ASSETS = Path("/usr/share/ayusos")
 OVERLAY = Path("/usr/local/share/ayusos-installed-overlay")
 FILES = (
     "etc/pacman.d/hooks/95-ayusos-brand-launchers.hook",
+    "etc/pacman.d/hooks/zz-ayusos-release.hook",
     "etc/xdg/fastfetch/config.jsonc",
     "etc/xdg/fastfetch/ayusos.txt",
     "etc/xdg/dolphinrc",
@@ -17,6 +18,8 @@ FILES = (
     "etc/xdg/autostart/ayusos-trash-defaults.desktop",
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
+    "usr/local/bin/ayusos-release",
+    "usr/local/share/ayusos/os-release",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
     "etc/xdg/autostart/ayusos-wallpaper.desktop",
@@ -28,6 +31,7 @@ FILES = (
 EXECUTABLES = {
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
+    "usr/local/bin/ayusos-release",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
     "usr/local/bin/arch-update",
@@ -38,33 +42,6 @@ EXECUTABLES = {
 def copy_file(source, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, destination)
-
-
-def update_os_release(root):
-    # /etc takes priority and leaves the distribution-owned /usr file intact.
-    values = (root / "usr/lib/os-release").read_text()
-    overrides = {
-        "NAME": "AyusOS Linux",
-        "PRETTY_NAME": "AyusOS Rolling Release",
-        "ANSI_COLOR": "38;2;25;181;121",
-        "LOGO": "ayusos",
-        "HOME_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux",
-        "DOCUMENTATION_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux",
-        "SUPPORT_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux/discussions",
-        "BUG_REPORT_URL": "https://github.com/julioayusoalende-hue/AyusOS-Linux/issues",
-    }
-    lines = [line for line in values.splitlines() if line.partition("=")[0] not in overrides]
-    lines.extend(f'{name}="{value}"' for name, value in overrides.items())
-    local_release = root / "etc/os-release"
-    local_release.unlink(missing_ok=True)
-    local_release.write_text("\n".join(lines) + "\n")
-
-    lsb_release = root / "etc/lsb-release"
-    if lsb_release.is_file():
-        lines = lsb_release.read_text().splitlines()
-        lines = [line for line in lines if not line.startswith("DISTRIB_DESCRIPTION=")]
-        lines.append('DISTRIB_DESCRIPTION="AyusOS Rolling Release"')
-        lsb_release.write_text("\n".join(lines) + "\n")
 
 
 def update_limine(root, esp_mount):
@@ -138,7 +115,7 @@ def run():
         shutil.copytree(ASSETS / "apps", payload, dirs_exist_ok=True)
         for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray", "cachyos-kernel-manager", "scx-manager"):
             (payload / binary).chmod(0o755)
-    update_os_release(root)
+    libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-release"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
     esp = storage.value("efiSystemPartition")
     if storage.value("packagechooser_bootloader") == "limine" and esp:

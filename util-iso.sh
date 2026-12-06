@@ -237,6 +237,7 @@ EOF
         mkdir -p "$overlay"
         cp -r --parents \
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
+            etc/pacman.d/hooks/zz-ayusos-release.hook \
             etc/xdg/fastfetch \
             etc/xdg/dolphinrc \
             etc/xdg/kservicemenurc \
@@ -244,6 +245,8 @@ EOF
             etc/xdg/autostart/ayusos-trash-defaults.desktop \
             usr/local/bin/ayusos-trash-defaults \
             usr/local/bin/ayusos-brand-launchers \
+            usr/local/bin/ayusos-release \
+            usr/local/share/ayusos/os-release \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
             etc/xdg/autostart/ayusos-wallpaper.desktop \
@@ -256,6 +259,10 @@ EOF
     )
 
     sudo mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
+    local detected_os
+    detected_os=$(sudo chroot "$work_dir/x86_64/airootfs" /usr/bin/fastfetch \
+        --config none --logo none --pipe true --structure OS)
+    [[ "$detected_os" == 'OS: AyusOS Rolling Release '* ]] || die "Identidad del Live incorrecta: %s" "$detected_os"
     sudo chown $USER $outFolder
 
     cp ${work_dir}/iso/arch/pkglist.x86_64.txt "$outFolder/$_profile/$(gen_iso_fn).pkgs.txt"

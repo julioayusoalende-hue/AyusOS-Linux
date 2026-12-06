@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+root=${1:-/}
+root=${root%/}
+
+# Replace the /etc entry without following a symlink to the packaged file in /usr/lib.
+release=$(mktemp "$root/etc/.os-release.XXXXXX")
+trap 'rm -f -- "$release"' EXIT
+install -m644 "$root/usr/local/share/ayusos/os-release" "$release"
+mv -fT "$release" "$root/etc/os-release"
+
+lsb_release="$root/etc/lsb-release"
+if [[ -f "$lsb_release" ]]; then
+    sed -i -E 's/^DISTRIB_ID=.*/DISTRIB_ID=ayusos/; s/^DISTRIB_DESCRIPTION=.*/DISTRIB_DESCRIPTION="AyusOS Rolling Release"/' "$lsb_release"
+fi
+
+for issue in "$root/etc/issue" "$root/usr/share/factory/etc/issue"; do
+    if [[ -f "$issue" ]]; then
+        sed -i -E 's/CachyOS( Linux)?|Arch Linux/AyusOS Rolling Release/g' "$issue"
+    fi
+done

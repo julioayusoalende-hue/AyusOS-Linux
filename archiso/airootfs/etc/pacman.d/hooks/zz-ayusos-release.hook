@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = lsb-release
+Target = cachyos-hooks
+
+[Action]
+Description = Aplicando la identidad del sistema AyusOS
+When = PostTransaction
+Exec = /usr/local/bin/ayusos-release

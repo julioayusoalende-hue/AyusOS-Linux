@@ -1,0 +1,10 @@
+NAME="AyusOS Linux"
+PRETTY_NAME="AyusOS Rolling Release"
+ID=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;25;181;121"
+HOME_URL="https://github.com/julioayusoalende-hue/AyusOS-Linux"
+DOCUMENTATION_URL="https://github.com/julioayusoalende-hue/AyusOS-Linux"
+SUPPORT_URL="https://github.com/julioayusoalende-hue/AyusOS-Linux/discussions"
+BUG_REPORT_URL="https://github.com/julioayusoalende-hue/AyusOS-Linux/issues"
+LOGO=ayusos
