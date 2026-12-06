@@ -1,42 +1,31 @@
-These are the basic needed files and folders to build CachyOS system.
+# AyusOS Rolling Release
 
-### buildiso
+AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
 
-buildiso is used to build CachyOS ISO.
+## Descargar y verificar la ISO
 
-#### Arguments
+1. Abre [las compilaciones de AyusOS Rolling en GitHub Actions](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/workflows/build.yml?query=branch%3Afeature%2Fayusos-cachyos-kde) y selecciona la última que haya terminado correctamente.
+2. Descarga el archivo `ayusos-rolling-desktop-…` de la sección **Artifacts**. GitHub pide iniciar sesión para descargarlo.
+3. Extrae el ZIP y comprueba la ISO desde el directorio extraído con `sha256sum -c *.iso.sha256`.
 
-~~~
-$ ./buildiso.sh -h
-Usage: buildiso [options]
-    -c                 Disable clean work dir
-    -r                 Disable building in RAM on systems with more than 23GB RAM
-    -w                 Remove build directory (not the ISO) after ISO file is built
-    -h                 This help
-    -p <profile>       Buildset or profile [default: desktop]
-    -v                 Verbose output to log file, show profile detail (-q)
-~~~
+## Probar e instalar
 
-* Uses the same signature that normal repo and has no mirrors package to install.
+1. En un equipo físico, graba la ISO en un USB con un programa de creación de medios de arranque. En una máquina virtual, conecta la ISO como unidad óptica. Las pruebas automatizadas usan un disco virtual de 32 GB.
+2. Arranca la sesión Live. Desde **AyusOS Bienvenida**, abre **Instalar AyusOS** para iniciar Calamares.
+3. Selecciona idioma, teclado, gestor de arranque y particiones. KDE Plasma es el escritorio de esta edición. La instalación descarga paquetes y requiere conexión a Internet.
+4. Revisa el disco y las operaciones en **Resumen** antes de iniciar la instalación. Una vez terminada, reinicia y retira el medio Live.
 
-```bash
-sudo pacman -Syy
-```
+## Aplicaciones y ajustes
 
-### Install necessary packages:
-```bash
-sudo pacman -S archiso mkinitcpio-archiso git squashfs-tools grub --needed
-```
+- **AyusOS Bienvenida** abre los ajustes y el instalador de aplicaciones desde el sistema instalado.
+- **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
+- Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
+- Plasma incluye la colección de fondos verdes de AyusOS y un tema de iconos basado en Papirus Dark con carpetas teal.
 
-### Clone:
-```bash
-git clone https://github.com/cachyos/cachyos-live-iso.git cachyos-archiso
-cd cachyos-archiso
-```
+## Código y soporte
 
-### Build
-```bash
-sudo ./buildiso.sh -p desktop -v -w
-```
+- [Código fuente de la edición Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde)
+- [Procedimiento automatizado para compilar la ISO](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/feature/ayusos-cachyos-kde/.github/workflows/build.yml)
+- [Incidencias de AyusOS](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
 
-As the result iso appears at the `out` folder
+Al informar de un problema, indica la fecha y el nombre de la ISO, si ocurre en la sesión Live o tras la instalación, y los pasos para reproducirlo. Si usas una máquina virtual, incluye el hipervisor, el gestor de arranque y el sistema de archivos seleccionados.

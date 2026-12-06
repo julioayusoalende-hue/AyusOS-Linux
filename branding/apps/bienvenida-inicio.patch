@@ -1,0 +1,1016 @@
+diff --git a/data/preferences.json b/data/preferences.json
+index 40382d5..513f11e 100644
+--- a/data/preferences.json
++++ b/data/preferences.json
+@@ -8,14 +8,6 @@
+     "logo_path": "/usr/share/icons/hicolor/scalable/apps/",
+     "save_path": "~/.config/cachyos-hello.json",
+     "urls": {
+-        "development": "https://github.com/cachyos",
+-        "software": "https://packages.cachyos.org",
+-        "donate": "https://www.patreon.com/CachyOS",
+-        "forum": "https://discuss.cachyos.org",
+-        "discord": "https://discord.gg/cachyos-862292009423470592",
+-        "reddit": "https://www.reddit.com/r/cachyos",
+-        "twitter": "https://twitter.com/cachyos",
+-        "wiki": "https://wiki.cachyos.org",
+-        "release": "https://blog.cachyos.org"
++        "project": "https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde"
+     }
+ }
+diff --git a/i18n/en/cachyos_hello.ftl b/i18n/en/cachyos_hello.ftl
+index 50605af..db5e38f 100644
+--- a/i18n/en/cachyos_hello.ftl
++++ b/i18n/en/cachyos_hello.ftl
+@@ -87,6 +87,7 @@ setup-eac-tooltip = Set up Secure Boot and the EAC kernel for games that use Eas
+ # Main Page (buttons)
+ button-about-tooltip = About
+ button-web-resource-tooltip = Web resource
++button-project-github-label = AyusOS on GitHub
+ button-development-label = Development
+ button-software-label = Software
+ button-donate-label = Donate
+@@ -117,9 +118,6 @@ appbrowser-label = Install Apps
+ troubleshooting-label = Troubleshooting
+ launch-start-label = Launch at start
+ welcome-title = Welcome to AyusOS Rolling!
+-welcome-body =
+-    Thank you for joining our community!
+-
+-    We, the AyusOS Developers, hope that you will enjoy using AyusOS as much as we enjoy building it. The links below will help you get started with your new operating system. So enjoy the experience, and don't hesitate to send us your feedback.
++welcome-body = Find the installation guide, documentation and support for AyusOS Rolling on GitHub.
+ 
+ ayusos-kernel-manager-title = AyusOS Kernel Manager
+diff --git a/i18n/es/cachyos_hello.ftl b/i18n/es/cachyos_hello.ftl
+index 53a7c0d..7b4187d 100644
+--- a/i18n/es/cachyos_hello.ftl
++++ b/i18n/es/cachyos_hello.ftl
+@@ -73,6 +73,7 @@ install-vram-management-tooltip = Prioriza la VRAM para la aplicación en primer
+ # Main Page (buttons)
+ button-about-tooltip = Acerca de
+ button-web-resource-tooltip = Recurso web
++button-project-github-label = AyusOS en GitHub
+ button-development-label = Desarrollo
+ button-software-label = Software
+ button-donate-label = Donar
+@@ -99,12 +100,9 @@ desktop-on-handheld-error = Se está intentando instalar la edición de Escritor
+ outdated-version-warning = Se está utilizando una versión antigua de la ISO de AyusOS; por favor, considere usar la última versión para realizar la instalación.
+ testing-iso-warning = Se está utilizando una ISO de prueba; estas versiones no se consideran estables ni listas para su uso general.
+ tweaksbrowser-label = Aplicaciones/Ajustes
+-appbrowser-label = Instalar Aplicaciones
++appbrowser-label = Instalar aplicaciones
+ launch-start-label = Ejecutar al inicio
+ welcome-title = ¡Bienvenido a AyusOS Rolling!
+-welcome-body =
+-    ¡Gracias por unirse a nuestra comunidad!
+-
+-    Quienes desarrollamos AyusOS deseamos que disfrute este sistema operativo tanto como nosotros disfrutamos creándolo. Los enlaces a continuación le ayudarán a dar sus primeros pasos. Disfrute la experiencia y no dude en enviarnos sus comentarios.
++welcome-body = Consulta la guía de instalación, la documentación y el soporte de AyusOS Rolling en GitHub.
+ 
+ ayusos-kernel-manager-title = AyusOS Gestor de núcleos
+diff --git a/src/embed_data.rs b/src/embed_data.rs
+index ddbb62b..e24ea8d 100644
+--- a/src/embed_data.rs
++++ b/src/embed_data.rs
+@@ -2,8 +2,7 @@ use rust_embed::{EmbeddedFile, RustEmbed};
+ 
+ #[derive(RustEmbed)]
+ #[folder = "data/"]
+-#[exclude = "pages/copy-release-trans.py"]
+-#[exclude = "img/*"]
++#[include = "preferences.json"]
+ pub struct HelloData;
+ 
+ // Get the `EmbeddedFile` for the given path.
+diff --git a/src/main.rs b/src/main.rs
+index 13b0aef..cdfcd91 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -149,7 +149,6 @@ fn build_ui(application: &gtk::Application) {
+             "on_action_clicked" => Box::new(on_action_clicked),
+             "on_btn_clicked" => Box::new(on_btn_clicked),
+             "on_link_clicked" => Box::new(on_link_clicked),
+-            "on_link1_clicked" => Box::new(on_link1_clicked),
+             "on_delete_window" => Box::new(on_delete_window),
+             _ => Box::new(|_| None),
+         }
+@@ -254,18 +253,6 @@ fn on_link_clicked(param: &[glib::Value]) -> Option<glib::Value> {
+     None
+ }
+ 
+-fn on_link1_clicked(param: &[glib::Value]) -> Option<glib::Value> {
+-    let widget = param[0].get::<gtk::Widget>().unwrap();
+-    let name = widget.widget_name();
+-
+-    let preferences = G_HELLO_WINDOW.get().unwrap().get_preferences("urls");
+-
+-    let uri = preferences[name.as_str()].as_str().unwrap();
+-    G_HELLO_WINDOW.get().unwrap().open_uri(uri);
+-
+-    Some(false.to_value())
+-}
+-
+ fn on_delete_window(_param: &[glib::Value]) -> Option<glib::Value> {
+     let saved_json = &*G_SAVE_JSON.lock().unwrap();
+     let preferences = G_HELLO_WINDOW.get().unwrap().get_preferences("save_path");
+diff --git a/src/pages/i18n.rs b/src/pages/i18n.rs
+index d46fab6..d302793 100644
+--- a/src/pages/i18n.rs
++++ b/src/pages/i18n.rs
+@@ -80,10 +80,6 @@ pub fn update_translations(builder: &Builder) {
+     appbrowser_btn.set_label(&fl!("appbrowser-label"));
+     appbrowser_btn.set_tooltip_text(Some(&fl!("appbrowser-label")));
+ 
+-    let troubleshooting_btn: gtk::Button = builder.object("troubleshooting").unwrap();
+-    troubleshooting_btn.set_label(&fl!("troubleshooting-label"));
+-    troubleshooting_btn.set_tooltip_text(Some(&fl!("troubleshooting-label")));
+-
+     let stack: gtk::Stack = builder.object("stack").unwrap();
+     if let Some(content) = super::page_content_box(&stack, "tweaksBrowserpage") {
+         for section_widget in content.children() {
+@@ -115,14 +111,4 @@ pub fn update_translations(builder: &Builder) {
+             update_translation_connections_section(&section_box);
+         }
+     }
+-    if let Some(content) = super::page_content_box(&stack, "troubleshootingpage") {
+-        for section_widget in content.children() {
+-            let section_box = section_widget.downcast::<gtk::Box>().unwrap();
+-            update_translation_button_section(
+-                &section_box,
+-                &fl!("troubleshooting"),
+-                crate::localization::get_locale_text,
+-            );
+-        }
+-    }
+ }
+diff --git a/src/pages/mod.rs b/src/pages/mod.rs
+index 056f74b..663a54b 100644
+--- a/src/pages/mod.rs
++++ b/src/pages/mod.rs
+@@ -197,85 +197,6 @@ fn create_apps_section() -> Option<gtk::Box> {
+     if box_collection.children().is_empty() { None } else { Some(topbox) }
+ }
+ 
+-fn create_troubleshooting_section() -> gtk::Box {
+-    let topbox = gtk::Box::new(gtk::Orientation::Vertical, 2);
+-    let button_box_f = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+-    let button_box_s = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+-    let button_box_t = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+-    let label = gtk::Label::new(None);
+-    label.set_line_wrap(true);
+-    label.set_justify(gtk::Justification::Center);
+-    label.set_text(&fl!("troubleshooting"));
+-
+-    let removelock_btn = create_gtk_button!("remove-lock-title");
+-    let reinstall_btn = create_gtk_button!("reinstall-title");
+-    let resetkeyring_btn = create_gtk_button!("reset-keyrings-title");
+-    let clear_pkgcache_btn = create_gtk_button!("clear-pkgcache-title");
+-
+-    let (dialog_tx, dialog_rx) = async_channel::unbounded();
+-    let dialog_tx_clone = dialog_tx.clone();
+-
+-    removelock_btn.connect_clicked(move |_| {
+-        let dialog_tx_clone = dialog_tx_clone.clone();
+-        std::thread::spawn(move || {
+-            actions::remove_dblock(dialog_tx_clone);
+-        });
+-    });
+-    reinstall_btn.connect_clicked(move |_| {
+-        std::thread::spawn(move || {
+-            actions::reinstall_packages(crate::gui::run_command);
+-        });
+-    });
+-    resetkeyring_btn.connect_clicked(on_resetkeyring_btn_clicked);
+-    clear_pkgcache_btn.connect_clicked(on_clear_pkgcache_btn_clicked);
+-
+-    let removelock_btn_clone = removelock_btn.clone();
+-    glib::MainContext::default().spawn_local(async move {
+-        while let Ok(msg) = dialog_rx.recv().await {
+-            let widget_obj = match msg.action {
+-                Action::RemoveLock => &removelock_btn_clone,
+-                _ => panic!("Unexpected action!!"),
+-            };
+-            let widget_window =
+-                utils::get_window_from_widget(widget_obj).expect("Failed to retrieve window");
+-            let ui_comp = crate::gui::Gui::new(widget_window);
+-
+-            ui_comp.show_message(msg.msg_type, &msg.msg, msg.msg_type.to_string());
+-        }
+-    });
+-
+-    topbox.pack_start(&label, true, false, 1);
+-
+-    button_box_f.pack_start(&clear_pkgcache_btn, true, true, 2);
+-    button_box_f.pack_start(&removelock_btn, true, true, 2);
+-    button_box_f.pack_start(&resetkeyring_btn, true, true, 2);
+-
+-    button_box_s.pack_start(&reinstall_btn, true, true, 2);
+-
+-    if utils::is_kwin_wayland() {
+-        let kwinw_debug_btn = create_gtk_button!("show-kwinw-debug-title");
+-        kwinw_debug_btn.connect_clicked(move |_| {
+-            // Spawn child process in separate thread.
+-            std::thread::spawn(move || {
+-                // do we even need to start that in separate thread. should be fine without
+-                actions::launch_kwin_debug_window();
+-            });
+-        });
+-        button_box_t.pack_end(&kwinw_debug_btn, true, true, 2);
+-    }
+-
+-    button_box_f.set_halign(gtk::Align::Fill);
+-    button_box_s.set_halign(gtk::Align::Fill);
+-    button_box_t.set_halign(gtk::Align::Fill);
+-
+-    topbox.pack_end(&button_box_t, true, true, 5);
+-    topbox.pack_end(&button_box_s, true, true, 5);
+-    topbox.pack_end(&button_box_f, true, true, 5);
+-
+-    topbox.set_hexpand(true);
+-    topbox
+-}
+-
+ fn create_child_viewport<T: IsA<gtk::Widget>>(child: &T, builder: &Builder, child_name: &str) {
+     let viewport = gtk::Viewport::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
+     let image = gtk::Image::from_icon_name(Some("go-previous"), gtk::IconSize::Button);
+@@ -357,42 +278,7 @@ pub fn create_appbrowser_page(builder: &Builder) {
+     let install: gtk::Button = builder.object("appBrowser").unwrap();
+     install.set_visible(utils::is_cachyos_pi_installed());
+     install.set_label(&fl!("appbrowser-label"));
+-    install.connect_clicked(move |_| {
+-        // Spawn child process in separate thread.
+-        std::thread::spawn(move || {
+-            // Get executable path.
+-            // TODO(vnepogodin): prompt to install if it doesn't exist
+-            let exec_path = utils::get_cachyos_pi_path().expect("cachyos-pi not found");
+-            let exit_status = utils::spawn_detached(&exec_path).expect("Failed to spawn process");
+-            debug!("Exit status successfully? = {:?}", exit_status.success());
+-        });
+-    });
+-}
+-
+-pub fn create_troubleshooting_page(builder: &Builder) {
+-    let troubleshooting_button: gtk::Button = builder.object("troubleshooting").unwrap();
+-    troubleshooting_button.set_visible(true);
+-    troubleshooting_button.set_label(&fl!("troubleshooting-label"));
+-
+-    let child_name = "troubleshootingpage";
+-
+-    let content: gtk::Box = gtk::Box::new(gtk::Orientation::Vertical, 5);
+-    content.set_widget_name(child_name);
+-
+-    let section = create_troubleshooting_section();
+-    content.pack_start(&section, false, false, 10);
+-
+-    content.set_valign(gtk::Align::Center);
+-    content.set_halign(gtk::Align::Center);
+-
+-    create_child_viewport(&content, builder, child_name);
+-}
+-
+-fn on_resetkeyring_btn_clicked(_: &gtk::Button) {
+-    // Spawn child process in separate thread.
+-    std::thread::spawn(move || {
+-        actions::reset_keyring(crate::gui::run_command);
+-    });
++    install.connect_clicked(|_| launch_desktop_app("cachyos-pi"));
+ }
+ 
+ fn on_update_system_btn_clicked(_: &gtk::Button) {
+@@ -402,13 +288,6 @@ fn on_update_system_btn_clicked(_: &gtk::Button) {
+     });
+ }
+ 
+-fn on_clear_pkgcache_btn_clicked(_: &gtk::Button) {
+-    // Spawn child process in separate thread.
+-    std::thread::spawn(move || {
+-        actions::clear_pkgcache(crate::gui::run_command);
+-    });
+-}
+-
+ fn launch_desktop_app(desktop_id: &'static str) {
+     std::thread::spawn(move || {
+         let launched = subprocess::Exec::cmd("/usr/bin/gtk-launch")
+diff --git a/src/utils.rs b/src/utils.rs
+index a6a0836..6d9f028 100644
+--- a/src/utils.rs
++++ b/src/utils.rs
+@@ -101,21 +101,10 @@ pub fn get_window_from_widget(passed_widget: &impl IsA<gtk::Widget>) -> Option<g
+ pub fn get_translation_msgid(objname: &str) -> &'static str {
+     match objname {
+         "autostartlabel" => "launch-start-label",
+-        "development" => "button-development-label",
+-        "software" => "button-software-label",
+-        "donate" => "button-donate-label",
+-        "forum" => "button-forum-label",
+-        "firstcategory" => "section-docs",
+-        "secondcategory" => "section-support",
+-        "thirdcategory" => "section-project",
+         "install" => "button-installer-label",
+-        "installlabel" => "section-installer",
+-        "involved" => "button-involved-label",
+-        "readme" => "button-readme-label",
+-        "release" => "button-release-info-label",
++        "project" => "button-project-github-label",
+         "welcomelabel" => "welcome-body",
+         "welcometitle" => "welcome-title",
+-        "wiki" => "button-wiki-label",
+         _ => panic!("unknown objname '{objname}'!"),
+     }
+ }
+diff --git a/src/window.rs b/src/window.rs
+index d3fe244..b2f4b7f 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -13,7 +13,7 @@ use gtk::prelude::*;
+ use gtk::gdk_pixbuf::Pixbuf;
+ use gtk::glib::GString;
+ use gtk::{Builder, HeaderBar, Window, gdk, glib};
+-use tracing::{debug, error};
++use tracing::error;
+ use unic_langid::LanguageIdentifier;
+ 
+ #[derive(Clone, Debug)]
+@@ -75,115 +75,13 @@ impl HelloWindow {
+             main_window.set_icon(Some(&logo));
+         }
+ 
+-        let social_box: gtk::Box = builder.object("social").unwrap();
+-        for btn in social_box.children() {
+-            let name = btn.widget_name();
+-            let image: gtk::Image = builder.object(name.as_str()).unwrap();
+-            image.set_pixel_size(32);
+-            image.set_from_icon_name(Some(name.as_str()), gtk::IconSize::Invalid);
+-
+-            // Enable keyboard activation (Enter/Space) for social EventBoxes
+-            btn.connect_key_press_event(|widget, event| {
+-                let keyval = event.keyval();
+-                if keyval == gdk::keys::constants::Return
+-                    || keyval == gdk::keys::constants::KP_Enter
+-                    || keyval == gdk::keys::constants::space
+-                {
+-                    let name = widget.widget_name();
+-                    let hello_window = crate::G_HELLO_WINDOW.get().unwrap();
+-                    let preferences = hello_window.get_preferences("urls");
+-                    if let Some(uri) = preferences[name.as_str()].as_str() {
+-                        hello_window.open_uri(uri);
+-                    }
+-                    glib::Propagation::Stop
+-                } else {
+-                    glib::Propagation::Proceed
+-                }
+-            });
+-        }
+-
+-        let homepage_grid: gtk::Grid = builder.object("homepage").unwrap();
+-        for widget in homepage_grid.children() {
+-            let casted_widget = widget.downcast::<gtk::Button>();
+-            if casted_widget.is_err() {
+-                continue;
+-            }
+-
+-            let btn = casted_widget.unwrap();
+-            if btn.image_position() != gtk::PositionType::Right {
+-                continue;
+-            }
+-            let image = gtk::Image::from_icon_name(
+-                Some("external-link-symbolic"),
+-                gtk::IconSize::SmallToolbar,
+-            );
+-            image.set_margin_start(2);
+-            btn.set_image(Some(&image));
+-        }
+-
+-        // Create pages
+-        let locale_pages_exist = crate::embed_data::HelloData::iter()
+-            .any(|x| x.starts_with(&format!("pages/{best_locale}/")));
+-        let file_pages_path = if locale_pages_exist {
+-            format!("pages/{best_locale}/")
+-        } else {
+-            "pages/en/".to_owned()
+-        };
+-
+-        let mut file_pages: Vec<std::borrow::Cow<'_, str>> = crate::embed_data::HelloData::iter()
+-            .filter(|pkg| pkg.starts_with(&file_pages_path))
+-            .collect();
+-
+-        // Release page is only generated in English, always include it
+-        if file_pages_path != "pages/en/"
+-            && let Some(en_release) =
+-                crate::embed_data::HelloData::iter().find(|pkg| pkg.as_ref() == "pages/en/release")
+-        {
+-            file_pages.push(en_release);
+-        }
+-
+-        for file_path in file_pages {
+-            // let page_file = HelloData::get(&file_path).unwrap();
+-            // let page = std::str::from_utf8(page_file.data.as_ref());
+-            let scrolled_window =
+-                gtk::ScrolledWindow::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
+-
+-            let viewport = gtk::Viewport::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
+-            viewport.set_border_width(10);
+-
+-            let label = gtk::Label::new(None);
+-            label.set_line_wrap(true);
+-            let image = gtk::Image::from_icon_name(Some("go-previous"), gtk::IconSize::Button);
+-            let back_btn = gtk::Button::new();
+-            back_btn.set_image(Some(&image));
+-            back_btn.set_widget_name("home");
+-
+-            back_btn.connect_clicked(glib::clone!(
+-                #[weak]
+-                builder,
+-                move |button| {
+-                    let name = button.widget_name();
+-                    let stack: gtk::Stack = builder.object("stack").unwrap();
+-                    stack.set_visible_child_name(&format!("{name}page"));
+-                }
+-            ));
+-
+-            let child_name = format!(
+-                "{}page",
+-                Path::new(&file_path.as_ref()).file_name().unwrap().to_str().unwrap()
+-            );
+-
+-            let grid = gtk::Grid::new();
+-            grid.set_widget_name(&child_name);
+-            grid.attach(&back_btn, 0, 1, 1, 1);
+-            grid.attach(&label, 1, 2, 1, 1);
+-            viewport.add(&grid);
+-            scrolled_window.add(&viewport);
+-            scrolled_window.show_all();
+-
+-            let stack: gtk::Stack = builder.object("stack").unwrap();
+-            stack.add_named(&scrolled_window, &child_name);
+-        }
++        let project: gtk::Button = builder.object("project").unwrap();
++        let external_link = gtk::Image::from_icon_name(
++            Some("external-link-symbolic"),
++            gtk::IconSize::SmallToolbar,
++        );
++        external_link.set_margin_start(2);
++        project.set_image(Some(&external_link));
+ 
+         // Init translation
+         let languages: gtk::ComboBoxText = builder.object("languages").unwrap();
+@@ -195,23 +93,12 @@ impl HelloWindow {
+         let autostart_switch: gtk::Switch = builder.object("autostart").unwrap();
+         autostart_switch.set_active(autostart);
+ 
+-        // Live systems
+-        if installer::is_iso(&preferences) {
+-            let installlabel: gtk::Label = builder.object("installlabel").unwrap();
+-            installlabel.set_visible(true);
+-
+-            let install: gtk::Button = builder.object("install").unwrap();
+-            install.set_visible(true);
+-        } else {
+-            let installlabel: gtk::Label = builder.object("installlabel").unwrap();
+-            installlabel.set_visible(false);
+-
+-            let install: gtk::Button = builder.object("install").unwrap();
+-            install.set_visible(false);
+-
++        let is_live = installer::is_iso(&preferences);
++        let install: gtk::Button = builder.object("install").unwrap();
++        install.set_visible(is_live);
++        if !is_live {
+             pages::create_appbrowser_page(&builder);
+             pages::create_tweaks_page(&builder);
+-            pages::create_troubleshooting_page(&builder);
+ 
+             if Path::new("/usr/bin/nmcli").exists() {
+                 pages::dns::create_connections_page(&builder);
+@@ -221,13 +108,11 @@ impl HelloWindow {
+         // Show the UI
+         main_window.show();
+ 
+-        // Set initial focus on a meaningful interactive widget
+-        if installer::is_iso(&preferences) {
+-            let install: gtk::Button = builder.object("install").unwrap();
++        if is_live {
+             install.grab_focus();
+         } else {
+-            let readme: gtk::Button = builder.object("readme").unwrap();
+-            readme.grab_focus();
++            let tweaks: gtk::Button = builder.object("tweaksBrowser").unwrap();
++            tweaks.grab_focus();
+         }
+ 
+         // Briefly dim focused widget on keyboard Tab for navigation feedback
+@@ -285,7 +170,7 @@ impl HelloWindow {
+         .translator_credits("translator-credits")
+         .copyright("2021-2026 CachyOS team")
+         .license_type(gtk::License::Gpl30)
+-        .website("https://github.com/cachyos/cachyos-welcome")
++        .website(self.preferences["urls"]["project"].as_str().unwrap())
+         .website_label("GitHub")
+         .build();
+ 
+@@ -304,25 +189,8 @@ impl HelloWindow {
+ 
+         // Run-time locale changing
+         let elts: HashMap<&str, Vec<_>> = HashMap::from([
+-            ("label", vec![
+-                "autostartlabel",
+-                "development",
+-                "software",
+-                "donate",
+-                "firstcategory",
+-                "forum",
+-                "install",
+-                "installlabel",
+-                "involved",
+-                "readme",
+-                "release",
+-                "secondcategory",
+-                "thirdcategory",
+-                "welcomelabel",
+-                "welcometitle",
+-                "wiki",
+-            ]),
+-            ("tooltip_text", vec!["about", "development", "software", "donate", "forum", "wiki"]),
++            ("label", vec!["autostartlabel", "install", "project", "welcomelabel", "welcometitle"]),
++            ("tooltip_text", vec!["about", "project"]),
+         ]);
+ 
+         for (method, objnames) in &elts {
+@@ -343,47 +211,6 @@ impl HelloWindow {
+             }
+         }
+ 
+-        // Change content of pages
+-        let locale_pages_exist = crate::embed_data::HelloData::iter()
+-            .any(|x| x.starts_with(&format!("pages/{use_locale}/")));
+-        let file_pages_path = if locale_pages_exist {
+-            format!("pages/{use_locale}/")
+-        } else {
+-            "pages/en/".to_owned()
+-        };
+-
+-        let mut file_pages: Vec<std::borrow::Cow<'_, str>> = crate::embed_data::HelloData::iter()
+-            .filter(|pkg| pkg.starts_with(&file_pages_path))
+-            .collect();
+-
+-        // Release page is only generated in English, always include it
+-        if file_pages_path != "pages/en/"
+-            && let Some(en_release) =
+-                crate::embed_data::HelloData::iter().find(|pkg| pkg.as_ref() == "pages/en/release")
+-        {
+-            file_pages.push(en_release);
+-        }
+-
+-        for file_path in file_pages {
+-            let page_file_name =
+-                Path::new(file_path.as_ref()).file_name().unwrap().to_str().unwrap();
+-
+-            let stack: &gtk::Stack = &self.builder.object("stack").unwrap();
+-            let child = stack.child_by_name(&format!("{page_file_name}page"));
+-            if child.is_none() {
+-                debug!("child not found");
+-                continue;
+-            }
+-            let first_child = &child.unwrap().downcast::<gtk::Container>().unwrap().children();
+-            let second_child =
+-                &first_child[0].clone().downcast::<gtk::Container>().unwrap().children();
+-            let third_child =
+-                &second_child[0].clone().downcast::<gtk::Container>().unwrap().children();
+-
+-            let label = &third_child[0].clone().downcast::<gtk::Label>().unwrap();
+-            label.set_markup(get_page(file_path.as_ref()).as_str());
+-        }
+-
+         pages::i18n::update_translations(&self.builder);
+     }
+ 
+@@ -417,10 +244,3 @@ impl HelloWindow {
+         &self.preferences[entry]
+     }
+ }
+-
+-#[inline]
+-fn get_page(file_path: &str) -> String {
+-    let page_file = crate::embed_data::get(file_path).unwrap();
+-    let page = std::str::from_utf8(page_file.data.as_ref());
+-    page.unwrap().to_owned()
+-}
+diff --git a/ui/cachyos-hello.glade b/ui/cachyos-hello.glade
+index 7d4429e..f4a8d6d 100644
+--- a/ui/cachyos-hello.glade
++++ b/ui/cachyos-hello.glade
+@@ -34,7 +34,7 @@ along with cachyos-welcome.  If not, see <http://www.gnu.org/licenses/>.
+     <property name="can-focus">False</property>
+     <property name="window-position">center</property>
+     <property name="default-width">800</property>
+-    <property name="default-height">500</property>
++    <property name="default-height">365</property>
+     <property name="has-resize-grip">True</property>
+     <signal name="delete-event" handler="on_delete_window" swapped="no"/>
+     <child>
+@@ -44,7 +44,7 @@ along with cachyos-welcome.  If not, see <http://www.gnu.org/licenses/>.
+         <property name="hexpand">True</property>
+         <property name="transition-type">crossfade</property>
+         <child>
+-          <!-- n-columns=3 n-rows=11 -->
++          <!-- n-columns=3 n-rows=6 -->
+           <object class="GtkGrid" id="homepage">
+             <property name="visible">True</property>
+             <property name="can-focus">False</property>
+@@ -101,172 +101,64 @@ We, the CachyOS Developers, hope that you will enjoy using CachyOS as much as we
+               </packing>
+             </child>
+             <child>
+-              <object class="GtkLabel" id="firstcategory">
++              <object class="GtkBox" id="home_actions">
+                 <property name="visible">True</property>
+                 <property name="can-focus">False</property>
+-                <property name="label" translatable="yes">DOCUMENTATION</property>
+-                <attributes>
+-                  <attribute name="weight" value="bold"/>
+-                </attributes>
++                <property name="homogeneous">True</property>
++                <property name="spacing">10</property>
++                <child>
++                  <object class="GtkButton" id="tweaksBrowser">
++                    <property name="label" translatable="yes">Apps/Tweaks</property>
++                    <property name="name">tweaksBrowser</property>
++                    <property name="can-focus">True</property>
++                    <property name="receives-default">True</property>
++                    <property name="tooltip-text" translatable="yes">Apps/Tweaks</property>
++                    <signal name="clicked" handler="on_btn_clicked" swapped="no"/>
++                  </object>
++                  <packing>
++                    <property name="expand">True</property>
++                    <property name="fill">True</property>
++                    <property name="position">0</property>
++                  </packing>
++                </child>
++                <child>
++                  <object class="GtkButton" id="appBrowser">
++                    <property name="label" translatable="yes">Install Apps</property>
++                    <property name="name">appBrowser</property>
++                    <property name="can-focus">True</property>
++                    <property name="receives-default">True</property>
++                    <property name="tooltip-text" translatable="yes">Common application selection</property>
++                  </object>
++                  <packing>
++                    <property name="expand">False</property>
++                    <property name="fill">True</property>
++                    <property name="position">1</property>
++                  </packing>
++                </child>
++                <child>
++                  <object class="GtkButton" id="install">
++                    <property name="label" translatable="yes">Launch installer</property>
++                    <property name="name">install</property>
++                    <property name="can-focus">True</property>
++                    <signal name="clicked" handler="on_action_clicked" swapped="no"/>
++                  </object>
++                </child>
++                <child>
++                  <object class="GtkButton" id="project">
++                    <property name="label" translatable="yes">AyusOS on GitHub</property>
++                    <property name="name">project</property>
++                    <property name="visible">True</property>
++                    <property name="can-focus">True</property>
++                    <property name="image-position">right</property>
++                    <property name="always-show-image">True</property>
++                    <signal name="clicked" handler="on_link_clicked" swapped="no"/>
++                  </object>
++                </child>
+               </object>
+               <packing>
+                 <property name="left-attach">0</property>
+                 <property name="top-attach">4</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkLabel" id="secondcategory">
+-                <property name="visible">True</property>
+-                <property name="can-focus">False</property>
+-                <property name="label" translatable="yes">SUPPORT</property>
+-                <attributes>
+-                  <attribute name="weight" value="bold"/>
+-                </attributes>
+-              </object>
+-              <packing>
+-                <property name="left-attach">1</property>
+-                <property name="top-attach">4</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkLabel" id="thirdcategory">
+-                <property name="visible">True</property>
+-                <property name="can-focus">False</property>
+-                <property name="label" translatable="yes">PROJECT</property>
+-                <attributes>
+-                  <attribute name="weight" value="bold"/>
+-                </attributes>
+-              </object>
+-              <packing>
+-                <property name="left-attach">2</property>
+-                <property name="top-attach">4</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="readme">
+-                <property name="label" translatable="yes">Read me</property>
+-                <property name="name">readme</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <signal name="clicked" handler="on_btn_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">0</property>
+-                <property name="top-attach">5</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="release">
+-                <property name="label" translatable="yes">Release info</property>
+-                <property name="name">release</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <signal name="clicked" handler="on_btn_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">0</property>
+-                <property name="top-attach">6</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="wiki">
+-                <property name="label" translatable="yes">Wiki</property>
+-                <property name="name">wiki</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <property name="tooltip-text" translatable="yes">Web resource</property>
+-                <property name="image-position">right</property>
+-                <property name="always-show-image">True</property>
+-                <signal name="clicked" handler="on_link_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">0</property>
+-                <property name="top-attach">7</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="involved">
+-                <property name="label" translatable="yes">Get involved</property>
+-                <property name="name">involved</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <signal name="clicked" handler="on_btn_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">2</property>
+-                <property name="top-attach">5</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="forum">
+-                <property name="label" translatable="yes">Forums</property>
+-                <property name="name">forum</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <property name="tooltip-text" translatable="yes">Web resource</property>
+-                <property name="image-position">right</property>
+-                <property name="always-show-image">True</property>
+-                <signal name="clicked" handler="on_link_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">1</property>
+-                <property name="top-attach">5</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="software">
+-                <property name="label" translatable="yes">Software</property>
+-                <property name="name">software</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <property name="tooltip-text" translatable="yes">Web resource</property>
+-                <property name="image-position">right</property>
+-                <property name="always-show-image">True</property>
+-                <signal name="clicked" handler="on_link_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">1</property>
+-                <property name="top-attach">6</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="development">
+-                <property name="label" translatable="yes">Development</property>
+-                <property name="name">development</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <property name="tooltip-text" translatable="yes">Web resource</property>
+-                <property name="image-position">right</property>
+-                <property name="always-show-image">True</property>
+-                <signal name="clicked" handler="on_link_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">2</property>
+-                <property name="top-attach">6</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="donate">
+-                <property name="label" translatable="yes">Donate</property>
+-                <property name="name">donate</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <property name="tooltip-text" translatable="yes">Web resource</property>
+-                <property name="image-position">right</property>
+-                <property name="always-show-image">True</property>
+-                <signal name="clicked" handler="on_link_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">2</property>
+-                <property name="top-attach">7</property>
++                <property name="width">3</property>
+               </packing>
+             </child>
+             <child>
+@@ -361,170 +253,10 @@ We, the CachyOS Developers, hope that you will enjoy using CachyOS as much as we
+               </object>
+               <packing>
+                 <property name="left-attach">0</property>
+-                <property name="top-attach">10</property>
+-                <property name="width">3</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkLabel" id="installlabel">
+-                <property name="can-focus">False</property>
+-                <property name="label" translatable="yes">INSTALLATION</property>
+-                <attributes>
+-                  <attribute name="weight" value="bold"/>
+-                </attributes>
+-              </object>
+-              <packing>
+-                <property name="left-attach">1</property>
+-                <property name="top-attach">8</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkButton" id="install">
+-                <property name="label" translatable="yes">Launch installer</property>
+-                <property name="name">install</property>
+-                <property name="can-focus">True</property>
+-                <property name="receives-default">True</property>
+-                <signal name="clicked" handler="on_action_clicked" swapped="no"/>
+-              </object>
+-              <packing>
+-                <property name="left-attach">1</property>
+-                <property name="top-attach">9</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <object class="GtkBox">
+-                <property name="name">boxPlugins</property>
+-                <property name="visible">True</property>
+-                <property name="can-focus">False</property>
+-                <property name="homogeneous">True</property>
+-                <child>
+-                  <object class="GtkButton" id="tweaksBrowser">
+-                    <property name="label" translatable="yes">Apps/Tweaks</property>
+-                    <property name="name">tweaksBrowser</property>
+-                    <property name="can-focus">True</property>
+-                    <property name="receives-default">True</property>
+-                    <property name="tooltip-text" translatable="yes">Apps/Tweaks</property>
+-                    <property name="margin-left">15</property>
+-                    <property name="margin-right">15</property>
+-                    <signal name="clicked" handler="on_btn_clicked" swapped="no"/>
+-                  </object>
+-                  <packing>
+-                    <property name="expand">True</property>
+-                    <property name="fill">True</property>
+-                    <property name="position">0</property>
+-                  </packing>
+-                </child>
+-                <child>
+-                  <object class="GtkButton" id="appBrowser">
+-                    <property name="label" translatable="yes">Install Apps</property>
+-                    <property name="name">appBrowser</property>
+-                    <property name="can-focus">True</property>
+-                    <property name="receives-default">True</property>
+-                    <property name="tooltip-text" translatable="yes">Common application selection</property>
+-                    <property name="margin-left">15</property>
+-                    <property name="margin-right">15</property>
+-                  </object>
+-                  <packing>
+-                    <property name="expand">False</property>
+-                    <property name="fill">True</property>
+-                    <property name="position">1</property>
+-                  </packing>
+-                </child>
+-                <child>
+-                  <object class="GtkButton" id="troubleshooting">
+-                    <property name="label" translatable="yes">Troubleshooting</property>
+-                    <property name="name">troubleshooting</property>
+-                    <property name="can-focus">True</property>
+-                    <property name="receives-default">True</property>
+-                    <property name="tooltip-text" translatable="yes">Tools for resolving issues with the system</property>
+-                    <property name="margin-left">15</property>
+-                    <property name="margin-right">15</property>
+-                    <signal name="clicked" handler="on_btn_clicked" swapped="no"/>
+-                  </object>
+-                  <packing>
+-                    <property name="expand">False</property>
+-                    <property name="fill">True</property>
+-                    <property name="position">2</property>
+-                  </packing>
+-                </child>
+-              </object>
+-              <packing>
+-                <property name="left-attach">0</property>
+-                <property name="top-attach">9</property>
++                <property name="top-attach">5</property>
+                 <property name="width">3</property>
+               </packing>
+             </child>
+-            <child>
+-              <object class="GtkBox" id="social">
+-                <property name="visible">True</property>
+-                <property name="can-focus">False</property>
+-                <property name="halign">center</property>
+-                <property name="valign">end</property>
+-                <property name="spacing">10</property>
+-                <child>
+-                  <object class="GtkEventBox">
+-                    <property name="name">discord</property>
+-                    <property name="visible">True</property>
+-                    <property name="can-focus">True</property>
+-                    <signal name="button-press-event" handler="on_link1_clicked" swapped="no"/>
+-                    <child>
+-                      <object class="GtkImage" id="discord">
+-                        <property name="visible">True</property>
+-                        <property name="can-focus">False</property>
+-                        <property name="tooltip-text">Discord</property>
+-                      </object>
+-                    </child>
+-                  </object>
+-                  <packing>
+-                    <property name="expand">False</property>
+-                    <property name="fill">True</property>
+-                    <property name="position">1</property>
+-                  </packing>
+-                </child>
+-                <child>
+-                  <object class="GtkEventBox">
+-                    <property name="name">reddit</property>
+-                    <property name="visible">True</property>
+-                    <property name="can-focus">True</property>
+-                    <signal name="button-press-event" handler="on_link1_clicked" swapped="no"/>
+-                    <child>
+-                      <object class="GtkImage" id="reddit">
+-                        <property name="visible">True</property>
+-                        <property name="can-focus">False</property>
+-                        <property name="tooltip-text">Reddit</property>
+-                      </object>
+-                    </child>
+-                  </object>
+-                  <packing>
+-                    <property name="expand">False</property>
+-                    <property name="fill">True</property>
+-                    <property name="position">2</property>
+-                  </packing>
+-                </child>
+-                <style>
+-                  <class name="social"/>
+-                </style>
+-              </object>
+-              <packing>
+-                <property name="left-attach">1</property>
+-                <property name="top-attach">10</property>
+-              </packing>
+-            </child>
+-            <child>
+-              <placeholder/>
+-            </child>
+-            <child>
+-              <placeholder/>
+-            </child>
+-            <child>
+-              <placeholder/>
+-            </child>
+-            <child>
+-              <placeholder/>
+-            </child>
+-            <child>
+-              <placeholder/>
+-            </child>
+             <style>
+               <class name="homepage"/>
+             </style>

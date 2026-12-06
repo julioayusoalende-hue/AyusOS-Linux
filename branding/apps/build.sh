@@ -19,6 +19,7 @@ checkout() {
 }
 
 checkout bienvenida https://github.com/CachyOS/cachyos-welcome.git c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0
+git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-inicio.patch"
 checkout software https://github.com/CachyOS/packageinstaller.git d8e0022942b9927421cdf04a9ab10d35dc77cb11
 checkout update https://github.com/CachyOS/cachy-update.git 638c0267b5089b61267bea2bdfc2d6f2be98bcc5
 checkout planificador https://github.com/CachyOS/scx-manager.git 67cecd9ae91b1d02dc1426349ffe9f43774494e6
