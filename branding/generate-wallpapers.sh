@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
-# Package the pinned AyusOS Debian wallpaper collection for Plasma.
+# Package the AyusOS wallpapers for Plasma.
 set -euo pipefail
 
 source_repo=${1:?Indica el repositorio de AyusOS Debian}
 destination=${2:?Indica el directorio de fondos de Plasma}
 revision=94bec80306cbecdc314402a42f0ffea12a572806
 prefix=config/includes.chroot/usr/share/backgrounds/ayusos
+originals=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/wallpapers" && pwd)
 work=$(mktemp -d)
 trap 'rm -r -- "$work"' EXIT
+
+write_metadata() {
+    local package=$1 id=$2 name=$3
+    cat > "$package/metadata.json" <<JSON
+{"KPlugin":{"Id":"org.ayusos.wallpaper.$id","Name":"$name","Authors":[{"Name":"AyusOS"}]}}
+JSON
+}
 
 while IFS='|' read -r original id name; do
     package="$destination/org.ayusos.wallpaper.$id"
@@ -31,9 +39,7 @@ while IFS='|' read -r original id name; do
     magick "$image" -colorspace gray -colorspace sRGB \
         \( -size 1x256 gradient:'#092719-#d6fbe8' \) -clut -type TrueColor -strip -quality 91 \
         "$package/contents/images/$dimensions.${original##*.}"
-    cat > "$package/metadata.json" <<JSON
-{"KPlugin":{"Id":"org.ayusos.wallpaper.$id","Name":"$name","Authors":[{"Name":"AyusOS"}]}}
-JSON
+    write_metadata "$package" "$id" "$name"
 done <<'WALLPAPERS'
 arranque.png|arranque|AyusOS Arranque
 ayusos-claro.jpg|ayusos-claro|AyusOS Claro
@@ -49,3 +55,14 @@ matrix-claro.jpg|matrix-claro|Matrix Claro
 matrix-oscuro.jpg|matrix-oscuro|Matrix Oscuro
 perla.png|perla|Perla Verde
 WALLPAPERS
+
+while IFS='|' read -r id name; do
+    package="$destination/org.ayusos.wallpaper.$id"
+    dimensions=$(magick identify -format '%wx%h' "$originals/$id/claro.jpg")
+    install -Dm644 "$originals/$id/claro.jpg" "$package/contents/images/$dimensions.jpg"
+    install -Dm644 "$originals/$id/oscuro.jpg" "$package/contents/images_dark/$dimensions.jpg"
+    write_metadata "$package" "$id" "$name"
+done <<'PAIRS'
+falla-de-jade|Falla de Jade
+anillo-de-bruma|Anillo de Bruma
+PAIRS

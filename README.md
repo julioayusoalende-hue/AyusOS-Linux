@@ -23,6 +23,7 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 - **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
 - Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
 - Plasma incluye la colección de fondos verdes de AyusOS y un tema de iconos basado en Papirus Dark con carpetas teal.
+- **Falla de Jade** y **Anillo de Bruma** tienen variantes clara y oscura. Se pueden elegir en las preferencias del fondo de Plasma y alternar con el esquema de color del escritorio.
 
 ## Código y soporte
 

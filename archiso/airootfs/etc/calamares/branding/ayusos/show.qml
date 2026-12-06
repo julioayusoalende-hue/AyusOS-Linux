@@ -34,8 +34,8 @@ Presentation {
     TourSlide {
         heading: "Make Plasma yours"
         headingEs: "Personaliza Plasma"
-        description: "Arrange panels and widgets, switch between virtual desktops and choose from the 13 green AyusOS wallpapers."
-        descriptionEs: "Organiza paneles y widgets, cambia entre escritorios virtuales y elige entre los 13 fondos verdes de AyusOS."
+        description: "Arrange panels and widgets, switch between virtual desktops and choose an AyusOS wallpaper, including designs with light and dark variants."
+        descriptionEs: "Organiza paneles y widgets, cambia entre escritorios virtuales y elige un fondo de AyusOS, con diseños en variantes clara y oscura."
         artwork: "tour/plasma.jpg"
         desktopPreview: true
     }
