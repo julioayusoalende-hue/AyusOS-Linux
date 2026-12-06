@@ -116,6 +116,8 @@ def run():
         installed_collection = root / "usr/share/wallpapers" / name
         if installed_collection.is_dir() and not installed_collection.is_symlink():
             shutil.rmtree(installed_collection)
+    default_wallpaper = Path("usr/share/wallpapers/Next")
+    shutil.copytree(Path("/") / default_wallpaper, root / default_wallpaper)
     if (root / "usr/bin/kwriteconfig6").is_file():
         defaults = (
             ("General", "AccentColor", "25,181,121"),
@@ -131,7 +133,6 @@ def run():
                  "--key", key, value]
             )
     copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
-    copy_file(ASSETS / "escritorio.jpg", root / "usr/share/ayusos/escritorio.jpg")
     if (ASSETS / "apps").is_dir():
         payload = root / "usr/share/ayusos/apps"
         shutil.copytree(ASSETS / "apps", payload, dirs_exist_ok=True)

@@ -55,7 +55,25 @@ function test_post_boot_grub() {
 
 function test_launch_calamares() {
     qt_wait_for_text "$FUNCNAME" "$text_console_prompt_welcome" 5 45
-    qt_screenshot_ppm "$FUNCNAME"
+    local screenshot screenshot_count
+    local wallpaper_present=false
+    for attempt in 1 2 3; do
+        qt_screenshot_ppm "$FUNCNAME"
+        printf -v screenshot_count '%04d' "$QT_SCREENSHOT_COUNT"
+        screenshot="$QT_RESULTS/screenshot_${screenshot_count}_${FUNCNAME}.ppm"
+        # The top left corner is part of the desktop outside the Welcome window.
+        if [[ $(magick "$screenshot" -crop 64x64+0+0 +repage -resize '1x1!' \
+            -format '%[fx:g>r+0.03 && g>b+0.015 && g<0.7]' info:) == 1 ]]; then
+            wallpaper_present=true
+            break
+        fi
+        qt_wait_for_seconds 3
+    done
+    magick "$screenshot" "$QT_RESULTS/ayusos-live.png"
+    if ! "$wallpaper_present"; then
+        qt_test_fail "The AyusOS Live desktop did not display the green wallpaper"
+        return 1
+    fi
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_screenshot_ppm "$FUNCNAME"
