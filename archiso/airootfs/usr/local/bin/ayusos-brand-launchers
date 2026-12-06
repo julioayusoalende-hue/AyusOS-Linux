@@ -131,6 +131,7 @@ if [[ -f "$papirus/index.theme" && -f "$icon_theme/index.theme" ]]; then
     if [[ -f "$small_folder" ]]; then
         install -d "$places"
         ln -sfn -- "$(realpath --relative-to="$places" "$small_folder")" "$places/folder.svg"
+        ln -sfn -- folder.svg "$places/inode-directory.svg"
     fi
     for size in 22 24 32 48 64; do
         directory="${size}x${size}/places"
@@ -142,6 +143,9 @@ if [[ -f "$papirus/index.theme" && -f "$icon_theme/index.theme" ]]; then
         while IFS= read -r -d '' icon; do
             original=$(readlink -- "$icon")
             case "$original" in
+                folder.svg)
+                    ln -sfn -- folder.svg "$places/${icon##*/}"
+                    ;;
                 folder-blue.svg|folder-blue-*.svg|user-blue-*.svg)
                     teal="$papirus/$directory/${original/-blue/-teal}"
                     if [[ -f "$teal" ]]; then
@@ -151,5 +155,11 @@ if [[ -f "$papirus/index.theme" && -f "$icon_theme/index.theme" ]]; then
             esac
         done < <(find "$papirus/$directory" -maxdepth 1 -type l -name '*.svg' -print0)
     done
+    dolphin_icon="$papirus/128x128/apps/org.kde.dolphin.svg"
+    if [[ -f "$dolphin_icon" ]]; then
+        install -d "$icon_theme/128x128/apps"
+        sed -e 's/#1f6394/#12806a/g' -e 's/#127bdc/#16a085/g' "$dolphin_icon" \
+            > "$icon_theme/128x128/apps/org.kde.dolphin.svg"
+    fi
     gtk-update-icon-cache -f -t "$icon_theme"
 fi
