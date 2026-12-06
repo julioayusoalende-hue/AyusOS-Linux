@@ -5,3 +5,7 @@ TerminalService=com.mitchellh.ghostty.desktop
 
 [Icons]
 Theme=AyusOS
+
+[KDE]
+SingleClick=true
+ShowDeleteCommand=true

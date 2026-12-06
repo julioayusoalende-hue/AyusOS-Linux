@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes iniciales de la papelera
+OnlyShowIn=KDE;
+Exec=/usr/local/bin/ayusos-trash-defaults
+NoDisplay=true

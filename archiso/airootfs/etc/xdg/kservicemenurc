@@ -1,0 +1,9 @@
+[Show]
+kio-admin=true
+tagsfileitemaction=true
+slideshowfileitemaction=true
+sharefileitemaction=true
+wallpaperfileitemaction=true
+setfoldericonitemaction=true
+runInKonsole=true
+kactivitymanagerd_fileitem_linking_plugin=true

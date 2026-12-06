@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+config=${XDG_CONFIG_HOME:-"$HOME/.config"}/ktrashrc
+trash=${XDG_DATA_HOME:-"$HOME/.local/share"}/Trash
+while IFS='=' read -r key value; do
+    existing=$(kreadconfig6 --file "$config" --group "$trash" --key "$key" --default '__missing__')
+    if [ "$existing" = '__missing__' ]; then
+        kwriteconfig6 --file "$config" --group "$trash" --key "$key" "$value"
+    fi
+done <<'SETTINGS'
+UseTimeLimit=false
+Days=7
+UseSizeLimit=true
+Percent=0.01
+LimitReachedAction=0
+SETTINGS

@@ -233,6 +233,11 @@ EOF
         cp -r --parents \
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/xdg/fastfetch \
+            etc/xdg/dolphinrc \
+            etc/xdg/kservicemenurc \
+            etc/xdg/kwinrc \
+            etc/xdg/autostart/ayusos-trash-defaults.desktop \
+            usr/local/bin/ayusos-trash-defaults \
             usr/local/bin/ayusos-brand-launchers \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \

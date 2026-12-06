@@ -11,6 +11,11 @@ FILES = (
     "etc/pacman.d/hooks/95-ayusos-brand-launchers.hook",
     "etc/xdg/fastfetch/config.jsonc",
     "etc/xdg/fastfetch/ayusos.txt",
+    "etc/xdg/dolphinrc",
+    "etc/xdg/kservicemenurc",
+    "etc/xdg/kwinrc",
+    "etc/xdg/autostart/ayusos-trash-defaults.desktop",
+    "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
@@ -21,6 +26,7 @@ FILES = (
 )
 
 EXECUTABLES = {
+    "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
@@ -116,6 +122,8 @@ def run():
             ("General", "TerminalApplication", "ghostty"),
             ("General", "TerminalService", "com.mitchellh.ghostty.desktop"),
             ("Icons", "Theme", "AyusOS"),
+            ("KDE", "SingleClick", "true"),
+            ("KDE", "ShowDeleteCommand", "true"),
         )
         for group, key, value in defaults:
             libcalamares.utils.check_target_env_call(
