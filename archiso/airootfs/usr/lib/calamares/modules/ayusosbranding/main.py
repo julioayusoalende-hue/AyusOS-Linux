@@ -103,7 +103,9 @@ def run():
     for icons in ("usr/local/share/icons/hicolor/scalable/apps", "usr/local/share/icons/AyusOS"):
         shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
     wallpapers = Path("usr/local/share/wallpapers")
-    for package in (Path("/") / wallpapers).glob("org.ayusos.wallpaper.*"):
+    for package in (Path("/") / wallpapers).iterdir():
+        if package.name != "Next" and not package.name.startswith("org.ayusos.wallpaper."):
+            continue
         shutil.copytree(package, root / wallpapers / package.name, dirs_exist_ok=True)
     pacman_conf = root / "etc/pacman.conf"
     wallpaper_exclusions = "NoExtract = usr/share/wallpapers/cachyos-wallpapers/* usr/share/wallpapers/Next/*"
@@ -116,8 +118,6 @@ def run():
         installed_collection = root / "usr/share/wallpapers" / name
         if installed_collection.is_dir() and not installed_collection.is_symlink():
             shutil.rmtree(installed_collection)
-    default_wallpaper = Path("usr/share/wallpapers/Next")
-    shutil.copytree(Path("/") / default_wallpaper, root / default_wallpaper)
     if (root / "usr/bin/kwriteconfig6").is_file():
         defaults = (
             ("General", "AccentColor", "25,181,121"),

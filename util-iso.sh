@@ -198,7 +198,7 @@ run_build() {
     fi
     "$src_dir/branding/generate-wallpapers.sh" "$debian_source" "$live_root/usr/local/share/wallpapers"
     # Breeze looks up Next whenever a desktop has no explicit image.
-    local default_wallpaper="$live_root/usr/share/wallpapers/Next"
+    local default_wallpaper="$live_root/usr/local/share/wallpapers/Next"
     local dark_wallpaper="$live_root/usr/local/share/wallpapers/org.ayusos.wallpaper.ayusos-oscuro"
     install -d "$default_wallpaper/contents/images"
     mv -f "$dark_wallpaper/contents/images/3840x2160.jpg" "$default_wallpaper/contents/images/"
