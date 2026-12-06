@@ -1,0 +1,86 @@
+name: Publicar AyusOS Rolling en SourceForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Etiqueta pública del repositorio AyusOS-Rolling
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sourceforge-rolling-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+      RELEASE: https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download
+    steps:
+      - name: Reconstruir y verificar la ISO publicada
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+(-[a-z0-9]+)?$ ]]
+          iso="ayusos-rolling-${TAG#v}-x86_64.iso"
+          mkdir -p "$RUNNER_TEMP/rolling"
+          cd "$RUNNER_TEMP/rolling"
+          for asset in "$iso.sha256" "$iso.part-01" "$iso.part-02"; do
+              curl -fLS --retry 4 "$RELEASE/$TAG/$asset" -o "$asset"
+          done
+          read -r hash filename < "$iso.sha256"
+          [[ "$hash" =~ ^[0-9a-f]{64}$ && "$filename" == "$iso" ]]
+          cat "$iso.part-01" "$iso.part-02" > "$iso"
+          sha256sum --strict --check "$iso.sha256"
+          rm -- "$iso.part-01" "$iso.part-02"
+
+      - name: Subir la ISO completa a SourceForge
+        shell: bash
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$ssh_dir/known_hosts"
+          cd "$RUNNER_TEMP/rolling"
+          for attempt in 1 2 3; do
+              if rsync -t --mkpath --partial-dir=.rsync-partial --chmod=F644,D755 \
+                  -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+                  -- ./*.iso ./*.iso.sha256 "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/rolling/${TAG#v}/"; then
+                  exit 0
+              fi
+              sleep "$((attempt*10))"
+          done
+          exit 1
+
+      - name: Comprobar la descarga pública de SourceForge
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rolling"
+          iso="ayusos-rolling-${TAG#v}-x86_64.iso"
+          size=$(stat -c %s "$iso")
+          url="https://downloads.sourceforge.net/project/ayusos-linux/rolling/${TAG#v}/$iso"
+          for attempt in {1..25}; do
+              if curl -fsSL --max-time 20 --max-filesize 512 "$url.sha256" -o mirror.sha256 \
+                  && cmp -s mirror.sha256 "$iso.sha256" \
+                  && curl -fsSL --max-time 20 --max-filesize 64 --range 0-63 -D headers "$url" -o mirror.part \
+                  && tr -d '\r' < headers | grep -Fxiq "content-range: bytes 0-63/$size" \
+                  && cmp -s mirror.part <(head -c 64 "$iso"); then
+                  printf '[ISO completa](%s) · [SHA-256](%s.sha256)\n' "$url" "$url" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0
+              fi
+              sleep 15
+          done
+          exit 1

@@ -188,6 +188,16 @@ run_build() {
     [ -d "$outFolder/$_profile" ] || mkdir -p "$outFolder/$_profile"
     local live_root="${work_dir}/archiso/airootfs"
     cat "$live_root/usr/local/share/ayusos/default-apps.list" >> "${work_dir}/archiso/packages.x86_64"
+    if [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]]; then
+        local registry="$src_dir/branding/packages"
+        sudo bash "$registry/enable-repository.sh"
+        sudo bash "$registry/enable-repository.sh" "$registry/ayusos.asc" "$registry/ayusos.conf" "$live_root"
+        sed -i '/^\[cachyos\]$/iInclude = /etc/pacman.d/ayusos.conf\n' \
+            "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
+        sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
+            "${work_dir}/archiso/packages.x86_64"
+        printf '%s\n' ayusos-apps ayusos-branding >> "${work_dir}/archiso/packages.x86_64"
+    fi
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
     if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
@@ -213,7 +223,7 @@ run_build() {
         "$live_root/usr/local/share/icons/AyusOS/128x128/apps/"{ayusos-software,ayusos-update,ayusos-bienvenida}.png
     install -Dm644 "$src_dir/branding/limine-branding.conf" \
         "$live_root/usr/share/ayusos/limine-branding.conf"
-    if [[ -n ${AYUSOS_APP_BUILD_DIR:-} ]]; then
+    if [[ ${AYUSOS_MANAGED_REPOSITORY:-} != true && -n ${AYUSOS_APP_BUILD_DIR:-} ]]; then
         local applications="$live_root/usr/share/ayusos/apps"
         local builds
         builds=$(realpath -- "$AYUSOS_APP_BUILD_DIR") || exit 1

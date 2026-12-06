@@ -62,14 +62,18 @@ jobs:
           chmod -R a+rw .
 
       - name: Build AyusOS applications
+        if: vars.AYUSOS_MANAGED_REPOSITORY != 'true'
         run: |
           install -d -o builder /tmp/ayusos-apps
           sudo -H -u builder bash ./branding/apps/build.sh /tmp/ayusos-apps
 
       - name: Build ISO (${{ steps.date.outputs.builddate }})
         id: build
+        env:
+          AYUSOS_MANAGED_REPOSITORY: ${{ vars.AYUSOS_MANAGED_REPOSITORY }}
         run: |
-          sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps ./buildiso.sh
+          sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
+            AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
 
       - name: Keep ISO on the runner host
         id: local

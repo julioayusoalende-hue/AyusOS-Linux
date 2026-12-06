@@ -18,16 +18,18 @@ checkout() {
     git -C "$build_root/$name" apply "$project/branding/apps/$name.patch"
 }
 
-checkout bienvenida https://github.com/CachyOS/cachyos-welcome.git c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0
+manifest=${AYUSOS_UPSTREAM_MANIFEST:-$project/branding/apps/upstream.tsv}
+while IFS='|' read -r name package version source revision; do
+    checkout "$name" "$source" "$revision" </dev/null
+done < "$manifest"
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-inicio.patch"
-checkout software https://github.com/CachyOS/packageinstaller.git d8e0022942b9927421cdf04a9ab10d35dc77cb11
-checkout update https://github.com/CachyOS/cachy-update.git 638c0267b5089b61267bea2bdfc2d6f2be98bcc5
-checkout planificador https://github.com/CachyOS/scx-manager.git 67cecd9ae91b1d02dc1426349ffe9f43774494e6
-checkout kernel https://github.com/CachyOS/kernel-manager.git 6b4a373e6a4e7295a0803034e597c4f2a055a411
+git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-icono.patch"
+git -C "$build_root/software" apply "$project/branding/apps/software-icono.patch"
 
-cp "$project/archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.png" \
+icons="$project/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps"
+cp "$icons/ayusos-software.png" \
     "$build_root/software/icons/cachyos-pi.png"
-cp "$project/archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.png" \
+cp "$icons/ayusos-software.png" \
     "$build_root/software/icons/cachyos-logo.png"
 meson setup "$build_root/bienvenida/build" "$build_root/bienvenida" --prefix=/usr
 meson compile -C "$build_root/bienvenida/build"

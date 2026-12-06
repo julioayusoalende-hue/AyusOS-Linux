@@ -18,7 +18,18 @@ install -Dm644 /usr/local/share/ayusos/packagechooser_desktop.conf \
     /etc/calamares/modules/packagechooser_desktop.conf
 
 modules=/etc/calamares/modules
-awk -f /usr/local/share/ayusos/netinstall-kde.awk \
+managed_apps=false
+if [[ -f /etc/pacman.d/ayusos.conf ]]; then
+    managed_apps=true
+    before_online="$modules/shellprocess-before-online.conf"
+    if ! grep -Fq /etc/pacman.d/ayusos.conf "$before_online"; then
+        cat >> "$before_online" <<'EOF'
+    - command: "cp /etc/pacman.d/ayusos.conf ${ROOT}/etc/pacman.d/ayusos.conf"
+    - command: "mkdir -p ${ROOT}/usr/share/pacman/keyrings && cp /usr/share/pacman/keyrings/ayusos.gpg /usr/share/pacman/keyrings/ayusos-trusted /usr/share/pacman/keyrings/ayusos-revoked ${ROOT}/usr/share/pacman/keyrings/"
+EOF
+    fi
+fi
+awk -v managed_apps="$managed_apps" -f /usr/local/share/ayusos/netinstall-kde.awk \
     /usr/local/share/ayusos/default-apps.list "$modules/netinstall.yaml" > "$generated"
 install -Dm644 "$generated" "$modules/netinstall-ayusos.yaml"
 sed -E \
@@ -31,7 +42,14 @@ sed -E \
 install -Dm644 "$generated" "$modules/netinstall.conf"
 
 packages=/etc/calamares/modules/pacstrap.conf
-for package in cachyos-hello cachyos-packageinstaller cachy-update fastfetch papirus-icon-theme; do
+base_apps=(fastfetch papirus-icon-theme)
+if "$managed_apps"; then
+    base_apps+=(ayusos-apps ayusos-branding)
+    sed -i -E '/^  - (cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' "$packages"
+else
+    base_apps+=(cachyos-hello cachyos-packageinstaller cachy-update)
+fi
+for package in "${base_apps[@]}"; do
     if ! grep -Fxq "  - $package" "$packages"; then
         sed -i "/^basePackages:[[:space:]]*$/a\  - $package" "$packages"
     fi

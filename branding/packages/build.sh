@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+builds=$(realpath "${1:?Indica los binarios de las aplicaciones}")
+cache=$(realpath "${2:?Indica la caché de pacman verificada}")
+output=$(realpath -m "${3:?Indica el directorio de salida}")
+debian=$(realpath "${4:?Indica el repositorio de AyusOS Debian}")
+manifest=${AYUSOS_UPSTREAM_MANIFEST:-$project/branding/apps/upstream.tsv}
+export AYUSOS_PACKAGE_VERSION=${AYUSOS_PACKAGE_VERSION:-$(date -u +%Y.%m.%d.%s)}
+export AYUSOS_PACKAGE_STAGE
+AYUSOS_PACKAGE_STAGE=$(mktemp -d)
+trap 'rm -rf -- "$AYUSOS_PACKAGE_STAGE"' EXIT
+stage=$AYUSOS_PACKAGE_STAGE
+apps="$stage/apps"
+install -d "$apps" "$output"
+
+while IFS='|' read -r name package version source revision; do
+    found=false
+    for archive in "$cache/$package-"*.pkg.tar.zst; do
+        [[ -f "$archive" ]] || continue
+        [[ $(pacman -Qp "$archive") == "$package $version" ]] || continue
+        found=true
+        break
+    done
+    if ! "$found"; then
+        printf 'Falta el paquete verificado %s %s\n' "$package" "$version" >&2
+        exit 1
+    fi
+    metadata=$(bsdtar -xOf "$archive" .PKGINFO)
+    sed -n 's/^depend = //p' <<< "$metadata" >> "$stage/apps.depends"
+    sed -n 's/^optdepend = //p' <<< "$metadata" >> "$stage/apps.optdepends"
+    printf '%s=%s\n' "$package" "$version" >> "$stage/apps.provides"
+    printf '%s\n' "$package" >> "$stage/apps.replaces"
+    bsdtar -xf "$archive" -C "$apps" --exclude .PKGINFO --exclude .BUILDINFO \
+        --exclude .MTREE --exclude .INSTALL
+done < "$manifest"
+
+sed -i '/^scx-manager$/d' "$stage/apps.depends"
+sort -u -o "$stage/apps.depends" "$stage/apps.depends"
+sort -u -o "$stage/apps.optdepends" "$stage/apps.optdepends"
+
+install -m755 "$builds/bienvenida/build/src/cachyos-hello" "$apps/usr/bin/cachyos-hello"
+install -m755 "$builds/software/build/cachyos-pi" "$apps/usr/bin/cachyos-pi"
+install -m755 "$builds/software/build/cachyos-pi-scan" "$apps/usr/bin/cachyos-pi-scan"
+install -m755 "$builds/software/build/cachyos-pi-helper" "$apps/usr/lib/cachyos-pi/cachyos-pi-helper"
+install -m755 "$builds/update/src/tray/target/release/arch-update-tray" "$apps/usr/lib/arch-update/arch-update-tray"
+install -m755 "$builds/update/src/arch-update.sh" "$apps/usr/bin/arch-update"
+sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-update"
+install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
+install -m755 "$builds/kernel/build/cachyos-kernel-manager" "$apps/usr/bin/cachyos-kernel-manager"
+install -m755 "$builds/planificador/build/scx-manager" "$apps/usr/bin/scx-manager"
+rm -f -- "$apps/usr/lib/"libscxctl-ui.so*
+cp -a -- "$builds/planificador/prefix/lib/"libscxctl-ui.so* "$apps/usr/lib/"
+# The built kernel manager links to the scheduler library in the build prefix.
+patchelf --remove-rpath "$apps/usr/bin/cachyos-kernel-manager"
+patchelf --remove-rpath "$apps/usr/bin/scx-manager"
+
+brand_launcher() {
+    local file=$1 name=$2 icon=$3
+    sed -i -E '/^Name\[/d; s/^Name=.*/Name='"$name"'/; s/^Icon=.*/Icon='"$icon"'/;
+        /^(Comment|GenericName|Keywords)(\[[^]]+\])?=/s/(CachyOS|Cachy Update)/AyusOS/g' "$file"
+}
+while IFS='|' read -r desktop name icon; do
+    brand_launcher "$apps/usr/share/applications/$desktop.desktop" "$name" "$icon"
+done <<'DESKTOPS'
+cachyos-hello|AyusOS Bienvenida|ayusos-bienvenida
+cachyos-pi|AyusOS Software|ayusos-software
+arch-update|AyusOS Update|ayusos-update
+arch-update-tray|AyusOS Update (bandeja)|ayusos-update
+org.cachyos.KernelManager|AyusOS Gestor de núcleos|ayusos-kernel
+org.cachyos.scx-manager|AyusOS Planificador|ayusos-planificador
+DESKTOPS
+brand_launcher "$apps/etc/skel/.config/autostart/cachyos-hello.desktop" 'AyusOS Bienvenida' ayusos-bienvenida
+brand_launcher "$apps/etc/xdg/autostart/arch-update-tray.desktop" 'AyusOS Update (bandeja)' ayusos-update
+
+profile="$stage/branding/usr/share/ayusos-profile"
+install -d "$profile"
+(
+    cd "$project/archiso/airootfs"
+    cp -a --parents etc/xdg/{dolphinrc,kservicemenurc,kwinrc,fastfetch} \
+        etc/xdg/autostart/ayusos-{wallpaper,trash-defaults}.desktop \
+        usr/local/bin/ayusos-{app,brand-launchers,release,trash-defaults,wallpaper} \
+        usr/local/share/ayusos/os-release usr/share/icons/hicolor/256x256/apps/ayusos.png \
+        usr/local/share/icons/{AyusOS,hicolor/scalable/apps} "$profile/"
+)
+wallpapers="$profile/usr/local/share/wallpapers"
+"$project/branding/generate-wallpapers.sh" "$debian" "$wallpapers"
+mv "$wallpapers/org.ayusos.wallpaper.ayusos-oscuro" "$wallpapers/Next"
+sed -i 's/"Id":"org\.ayusos\.wallpaper\.ayusos-oscuro"/"Id":"Next"/' "$wallpapers/Next/metadata.json"
+install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
+install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
+    "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
+cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
+(cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)

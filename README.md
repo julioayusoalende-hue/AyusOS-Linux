@@ -4,6 +4,19 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 [Documentación y soporte de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
 
+## AyusOS Rolling y AyusOS Debian
+
+| | AyusOS Rolling Release | AyusOS Linux 1.5 |
+| --- | --- | --- |
+| Base | Arch Linux con el conjunto de paquetes de CachyOS | Debian 13 «trixie» estable |
+| Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
+| Escritorio | KDE Plasma y Dolphin | GNOME y Archivos |
+| Aplicaciones de mantenimiento | AyusOS Bienvenida, AyusOS Software y AyusOS Update | AiO Debian GUI |
+| Aspecto | Paleta teal, Papirus Dark, fondos verdes y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
+| Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
+
+[AyusOS Linux 1.5, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery)
+
 ## Descargar y verificar la ISO
 
 1. Abre [las compilaciones de AyusOS Rolling en GitHub Actions](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/workflows/build.yml?query=branch%3Afeature%2Fayusos-cachyos-kde) y selecciona la última que haya terminado correctamente.

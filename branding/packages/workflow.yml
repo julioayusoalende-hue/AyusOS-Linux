@@ -1,0 +1,153 @@
+name: Repositorio de paquetes de AyusOS Rolling
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pacman.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ayusos-pacman-repository
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    outputs:
+      publish: ${{ steps.inputs.outputs.publish }}
+      source_sha: ${{ steps.inputs.outputs.source_sha }}
+    steps:
+      - name: Preparar herramientas y validar el repositorio de origen
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git rust meson clang cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf
+
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: feature/ayusos-cachyos-kde
+          path: source
+          persist-credentials: false
+
+      - name: Detectar cambios de versiones y dependencias
+        id: inputs
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
+          bash source/branding/apps/resolve-upstream.sh > upstream.tsv
+          source_sha=$(git -C source rev-parse HEAD)
+          printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
+          mkdir candidate
+          {
+              printf '%s\n' "$source_sha"
+              cat upstream.tsv
+              pacman -Q pacman glibc glib2 gtk3 qt6-base qt6-declarative appstream-qt rust
+          } > candidate/input.lock
+          previous='https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64/input.lock'
+          if curl -fsSL "$previous" -o previous.lock && cmp -s previous.lock candidate/input.lock; then
+              echo 'publish=false' >> "$GITHUB_OUTPUT"
+          else
+              echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilar los cambios de AyusOS y generar los paquetes
+        if: steps.inputs.outputs.publish == 'true'
+        shell: bash
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder source candidate
+          install -d -o builder -g builder /tmp/ayusos-apps /tmp/ayusos-debian
+          manifest="$GITHUB_WORKSPACE/upstream.tsv"
+          mapfile -t upstream_packages < <(awk -F'|' '{ print "cachyos/" $2 }' "$manifest")
+          pacman -Swdd --noconfirm "${upstream_packages[@]}"
+          runuser -u builder -- git -C /tmp/ayusos-debian init -q
+          runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
+              https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
+          runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
+          runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
+              AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
+              bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
+
+      - name: Instalar y verificar los paquetes candidatos
+        if: steps.inputs.outputs.publish == 'true'
+        shell: bash
+        run: |
+          pacman -U --noconfirm candidate/*.pkg.tar.zst
+          test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
+              /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager | sort -u)" = ayusos-apps
+          grep -Fx 'PRETTY_NAME="AyusOS Rolling Release"' /etc/os-release
+          for file in /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
+              /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager; do
+              dependencies=$(ldd "$file")
+              if grep -F 'not found' <<< "$dependencies"; then exit 1; fi
+          done
+          for icon in bienvenida software update kernel planificador; do
+              test -s "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-$icon.png"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: steps.inputs.outputs.publish == 'true'
+        with:
+          name: ayusos-paquetes-verificados
+          path: candidate
+
+  sign-and-publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    permissions:
+      contents: write
+    steps:
+      - name: Preparar las herramientas de firma
+        run: pacman -Syu --noconfirm --needed git gnupg
+
+      - uses: actions/checkout@v6
+        with:
+          path: publisher
+
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ needs.build.outputs.source_sha }}
+          path: source
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ayusos-paquetes-verificados
+          path: candidate
+
+      - name: Preparar el índice de pacman
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/publisher"
+          git -C publisher config user.name 'github-actions[bot]'
+          git -C publisher config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git -C publisher ls-remote --exit-code origin refs/heads/pacman-repo; then
+              git -C publisher fetch --depth 1 origin pacman-repo
+              git -C publisher switch --detach FETCH_HEAD
+          else
+              git -C publisher switch --orphan pacman-repo
+          fi
+
+      - name: Firmar y publicar el repositorio
+        shell: bash
+        env:
+          AYUSOS_SIGNING_SUBKEY: ${{ secrets.AYUSOS_SIGNING_SUBKEY }}
+          AYUSOS_SIGNING_PASSPHRASE: ${{ secrets.AYUSOS_SIGNING_PASSPHRASE }}
+        run: |
+          bash source/branding/packages/sign.sh candidate publisher/x86_64 source/branding/packages/ayusos.asc
+          install -m644 candidate/input.lock publisher/x86_64/input.lock
+          git -C publisher add -- x86_64
+          git -C publisher commit -m "Publicar paquetes AyusOS de la ejecución ${GITHUB_RUN_NUMBER}"
+          git -C publisher push origin HEAD:refs/heads/pacman-repo

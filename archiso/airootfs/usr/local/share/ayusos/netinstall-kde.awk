@@ -25,6 +25,10 @@ keep {
         ($2 == "shelly" || $2 == "alacritty" || default_app[$2])) {
         next
     }
+    if (managed_apps == "true" && $0 ~ /^[[:space:]]+-[[:space:]]+[a-z0-9-]+[[:space:]]*$/ &&
+        $2 ~ /^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/) {
+        next
+    }
     if ($0 ~ /^[[:space:]]*(- )?(name|description)(\[[^]]+\])?:/) {
         gsub(/CachyOS/, "AyusOS")
     }

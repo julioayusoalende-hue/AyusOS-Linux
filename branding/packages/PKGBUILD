@@ -1,0 +1,24 @@
+pkgbase=ayusos-rolling
+pkgname=(ayusos-apps ayusos-branding)
+pkgver=${AYUSOS_PACKAGE_VERSION:?}
+pkgrel=1
+arch=(x86_64)
+url=https://github.com/julioayusoalende-hue/AyusOS-Rolling
+license=(GPL-3.0-or-later)
+options=(!debug !strip)
+
+package_ayusos-apps() {
+    pkgdesc='Aplicaciones de AyusOS Rolling Release'
+    mapfile -t depends < "$AYUSOS_PACKAGE_STAGE/apps.depends"
+    mapfile -t optdepends < "$AYUSOS_PACKAGE_STAGE/apps.optdepends"
+    mapfile -t provides < "$AYUSOS_PACKAGE_STAGE/apps.provides"
+    mapfile -t replaces < "$AYUSOS_PACKAGE_STAGE/apps.replaces"
+    conflicts=("${replaces[@]}" arch-update)
+    cp -a --no-preserve=ownership -- "$AYUSOS_PACKAGE_STAGE/apps/." "$pkgdir/"
+}
+
+package_ayusos-branding() {
+    pkgdesc='Identidad, fondos y preferencias de AyusOS Rolling Release'
+    depends=(bash coreutils grep sed gtk3 kconfig papirus-icon-theme)
+    cp -a --no-preserve=ownership -- "$AYUSOS_PACKAGE_STAGE/branding/." "$pkgdir/"
+}

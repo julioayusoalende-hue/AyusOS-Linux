@@ -3,6 +3,9 @@
 main() {
     # Remove current keyring first, to complete initiate it
     sudo rm -rf /etc/pacman.d/gnupg
+    if [[ -f /usr/share/pacman/keyrings/ayusos.gpg ]]; then
+        sudo pacman-key --init && sudo pacman-key --populate archlinux cachyos ayusos || return 1
+    fi
     # We are using this, because archlinux is signing the keyring often with a newly created keyring
     # This results into a failed installation for the user.
     # Installing archlinux-keyring fails due not being correctly signed

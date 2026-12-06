@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = ayusos-apps
+Target = ayusos-branding
+
+[Action]
+Description = Aplicando los archivos de identidad de AyusOS
+When = PostTransaction
+Exec = /usr/lib/ayusos/apply-branding

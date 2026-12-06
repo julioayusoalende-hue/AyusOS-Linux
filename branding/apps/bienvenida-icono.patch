@@ -1,0 +1,22 @@
+diff --git a/src/window.rs b/src/window.rs
+index b2f4b7f..7d41af1 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -64,7 +64,7 @@ impl HelloWindow {
+ 
+         // Load images
+         let logo_path = format!("{}/{APP_ID}.svg", preferences["logo_path"].as_str().unwrap());
+-        let ayusos_logo_path = "/usr/share/icons/hicolor/256x256/apps/ayusos.png";
++        let ayusos_logo_path = "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-bienvenida.png";
+         let logo_path = if Path::new(ayusos_logo_path).is_file() {
+             ayusos_logo_path
+         } else {
+@@ -148,7 +148,7 @@ impl HelloWindow {
+ 
+     pub fn show_about_dialog(&self) {
+         let logo_path = format!("/usr/share/icons/hicolor/scalable/apps/{APP_ID}.svg");
+-        let ayusos_logo_path = "/usr/share/icons/hicolor/256x256/apps/ayusos.png";
++        let ayusos_logo_path = "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-bienvenida.png";
+         let logo_path = if Path::new(ayusos_logo_path).is_file() {
+             ayusos_logo_path
+         } else {
