@@ -76,6 +76,32 @@ if [[ -f "$plasma" ]]; then
     }' "$plasma"
 fi
 
+plasma_profiles=("$plasma")
+if [[ ${2:-} == --installed ]]; then
+    plasma_profiles+=("${root%/}"/home/*/.config/plasma-org.kde.plasma.desktop-appletsrc)
+fi
+for profile in "${plasma_profiles[@]}"; do
+    [[ -f "$profile" && ! -L "$profile" ]] || continue
+    temporary=$(mktemp)
+    cp -- "$profile" "$temporary"
+    while read -r containment applet; do
+        kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+            --group Applets --group "$applet" --group Configuration --group General \
+            --key switchCategoryOnHover true
+    done < <(awk -F '[][]' '
+        /^\[/ {
+            applet = ($0 ~ /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/)
+            containment = $4
+            id = $8
+        }
+        applet && /^plugin=org\.kde\.plasma\.kickoff$/ { print containment, id }
+    ' "$profile")
+    if ! cmp -s "$temporary" "$profile"; then
+        cat "$temporary" > "$profile"
+    fi
+    unlink "$temporary"
+done
+
 # Raise the compact profile to standard height without changing panel layout.
 panel_files=("$skeleton/plasmashellrc")
 if [[ ${2:-} == --installed ]]; then
