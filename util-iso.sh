@@ -207,14 +207,7 @@ run_build() {
             94bec80306cbecdc314402a42f0ffea12a572806
     fi
     "$src_dir/branding/generate-wallpapers.sh" "$debian_source" "$live_root/usr/local/share/wallpapers"
-    # Breeze looks up Next whenever a desktop has no explicit image.
     local default_wallpaper="$live_root/usr/local/share/wallpapers/Next"
-    local dark_wallpaper="$live_root/usr/local/share/wallpapers/org.ayusos.wallpaper.ayusos-oscuro"
-    install -d "$default_wallpaper/contents/images"
-    mv -f "$dark_wallpaper/contents/images/3840x2160.jpg" "$default_wallpaper/contents/images/"
-    mv -f "$dark_wallpaper/metadata.json" "$default_wallpaper/"
-    rmdir "$dark_wallpaper/contents/images" "$dark_wallpaper/contents" "$dark_wallpaper"
-    sed -i 's/"Id":"org\.ayusos\.wallpaper\.ayusos-oscuro"/"Id":"Next"/' "$default_wallpaper/metadata.json"
     magick "$default_wallpaper/contents/images/3840x2160.jpg" -resize '1280x720>' -strip \
         "$live_root/usr/share/ayusos/plasma-preview.jpg"
     local tour="$live_root/etc/calamares/branding/ayusos/tour"

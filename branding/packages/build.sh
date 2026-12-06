@@ -86,8 +86,6 @@ install -d "$profile"
 )
 wallpapers="$profile/usr/local/share/wallpapers"
 "$project/branding/generate-wallpapers.sh" "$debian" "$wallpapers"
-mv "$wallpapers/org.ayusos.wallpaper.ayusos-oscuro" "$wallpapers/Next"
-sed -i 's/"Id":"org\.ayusos\.wallpaper\.ayusos-oscuro"/"Id":"Next"/' "$wallpapers/Next/metadata.json"
 install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
 install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
