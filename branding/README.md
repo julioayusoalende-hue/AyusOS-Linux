@@ -49,7 +49,7 @@ verificar el arranque en BIOS.
 
 El tema de iconos AyusOS cubre el menú de Plasma, la información del sistema,
 el instalador y los lanzadores de Bienvenida, Software, Update, Gestor de
-núcleos y Planificador. Hereda los iconos funcionales de Breeze. El perfil
+núcleos y Planificador. Hereda Papirus Dark y usa sus variantes teal para las carpetas. El perfil
 también ajusta los valores iniciales de Plasma y GTK.
 
 La compilación usa ImageMagick para generar los 13 fondos de AyusOS Debian

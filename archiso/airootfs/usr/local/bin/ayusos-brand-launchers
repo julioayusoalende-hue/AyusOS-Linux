@@ -95,3 +95,35 @@ for panel_file in "${panel_files[@]}"; do
     fi
     unlink "$temporary"
 done
+
+# Use Papirus's teal variants for the same folder and location aliases that it ships.
+papirus="${root%/}/usr/share/icons/Papirus"
+icon_theme="${root%/}/usr/local/share/icons/AyusOS"
+if [[ -f "$papirus/index.theme" && -f "$icon_theme/index.theme" ]]; then
+    places="$icon_theme/16x16/places"
+    small_folder="$papirus/16x16/places/folder-teal.svg"
+    if [[ -f "$small_folder" ]]; then
+        install -d "$places"
+        ln -sfn -- "$(realpath --relative-to="$places" "$small_folder")" "$places/folder.svg"
+    fi
+    for size in 22 24 32 48 64; do
+        directory="${size}x${size}/places"
+        places="$icon_theme/$directory"
+        install -d "$places"
+        if [[ ! -d "$papirus/$directory" ]]; then
+            continue
+        fi
+        while IFS= read -r -d '' icon; do
+            original=$(readlink -- "$icon")
+            case "$original" in
+                folder-blue.svg|folder-blue-*.svg|user-blue-*.svg)
+                    teal="$papirus/$directory/${original/-blue/-teal}"
+                    if [[ -f "$teal" ]]; then
+                        ln -sfn -- "$(realpath --relative-to="$places" "$teal")" "$places/${icon##*/}"
+                    fi
+                    ;;
+            esac
+        done < <(find "$papirus/$directory" -maxdepth 1 -type l -name '*.svg' -print0)
+    done
+    gtk-update-icon-cache -f -t "$icon_theme"
+fi
