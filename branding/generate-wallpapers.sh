@@ -56,4 +56,7 @@ falla-de-jade|Falla de Jade
 anillo-de-bruma|Anillo de Bruma
 costa-del-flysch|Costa del Flysch
 patio-de-azahar|Patio de Azahar
+teide-de-obsidiana|Teide de Obsidiana
+lavanda-de-la-alcarria|Lavanda de la Alcarria
+pulso-de-terminal|Pulso de Terminal
 PAIRS
