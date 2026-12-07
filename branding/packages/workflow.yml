@@ -29,7 +29,7 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf
 
       - uses: actions/checkout@v6
         with:
@@ -97,6 +97,18 @@ jobs:
               test -s "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-$icon.png"
           done
 
+          test -s /etc/xdg/fastfetch/ayusos.txt
+          export XDG_CONFIG_HOME
+          XDG_CONFIG_HOME=$(mktemp -d)
+          fastfetch --logo none --pipe true > "$XDG_CONFIG_HOME/system.txt"
+          grep -Fq 'Distribución' "$XDG_CONFIG_HOME/system.txt"
+          grep -Fq 'AyusOS Rolling Release' "$XDG_CONFIG_HOME/system.txt"
+          grep -Fq 'Raíz creada' "$XDG_CONFIG_HOME/system.txt"
+          mkdir "$XDG_CONFIG_HOME/fastfetch"
+          printf '%s\n' '{"modules":[{"type":"custom","format":"Configuración personal"}]}' \
+              > "$XDG_CONFIG_HOME/fastfetch/config.jsonc"
+          fastfetch --logo none --pipe true > "$XDG_CONFIG_HOME/personal.txt"
+          grep -Fxq 'Configuración personal' "$XDG_CONFIG_HOME/personal.txt"
           test -s /usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
           wallpapers=/usr/local/share/wallpapers
           test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq 5

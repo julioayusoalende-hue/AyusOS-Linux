@@ -1,23 +1,48 @@
 {
+  "$schema": "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/dev/doc/json_schema.json",
   "logo": {
     "type": "file",
     "source": "/etc/xdg/fastfetch/ayusos.txt",
-    "color": { "1": "#59e3aa", "2": "#dcffee" },
-    "padding": { "right": 3 }
+    "color": {"1": "#59e3aa", "2": "#dcffee"},
+    "padding": {"right": 3}
   },
   "display": {
-    "color": { "keys": "#59e3aa", "title": "#59e3aa" }
+    "separator": "  →  ",
+    "color": { "keys": "cyan", "title": "cyan" }
   },
   "modules": [
-    "title", "separator", "os", "host",
+    "title",
+    {"type": "custom", "format": "── Sistema ────────────────────"},
+    {"type": "os", "key": "  Distribución"},
+    {"type": "kernel", "key": "  Kernel      "},
+    // La fecha de creación de / depende del sistema de archivos.
     {
       "type": "command",
-      "key": "Kernel",
-      "text": "uname -sr | sed -E 's/-cachyos(-|$)/\\1/'"
+      "key": "  Raíz creada ",
+      "text": "birth=$(stat -c %W / 2>/dev/null) || birth=0; now=$(date +%s); if [ \"$birth\" -gt 0 ] && [ \"$birth\" -le \"$now\" ]; then stamp=$(date -d \"@$birth\" '+%d/%m/%Y') || exit 1; days=$(( (now - birth) / 86400 )); unit=días; if [ \"$days\" -eq 1 ]; then unit=día; fi; printf '%s · %s %s\\n' \"$stamp\" \"$days\" \"$unit\"; else printf '%s\\n' 'Fecha no disponible'; fi"
     },
-    "uptime", "packages", "shell", "display", "de", "wm", "wmtheme",
-    "theme", "icons", "font", "cursor", "terminal", "terminalfont",
-    "cpu", "gpu", "memory", "swap", "disk", "localip", "battery",
-    "poweradapter", "locale", "break", "colors"
+    {"type": "uptime", "key": "  En marcha   ", "format": "{?days}{days} d {?}{hours} h {minutes} min"},
+    {"type": "packages", "key": "  Paquetes    "},
+    "break",
+
+    {"type": "custom", "format": "── Escritorio ─────────────────"},
+    {"type": "de", "key": "  Entorno     "},
+    {"type": "wm", "key": "  Gestor      "},
+    {"type": "display", "key": "  Pantalla    "},
+    {"type": "shell", "key": "  Intérprete  "},
+    {"type": "terminal", "key": "  Terminal    "},
+    "break",
+
+    {"type": "custom", "format": "── Hardware ───────────────────"},
+    {"type": "cpu", "key": "  CPU         "},
+    {"type": "gpu", "key": "  GPU         "},
+    {"type": "memory", "key": "  RAM         "},
+    {"type": "disk", "key": "  Disco (/)   ", "folders": "/"},
+    "break",
+
+    {"type": "custom", "format": "── Red ────────────────────────"},
+    {"type": "localip", "key": "  IP local    "},
+    "break",
+    { "type": "colors", "symbol": "circle" }
   ]
 }
