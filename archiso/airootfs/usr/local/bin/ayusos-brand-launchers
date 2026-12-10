@@ -46,6 +46,12 @@ io.calamares.calamares|Instalar AyusOS|ayusos-instalar
 DESKTOPS
 
 skeleton="${root%/}/etc/skel/.config"
+# Keep a working Plasma layout when upstream does not supply a user skeleton.
+for config in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
+    if [[ ! -e "$skeleton/$config" && -f "${root%/}/usr/share/ayusos/plasma-profile/$config" ]]; then
+        install -Dm644 "${root%/}/usr/share/ayusos/plasma-profile/$config" "$skeleton/$config"
+    fi
+done
 fish="$skeleton/fish/config.fish"
 if [[ -f "$fish" ]] && grep -Fxq 'source /usr/share/cachyos-fish-config/cachyos-config.fish' "$fish" &&
     ! grep -Fxq '# AyusOS: disable the automatic terminal greeting' "$fish"; then

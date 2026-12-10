@@ -248,7 +248,7 @@ EOF
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/pacman.d/hooks/zz-ayusos-release.hook \
             etc/xdg/{fastfetch,kdeglobals,mimeapps.list} \
-            etc/skel/.config/ghostty usr/share/ayusos/plasma-panel.ini \
+            etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile} \
             usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
             usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \
             usr/lib/libreoffice/share/registry/ayusos-locale.xcd \

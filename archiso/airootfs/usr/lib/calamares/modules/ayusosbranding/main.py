@@ -101,6 +101,7 @@ def run():
         "usr/local/share/icons/hicolor/scalable/apps",
         "usr/local/share/icons/AyusOS",
         "usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop",
+        "usr/share/ayusos/plasma-profile",
         "usr/lib/firefox/distribution/extensions",
     ):
         shutil.copytree(OVERLAY / directory, root / directory, dirs_exist_ok=True)
