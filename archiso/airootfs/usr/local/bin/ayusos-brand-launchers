@@ -55,6 +55,14 @@ fi
 
 for config in "$skeleton/kdeglobals" "$skeleton/kdedefaults/kdeglobals"; do
     if [[ -f "$config" ]]; then
+        kde_defaults="${root%/}/etc/xdg/kdeglobals"
+        for key in ColorScheme font menuFont toolBarFont smallestReadableFont fixed; do
+            value=$(kreadconfig6 --file "$kde_defaults" --group General --key "$key")
+            [[ -z "$value" ]] || kwriteconfig6 --file "$config" --group General --key "$key" "$value"
+        done
+        value=$(kreadconfig6 --file "$kde_defaults" --group WM --key activeFont)
+        [[ -z "$value" ]] || kwriteconfig6 --file "$config" --group WM --key activeFont "$value"
+        kwriteconfig6 --file "$config" --group KDE --key LookAndFeelPackage org.ayusos.rolling.desktop
         kwriteconfig6 --file "$config" --group Icons --key Theme AyusOS
         kwriteconfig6 --file "$config" --group General --key AccentColor 25,181,121
         kwriteconfig6 --file "$config" --group General --key TerminalApplication ghostty
@@ -84,7 +92,20 @@ for profile in "${plasma_profiles[@]}"; do
     [[ -f "$profile" && ! -L "$profile" ]] || continue
     temporary=$(mktemp)
     cp -- "$profile" "$temporary"
-    while read -r containment applet; do
+    while read -r containment applet plugin; do
+        if [[ "$plugin" == org.kde.plasma.icontasks ]]; then
+            launchers=$(kreadconfig6 --file "${root%/}/usr/share/ayusos/plasma-panel.ini" --group Panel --key Launchers)
+            if [[ -n "$launchers" ]]; then
+                kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+                    --group Applets --group "$applet" --group Configuration --group General \
+                    --key launchers "$launchers"
+            fi
+            continue
+        fi
+        kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+            --group Applets --group "$applet" --group Configuration --group General \
+            --key icon ayusos-inicio
+
         kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
             --group Applets --group "$applet" --group Configuration --group General \
             --key switchCategoryOnHover true
@@ -94,7 +115,7 @@ for profile in "${plasma_profiles[@]}"; do
             containment = $4
             id = $8
         }
-        applet && /^plugin=org\.kde\.plasma\.kickoff$/ { print containment, id }
+        applet && /^plugin=org\.kde\.plasma\.(kickoff|icontasks)$/ { print containment, id, substr($0,8) }
     ' "$profile")
     if ! cmp -s "$temporary" "$profile"; then
         cat "$temporary" > "$profile"

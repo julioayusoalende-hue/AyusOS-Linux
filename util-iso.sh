@@ -187,6 +187,12 @@ run_build() {
 
     [ -d "$outFolder/$_profile" ] || mkdir -p "$outFolder/$_profile"
     local live_root="${work_dir}/archiso/airootfs"
+    local iso_channel="${AYUSOS_ISO_CHANNEL:-testing}"
+    case "$iso_channel" in
+        stable|testing) printf '%s\n' "$iso_channel" > "$live_root/etc/ayusos-iso-channel" ;;
+        *) die "Canal de ISO de AyusOS inválido: %s" "$iso_channel" ;;
+    esac
+
     cat "$live_root/usr/local/share/ayusos/default-apps.list" >> "${work_dir}/archiso/packages.x86_64"
     if [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]]; then
         local registry="$src_dir/branding/packages"
@@ -241,7 +247,11 @@ EOF
         cp -r --parents \
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/pacman.d/hooks/zz-ayusos-release.hook \
-            etc/xdg/fastfetch \
+            etc/xdg/{fastfetch,kdeglobals,mimeapps.list} \
+            etc/skel/.config/ghostty usr/share/ayusos/plasma-panel.ini \
+            usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
+            usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \
+            usr/lib/libreoffice/share/registry/ayusos-locale.xcd \
             etc/xdg/dolphinrc \
             etc/xdg/kservicemenurc \
             etc/xdg/kwinrc \
@@ -270,6 +280,18 @@ EOF
     local launcher_icon=usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
     sudo cmp -s -- "$live_root/$launcher_icon" "$built_root/$launcher_icon" \
         || die "La ISO no contiene el icono actualizado del lanzador AyusOS"
+    local -a default_apps
+    mapfile -t default_apps < "$live_root/usr/local/share/ayusos/default-apps.list"
+    sudo chroot "$built_root" /usr/bin/pacman -Q "${default_apps[@]}" >/dev/null \
+        || die "Faltan aplicaciones predeterminadas en la ISO"
+    local retired
+    for retired in qbittorrent cachyos-fish-config; do
+        if sudo chroot "$built_root" /usr/bin/pacman -Qq "$retired" >/dev/null 2>&1; then
+            die "La ISO contiene un paquete retirado de la selección predeterminada: %s" "$retired"
+        fi
+    done
+    cmp -- "$live_root/etc/ayusos-iso-channel" "$built_root/etc/ayusos-iso-channel" \
+        || die "La ISO no corresponde al canal solicitado"
     local detected_os
     detected_os=$(sudo chroot "$built_root" /usr/bin/fastfetch \
         --config none --logo none --pipe true --structure OS)

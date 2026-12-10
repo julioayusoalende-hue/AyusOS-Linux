@@ -1,0 +1,3 @@
+[Default Applications]
+application/x-bittorrent=org.kde.ktorrent.desktop;
+x-scheme-handler/magnet=org.kde.ktorrent.desktop;

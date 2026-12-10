@@ -24,6 +24,7 @@ while IFS='|' read -r name package version source revision; do
 done < "$manifest"
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-inicio.patch"
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-icono.patch"
+git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-canal-iso.patch"
 git -C "$build_root/software" apply "$project/branding/apps/software-icono.patch"
 
 icons="$project/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps"

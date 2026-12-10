@@ -1,0 +1,26 @@
+var panel = new Panel;
+panel.location = "bottom";
+panel.height = 44;
+panel.floating = true;
+
+var kickoff = panel.addWidget("org.kde.plasma.kickoff");
+kickoff.currentConfigGroup = ["General"];
+kickoff.writeConfig("icon", "ayusos-inicio");
+kickoff.writeConfig("switchCategoryOnHover", true);
+
+panel.addWidget("org.kde.plasma.pager");
+var tasks = panel.addWidget("org.kde.plasma.icontasks");
+var panelDefaults = new ConfigFile("/usr/share/ayusos/plasma-panel.ini");
+panelDefaults.group = "Panel";
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("launchers", panelDefaults.readEntry("Launchers"));
+panel.addWidget("org.kde.plasma.marginsseparator");
+panel.addWidget("org.kde.plasma.systemtray");
+panel.addWidget("org.kde.plasma.digitalclock");
+panel.addWidget("org.kde.plasma.showdesktop");
+
+for (var desktop of desktopsForActivity(currentActivity())) {
+    desktop.wallpaperPlugin = "org.kde.image";
+    desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    desktop.writeConfig("Image", "file:///usr/local/share/wallpapers/Next/contents/images/3840x2160.jpg");
+}

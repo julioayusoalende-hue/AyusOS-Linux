@@ -1,0 +1,6 @@
+Green 1.0, published by Firefox
+Source: https://addons.mozilla.org/firefox/addon/profiles_green/
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The Mozilla-signed XPI is distributed without changes.
+SHA-256: 410bee942de98706f32d60637c4de5ff4202cbb0b91cd5165aebcdc5c55593dc

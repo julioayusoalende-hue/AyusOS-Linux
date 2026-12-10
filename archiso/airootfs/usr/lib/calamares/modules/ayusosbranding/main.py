@@ -11,6 +11,15 @@ FILES = (
     "etc/pacman.d/hooks/zz-ayusos-release.hook",
     "etc/xdg/fastfetch/config.jsonc",
     "etc/xdg/fastfetch/ayusos.txt",
+    "etc/xdg/fastfetch/ayusos-small.txt",
+    "etc/xdg/kdeglobals",
+    "etc/xdg/mimeapps.list",
+    "etc/skel/.config/ghostty/config.ghostty",
+    "usr/share/ayusos/plasma-panel.ini",
+    "usr/share/color-schemes/AyusOSRolling.colors",
+    "usr/share/licenses/ayusos-branding/firefox-green.txt",
+    "usr/lib/firefox/defaults/pref/ayusos-theme.js",
+    "usr/lib/libreoffice/share/registry/ayusos-locale.xcd",
     "etc/xdg/dolphinrc",
     "etc/xdg/kservicemenurc",
     "etc/xdg/kwinrc",
@@ -87,8 +96,13 @@ def run():
         copy_file(OVERLAY / relative, destination)
         if relative in EXECUTABLES:
             destination.chmod(0o755)
-    for icons in ("usr/local/share/icons/hicolor/scalable/apps", "usr/local/share/icons/AyusOS"):
-        shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
+    for directory in (
+        "usr/local/share/icons/hicolor/scalable/apps",
+        "usr/local/share/icons/AyusOS",
+        "usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop",
+        "usr/lib/firefox/distribution/extensions",
+    ):
+        shutil.copytree(OVERLAY / directory, root / directory, dirs_exist_ok=True)
     wallpapers = Path("usr/local/share/wallpapers")
     for package in (Path("/") / wallpapers).iterdir():
         if package.name != "Next" and not package.name.startswith("org.ayusos.wallpaper."):
@@ -105,20 +119,6 @@ def run():
         installed_collection = root / "usr/share/wallpapers" / name
         if installed_collection.is_dir() and not installed_collection.is_symlink():
             shutil.rmtree(installed_collection)
-    if (root / "usr/bin/kwriteconfig6").is_file():
-        defaults = (
-            ("General", "AccentColor", "25,181,121"),
-            ("General", "TerminalApplication", "ghostty"),
-            ("General", "TerminalService", "com.mitchellh.ghostty.desktop"),
-            ("Icons", "Theme", "AyusOS"),
-            ("KDE", "SingleClick", "true"),
-            ("KDE", "ShowDeleteCommand", "true"),
-        )
-        for group, key, value in defaults:
-            libcalamares.utils.check_target_env_call(
-                ["kwriteconfig6", "--file", "/etc/xdg/kdeglobals", "--group", group,
-                 "--key", key, value]
-            )
     copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
     if (ASSETS / "apps").is_dir():
         payload = root / "usr/share/ayusos/apps"

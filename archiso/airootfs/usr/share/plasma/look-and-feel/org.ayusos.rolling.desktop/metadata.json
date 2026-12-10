@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.ayusos.rolling.desktop",
+    "Name": "AyusOS Rolling",
+    "Description": "AyusOS Rolling's default desktop appearance and panel",
+    "Description[es]": "Apariencia y panel predeterminados de AyusOS Rolling",
+    "Authors": [{"Name": "AyusOS"}],
+    "License": "GPL-2.0-or-later",
+    "Version": "1.0"
+  }
+}

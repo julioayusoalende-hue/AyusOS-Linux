@@ -4,6 +4,7 @@ on:
     branches:
     - master
     - feature/ayusos-cachyos-kde
+    - feature/ayusos-proxima-iso-estable
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -12,6 +13,10 @@ on:
         description: Revisión de AyusOS Rolling que se va a compilar
         type: string
         required: true
+      release_channel:
+        description: Canal de la imagen (testing o stable)
+        type: string
+        default: testing
 
 concurrency:
   group: ${{ github.ref }}
@@ -30,6 +35,9 @@ jobs:
       volumes:
         - /srv/gha/liveiso:/liveiso
     name: Build
+    env:
+      # The candidate branch builds its own apps and keeps the public pacman repository untouched.
+      AYUSOS_USE_MANAGED_PACKAGES: ${{ github.ref_name != 'feature/ayusos-proxima-iso-estable' && (inputs.source_revision != '' || vars.AYUSOS_MANAGED_REPOSITORY == 'true') }}
     outputs:
       builddate: ${{ steps.date.outputs.builddate }}
       local_iso: ${{ steps.local.outputs.local_iso }}
@@ -70,7 +78,7 @@ jobs:
           chmod -R a+rw .
 
       - name: Build AyusOS applications
-        if: ${{ !inputs.source_revision && vars.AYUSOS_MANAGED_REPOSITORY != 'true' }}
+        if: env.AYUSOS_USE_MANAGED_PACKAGES != 'true'
         run: |
           install -d -o builder /tmp/ayusos-apps
           sudo -H -u builder bash ./branding/apps/build.sh /tmp/ayusos-apps
@@ -78,10 +86,11 @@ jobs:
       - name: Build ISO (${{ steps.date.outputs.builddate }})
         id: build
         env:
-          AYUSOS_MANAGED_REPOSITORY: ${{ inputs.source_revision && 'true' || vars.AYUSOS_MANAGED_REPOSITORY }}
+          AYUSOS_ISO_CHANNEL: ${{ inputs.release_channel || (github.ref_name == 'feature/ayusos-proxima-iso-estable' && 'stable' || 'testing') }}
+          AYUSOS_MANAGED_REPOSITORY: ${{ env.AYUSOS_USE_MANAGED_PACKAGES }}
         run: |
           sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
-            AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
+            AYUSOS_ISO_CHANNEL="$AYUSOS_ISO_CHANNEL" AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
 
       - name: Keep ISO on the runner host
         id: local
