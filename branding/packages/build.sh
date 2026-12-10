@@ -78,7 +78,7 @@ profile="$stage/branding/usr/share/ayusos-profile"
 install -d "$profile"
 (
     cd "$project/archiso/airootfs"
-    cp -a --parents etc/xdg/{dolphinrc,kdeglobals,kservicemenurc,kwinrc,fastfetch,mimeapps.list} \
+    cp -a --parents etc/xdg/{breezerc,dolphinrc,kdeglobals,kservicemenurc,kwinrc,fastfetch,mimeapps.list} \
         etc/skel/.config/ghostty usr/share/ayusos/plasma-panel.ini \
         usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
         usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \

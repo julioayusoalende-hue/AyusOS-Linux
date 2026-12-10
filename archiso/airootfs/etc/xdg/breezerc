@@ -1,0 +1,5 @@
+[Common]
+ShadowSize=ShadowMedium
+ShadowStrength=255
+ShadowColor=23,133,91
+OutlineEnabled=true

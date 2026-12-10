@@ -23,6 +23,7 @@ FILES = (
     "etc/xdg/dolphinrc",
     "etc/xdg/kservicemenurc",
     "etc/xdg/kwinrc",
+    "etc/xdg/breezerc",
     "etc/xdg/autostart/ayusos-trash-defaults.desktop",
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",

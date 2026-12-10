@@ -254,6 +254,7 @@ EOF
             usr/lib/libreoffice/share/registry/ayusos-locale.xcd \
             etc/xdg/dolphinrc \
             etc/xdg/kservicemenurc \
+            etc/xdg/breezerc \
             etc/xdg/kwinrc \
             etc/xdg/autostart/ayusos-trash-defaults.desktop \
             usr/local/bin/ayusos-trash-defaults \

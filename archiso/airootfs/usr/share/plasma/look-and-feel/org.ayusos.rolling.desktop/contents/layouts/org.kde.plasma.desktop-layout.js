@@ -1,3 +1,14 @@
+var decorationDefaults = new ConfigFile("/etc/xdg/breezerc");
+decorationDefaults.group = "Common";
+var decoration = new ConfigFile("breezerc");
+decoration.group = "Common";
+for (var key of ["ShadowSize", "ShadowStrength", "ShadowColor", "OutlineEnabled"]) {
+    var value = decorationDefaults.readEntry(key, "");
+    if (value !== "") {
+        decoration.writeEntry(key, value);
+    }
+}
+
 var panel = new Panel;
 panel.location = "bottom";
 panel.height = 44;
