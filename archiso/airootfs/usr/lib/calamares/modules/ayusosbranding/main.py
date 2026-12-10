@@ -53,6 +53,24 @@ def copy_file(source, destination):
     shutil.copyfile(source, destination)
 
 
+def install_limine_editor(root):
+    # The offline installer copies the live image; online pacstrap installs
+    # a fresh system and needs the copy of the package bundled with the ISO.
+    packages = root / "var/lib/pacman/local"
+    if any(packages.glob("limine-editor-[0-9]*")):
+        return
+    relative = Path("usr/share/ayusos/installer-packages/limine-editor.pkg.tar.zst")
+    destination = root / relative
+    copy_file(Path("/") / relative, destination)
+    try:
+        libcalamares.utils.check_target_env_call(
+            ["pacman", "-U", "--needed", "--noconfirm", "/" + str(relative)]
+        )
+        libcalamares.utils.check_target_env_call(["pacman", "-Q", "limine-editor"])
+    finally:
+        destination.unlink(missing_ok=True)
+
+
 def update_limine(root, esp_mount):
     boot = root / esp_mount.lstrip("/")
     config = boot / "limine.conf"
@@ -92,6 +110,7 @@ def run():
     if not root_mount or Path(root_mount).resolve() == Path("/"):
         return ("No se pudo aplicar la identidad de AyusOS", "Falta el montaje del sistema instalado.")
     root = Path(root_mount)
+    install_limine_editor(root)
     for relative in FILES:
         destination = root / relative
         copy_file(OVERLAY / relative, destination)

@@ -204,6 +204,17 @@ run_build() {
             "${work_dir}/archiso/packages.x86_64"
         printf '%s\n' ayusos-apps ayusos-branding >> "${work_dir}/archiso/packages.x86_64"
     fi
+    local editor_repo="$work_dir/limine-editor-repo"
+    local editor_package
+    editor_package=$(bash "$src_dir/branding/limine-editor/build-repo.sh" "$editor_repo") \
+        || die "No se pudo construir el paquete Limine Editor"
+    install -Dm644 "$editor_package" "$live_root/usr/share/ayusos/installer-packages/limine-editor.pkg.tar.zst"
+    {
+        printf '\n[ayusos-iso-local]\n'
+        printf 'SigLevel = Optional\n'
+        printf 'Server = file://%s\n' "$editor_repo"
+    } >> "$work_dir/archiso/pacman.conf"
+
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
     if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
@@ -274,6 +285,8 @@ EOF
 
     sudo mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    sudo pacman --root "$built_root" -Q limine-editor \
+        || die "La ISO no contiene el paquete Limine Editor"
     diff -u \
         <(find "$live_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         <(sudo find "$built_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
