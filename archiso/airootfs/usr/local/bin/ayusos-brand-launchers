@@ -95,6 +95,7 @@ if [[ -f "$plasma" ]]; then
 fi
 
 plasma_profiles=("$plasma")
+panel_defaults="${root%/}/usr/share/ayusos/plasma-panel.ini"
 if [[ ${2:-} == --installed ]]; then
     plasma_profiles+=("${root%/}"/home/*/.config/plasma-org.kde.plasma.desktop-appletsrc)
 fi
@@ -103,8 +104,19 @@ for profile in "${plasma_profiles[@]}"; do
     temporary=$(mktemp)
     cp -- "$profile" "$temporary"
     while read -r containment applet plugin; do
+        if [[ "$plugin" == org.kde.plasma.digitalclock ]]; then
+            if [[ "$profile" == "$plasma" ]]; then
+                date_display_format=$(kreadconfig6 --file "$panel_defaults" --group Panel --key ClockDateDisplayFormat)
+                if [[ -n "$date_display_format" ]]; then
+                    kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+                        --group Applets --group "$applet" --group Configuration --group Appearance \
+                        --key dateDisplayFormat "$date_display_format"
+                fi
+            fi
+            continue
+        fi
         if [[ "$plugin" == org.kde.plasma.icontasks ]]; then
-            launchers=$(kreadconfig6 --file "${root%/}/usr/share/ayusos/plasma-panel.ini" --group Panel --key Launchers)
+            launchers=$(kreadconfig6 --file "$panel_defaults" --group Panel --key Launchers)
             if [[ -n "$launchers" ]]; then
                 kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
                     --group Applets --group "$applet" --group Configuration --group General \
@@ -125,7 +137,7 @@ for profile in "${plasma_profiles[@]}"; do
             containment = $4
             id = $8
         }
-        applet && /^plugin=org\.kde\.plasma\.(kickoff|icontasks)$/ { print containment, id, substr($0,8) }
+        applet && /^plugin=org\.kde\.plasma\.(kickoff|icontasks|digitalclock)$/ { print containment, id, substr($0,8) }
     ' "$profile")
     if ! cmp -s "$temporary" "$profile"; then
         cat "$temporary" > "$profile"

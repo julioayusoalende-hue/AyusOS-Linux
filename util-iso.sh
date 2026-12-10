@@ -280,6 +280,21 @@ EOF
     local launcher_icon=usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
     sudo cmp -s -- "$live_root/$launcher_icon" "$built_root/$launcher_icon" \
         || die "La ISO no contiene el icono actualizado del lanzador AyusOS"
+    local live_panel="$built_root/home/liveuser/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    local launcher desktop_entry
+    local -a panel_launchers
+    launcher=$(sed -n 's/^Launchers=//p' "$live_root/usr/share/ayusos/plasma-panel.ini")
+    sudo grep -Fxq -- "launchers=$launcher" "$live_panel" \
+        || die "El panel Live no contiene los accesos directos de AyusOS"
+    sudo grep -Fxq 'dateDisplayFormat=BelowTime' "$live_panel" \
+        || die "El reloj del panel Live no muestra la fecha debajo de la hora"
+    IFS=, read -r -a panel_launchers <<< "$launcher"
+    for launcher in "${panel_launchers[@]}"; do
+        desktop_entry=${launcher#applications:}
+        [[ -f "$built_root/usr/local/share/applications/$desktop_entry" ||
+            -f "$built_root/usr/share/applications/$desktop_entry" ]] \
+            || die "No existe el lanzador del panel Live: %s" "$desktop_entry"
+    done
     local -a default_apps
     mapfile -t default_apps < "$live_root/usr/local/share/ayusos/default-apps.list"
     sudo chroot "$built_root" /usr/bin/pacman -Q "${default_apps[@]}" >/dev/null \

@@ -16,7 +16,9 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", panelDefaults.readEntry("Launchers"));
 panel.addWidget("org.kde.plasma.marginsseparator");
 panel.addWidget("org.kde.plasma.systemtray");
-panel.addWidget("org.kde.plasma.digitalclock");
+var clock = panel.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("dateDisplayFormat", panelDefaults.readEntry("ClockDateDisplayFormat", "BelowTime"));
 panel.addWidget("org.kde.plasma.showdesktop");
 
 for (var desktop of desktopsForActivity(currentActivity())) {
