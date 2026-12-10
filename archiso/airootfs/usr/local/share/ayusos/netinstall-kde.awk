@@ -31,9 +31,7 @@ keep {
         next
     }
     if ($0 ~ /^[[:space:]]+-[[:space:]]+[a-z0-9-]+[[:space:]]*$/) {
-        if ($2 == "cachyos-fish-config") {
-            sub(/cachyos-fish-config/, "fish")
-        } else if (name == "KDE-Desktop" && $2 ~ /^cachy/) {
+        if (name == "KDE-Desktop" && $2 ~ /^cachy/) {
             desktop_support[++desktop_count] = $2
             next
         }

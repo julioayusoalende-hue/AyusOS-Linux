@@ -284,12 +284,11 @@ EOF
     mapfile -t default_apps < "$live_root/usr/local/share/ayusos/default-apps.list"
     sudo chroot "$built_root" /usr/bin/pacman -Q "${default_apps[@]}" >/dev/null \
         || die "Faltan aplicaciones predeterminadas en la ISO"
-    local retired
-    for retired in qbittorrent cachyos-fish-config; do
-        if sudo chroot "$built_root" /usr/bin/pacman -Qq "$retired" >/dev/null 2>&1; then
-            die "La ISO contiene un paquete retirado de la selección predeterminada: %s" "$retired"
-        fi
-    done
+    if sudo chroot "$built_root" /usr/bin/pacman -Qq qbittorrent >/dev/null 2>&1; then
+        die "La ISO contiene qBittorrent, retirado de la selección predeterminada"
+    fi
+    grep -Fxq '# AyusOS: disable the automatic terminal greeting' "$built_root/etc/skel/.config/fish/config.fish" \
+        || die "El perfil Fish de la ISO todavía puede ejecutar Fastfetch al iniciarse"
     cmp -- "$live_root/etc/ayusos-iso-channel" "$built_root/etc/ayusos-iso-channel" \
         || die "La ISO no corresponde al canal solicitado"
     local detected_os

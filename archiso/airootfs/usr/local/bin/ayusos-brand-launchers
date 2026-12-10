@@ -46,6 +46,16 @@ io.calamares.calamares|Instalar AyusOS|ayusos-instalar
 DESKTOPS
 
 skeleton="${root%/}/etc/skel/.config"
+fish="$skeleton/fish/config.fish"
+if [[ -f "$fish" ]] && grep -Fxq 'source /usr/share/cachyos-fish-config/cachyos-config.fish' "$fish" &&
+    ! grep -Fxq '# AyusOS: disable the automatic terminal greeting' "$fish"; then
+    cat >> "$fish" <<'FISH'
+
+# AyusOS: disable the automatic terminal greeting
+function fish_greeting
+end
+FISH
+fi
 autostart="$skeleton/autostart/cachyos-hello.desktop"
 if [[ -f "$autostart" ]]; then
     sed -i -e 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' \

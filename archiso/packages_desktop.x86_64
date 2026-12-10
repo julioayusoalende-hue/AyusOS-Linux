@@ -17,7 +17,7 @@ cachy-chroot
 cachyos-calamares
 cachyos-cli-installer-new
 cachyos-drm-awaiter
-fish
+cachyos-fish-config
 cachyos-hello
 cachyos-packageinstaller
 cachy-update
