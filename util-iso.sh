@@ -129,7 +129,7 @@ prepare_profile(){
 
     info "Profile: [%s]" "${profile}"
 
-    local _iso_version="$(date +%y%m%d)"
+    local _iso_version="$(date -u --date="@$SOURCE_DATE_EPOCH" +%y%m%d)"
     change_grub_version "${_iso_version}"
 
     # Fetch up-to-date version of CachyOS repo mirrorlist
@@ -160,6 +160,7 @@ prepare_profile(){
 }
 
 run_build() {
+    local -x SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
     prepare_profile "$1"
     local _profile="$1"
 
@@ -283,7 +284,7 @@ EOF
         chmod 755 "$overlay/usr/local/bin/"* "$overlay/usr/local/lib/arch-update/arch-update-tray"
     )
 
-    sudo mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
+    sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
     sudo pacman --root "$built_root" -Q limine-editor \
         || die "La ISO no contiene el paquete Limine Editor"
@@ -327,7 +328,7 @@ EOF
     sudo chown $USER $outFolder
 
     cp ${work_dir}/iso/arch/pkglist.x86_64.txt "$outFolder/$_profile/$(gen_iso_fn).pkgs.txt"
-    mv "$outFolder/$_profile/ayusos-rolling-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
+    mv "$outFolder/$_profile/ayusos-rolling-$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
 
     msg "Done [Build ISO] ${iso_file}"
     msg "Finished building [%s]" "${_profile}"
@@ -369,7 +370,7 @@ gen_iso_fn(){
     [[ -n ${profile} ]] && vars+=("${profile}")
 
     vars+=("linux")
-    vars+=("$(date +%y%m%d)")
+    vars+=("$(date -u --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%y%m%d)")
 
     for n in ${vars[@]}; do
         name=${name:-}${name:+-}${n}

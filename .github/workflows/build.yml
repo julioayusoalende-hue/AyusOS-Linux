@@ -45,7 +45,9 @@ jobs:
       - name: Get build date
         id: date
         run: |
-          echo "builddate=$(date +'%y%m%d')" >> $GITHUB_OUTPUT
+          epoch=$(date +%s)
+          echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
+          echo "builddate=$(date -u --date="@$epoch" +%y%m%d)" >> "$GITHUB_OUTPUT"
 
       - name: Clone CachyOS-Live-ISO
         id: clone
