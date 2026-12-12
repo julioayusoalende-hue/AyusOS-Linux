@@ -210,11 +210,10 @@ run_build() {
     editor_package=$(bash "$src_dir/branding/limine-editor/build-repo.sh" "$editor_repo") \
         || die "No se pudo construir el paquete Limine Editor"
     install -Dm644 "$editor_package" "$live_root/usr/share/ayusos/installer-packages/limine-editor.pkg.tar.zst"
-    {
-        printf '\n[ayusos-iso-local]\n'
-        printf 'SigLevel = Optional\n'
-        printf 'Server = file://%s\n' "$editor_repo"
-    } >> "$work_dir/archiso/pacman.conf"
+    bash "$src_dir/branding/calamares-build-repo.sh" "$editor_repo" \
+        || die "No se pudo preparar la versión de KPMcore compatible con Calamares"
+    sed -i "/^\[cachyos\]$/i[ayusos-iso-local]\nSigLevel = Optional\nServer = file://$editor_repo\n" \
+        "$work_dir/archiso/pacman.conf"
 
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
@@ -286,6 +285,12 @@ EOF
 
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    local partition_module=/usr/lib/calamares/modules/partition/libcalamares_viewmodule_partition.so
+    local partition_libraries
+    partition_libraries=$(sudo chroot "$built_root" /usr/bin/ldd "$partition_module") \
+        || die "No se pudieron comprobar las bibliotecas de particionado de Calamares"
+    [[ "$partition_libraries" != *'not found'* ]] \
+        || die "Dependencias de Calamares sin resolver: %s" "$partition_libraries"
     sudo pacman --root "$built_root" -Q limine-editor \
         || die "La ISO no contiene el paquete Limine Editor"
     diff -u \
