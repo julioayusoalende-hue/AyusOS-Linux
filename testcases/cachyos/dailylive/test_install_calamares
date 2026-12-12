@@ -64,14 +64,14 @@ function test_limine_editor_window() {
 
 function test_installed_limine_editor() {
     local cdrom
-    cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+):.*ayusos[^ ]*\.iso.*/\1/p' | head -n 1)
+    cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+)([[:space:]]+[(][^)]*[)])?:.*ayusos[^ ]*\.iso.*/\1/p' | head -n 1)
     if [[ -z "$cdrom" ]]; then
         qt_test_fail "Could not identify the live ISO in the VM"
         return 1
     fi
     qt_send_command "eject -f $cdrom"
     qt_reboot_vm
-    qt_wait_for_text "$FUNCNAME" "$test_user" 20 10
+    qt_wait_for_text "$FUNCNAME" "[Cc]achyos\|[Pp]assword" 20 10
     qt_send_string_return "$test_password"
     qt_wait_for_seconds 25
     test_limine_editor_window "test_limine_editor_installed"
