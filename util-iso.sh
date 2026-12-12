@@ -263,6 +263,8 @@ EOF
             usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
             usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \
             usr/lib/libreoffice/share/registry/ayusos-locale.xcd \
+            etc/xdg/menus/applications-merged/ayusos-tools.menu \
+            usr/share/desktop-directories/ayusos-tools.directory \
             etc/xdg/dolphinrc \
             etc/xdg/kservicemenurc \
             etc/xdg/breezerc \
