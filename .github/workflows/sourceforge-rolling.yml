@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Rolling
-          ref: c8b324f9a25a0ef74e73a59f9f708bc30ee096ca
+          ref: 274cfac5dca4951fce5f3a07a030bfc69e7b3919
           persist-credentials: false
       - name: Buscar releases públicas pendientes
         id: list
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Rolling
-          ref: c8b324f9a25a0ef74e73a59f9f708bc30ee096ca
+          ref: 274cfac5dca4951fce5f3a07a030bfc69e7b3919
           persist-credentials: false
       - name: Comprobar si SourceForge ya tiene la ISO
         id: existing
