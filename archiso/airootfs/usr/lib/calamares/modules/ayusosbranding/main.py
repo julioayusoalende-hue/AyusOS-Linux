@@ -90,13 +90,17 @@ def update_limine(root, esp_mount):
     if title not in ("+CachyOS", "+AyusOS Rolling", "+AyusOS Rolling Release"):
         return
 
-    # Limine counts the expanded OS folder as entry 1. Its first kernel is entry 2.
     # The kernel generator needs the machine ID on that folder to reuse it.
     if children.split("\n", 1)[0].strip() == marker:
         children = children.partition("\n")[2]
     entries = "+AyusOS Rolling Release\n    " + marker + "\n" + children
 
     theme = (ASSETS / "limine-branding.conf").read_text()
+    # Select a bootable child by name even when the firmware adds menu entries.
+    kernel = next((line[2:].strip() for line in children.splitlines()
+                   if line.startswith("//linux-")), None)
+    if kernel:
+        theme = theme.replace("default_entry: 2", f"default_entry: AyusOS Rolling Release/{kernel}")
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
     header_lines = [line for line in header.splitlines()
