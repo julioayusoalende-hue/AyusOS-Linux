@@ -4,9 +4,9 @@ set -euo pipefail
 repo_dir=${1:?Indica dónde generar el repositorio local}
 install -d "$repo_dir"
 repo_dir=$(realpath -- "$repo_dir")
-version=0.1.5
+version=0.1.6
 archive="limine-editor-$version-1-any.pkg.tar.zst"
-checksum=a7cdbcae86da099c499ce0b367e82e8d8d311eb43e320f74110bf46859c43a20
+checksum=42125cbd9ec60e336a1e191beb392fc55be14b1836ce1268b9cb252eb359c8e1
 release_url="https://github.com/julioayusoalende-hue/limine-editor/releases/download/v$version"
 temporary=$(mktemp -d)
 trap 'rm -rf -- "$temporary"' EXIT

@@ -4,7 +4,7 @@ on:
     branches:
     - master
     - feature/ayusos-cachyos-kde
-    - feature/ayusos-proxima-iso-estable
+    - release/rolling-1.5.1
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -37,7 +37,7 @@ jobs:
     name: Build
     env:
       # The candidate branch builds its own apps and keeps the public pacman repository untouched.
-      AYUSOS_USE_MANAGED_PACKAGES: ${{ github.ref_name != 'feature/ayusos-proxima-iso-estable' && (inputs.source_revision != '' || vars.AYUSOS_MANAGED_REPOSITORY == 'true') }}
+      AYUSOS_USE_MANAGED_PACKAGES: ${{ github.ref_name != 'release/rolling-1.5.1' && (inputs.source_revision != '' || vars.AYUSOS_MANAGED_REPOSITORY == 'true') }}
     outputs:
       builddate: ${{ steps.date.outputs.builddate }}
       local_iso: ${{ steps.local.outputs.local_iso }}
@@ -88,7 +88,7 @@ jobs:
       - name: Build ISO (${{ steps.date.outputs.builddate }})
         id: build
         env:
-          AYUSOS_ISO_CHANNEL: ${{ inputs.release_channel || (github.ref_name == 'feature/ayusos-proxima-iso-estable' && 'stable' || 'testing') }}
+          AYUSOS_ISO_CHANNEL: ${{ inputs.release_channel || (github.ref_name == 'release/rolling-1.5.1' && 'stable' || 'testing') }}
           AYUSOS_MANAGED_REPOSITORY: ${{ env.AYUSOS_USE_MANAGED_PACKAGES }}
         run: |
           sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
@@ -111,7 +111,7 @@ jobs:
         if: steps.local.outputs.local_iso != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ayusos-rolling-desktop-${{ steps.date.outputs.builddate }}
+          name: ayusos-rolling-1.5.1-desktop-${{ steps.date.outputs.builddate }}
           path: out/desktop/*
 
   # Self-hosted only: upload the artifact next to the tests instead of before them
@@ -124,7 +124,7 @@ jobs:
       - name: Upload ISO to artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ayusos-rolling-desktop-${{ needs.build.outputs.builddate }}
+          name: ayusos-rolling-1.5.1-desktop-${{ needs.build.outputs.builddate }}
           path: /srv/gha/liveiso/${{ github.run_id }}/*
 
   quicktest:
@@ -196,7 +196,7 @@ jobs:
         if: steps.local-iso.outputs.found != 'true'
         uses: actions/download-artifact@v4
         with:
-          name: ayusos-rolling-desktop-${{ needs.build.outputs.builddate }}
+          name: ayusos-rolling-1.5.1-desktop-${{ needs.build.outputs.builddate }}
           path: machines/cachyos-dailylive
 
       - name: Run quicktest
