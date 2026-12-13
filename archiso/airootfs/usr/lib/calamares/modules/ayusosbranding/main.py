@@ -161,6 +161,17 @@ def run():
         libcalamares.utils.check_target_env_call(["pacman-conf", "--repo", "ayusos", "Server"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-release"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
+    if (ASSETS / "repository" / "enable-repository.sh").is_file():
+        libcalamares.utils.check_target_env_call(["pacman", "-Q", "ayusos-apps", "ayusos-branding"])
+        libcalamares.utils.check_target_env_call(
+            ["pacman", "-Qo", "/usr/bin/cachyos-hello", "/usr/share/applications/cachyos-hello.desktop"]
+        )
+    libcalamares.utils.check_target_env_call(
+        ["runuser", "-u", storage.value("username"), "--", "sh", "-ec",
+         'dir="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"; mkdir -p "$dir"; '
+         'if [ ! -e "$dir/config" ] && [ ! -e "$dir/config.ghostty" ]; then '
+         '(set -C; cat /etc/skel/.config/ghostty/config.ghostty > "$dir/config.ghostty"); fi']
+    )
     esp = storage.value("efiSystemPartition")
     if storage.value("packagechooser_bootloader") == "limine" and esp:
         update_limine(root, esp)

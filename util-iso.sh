@@ -293,6 +293,16 @@ EOF
 
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    if [[ $iso_channel == stable ]]; then
+        local welcome_owner
+        welcome_owner=$(sudo chroot "$built_root" /usr/bin/pacman -Qoq \
+            /usr/bin/cachyos-hello /usr/share/applications/cachyos-hello.desktop | sort -u)
+        [[ $welcome_owner == ayusos-apps ]] \
+            || die "Bienvenida no pertenece al paquete AyusOS en la ISO estable"
+        sudo cmp -s -- "$live_root/etc/skel/.config/ghostty/config.ghostty" \
+            "$built_root/home/liveuser/.config/ghostty/config.ghostty" \
+            || die "Falta la configuración de Ghostty en la cuenta live"
+    fi
     local partition_module=/usr/lib/calamares/modules/partition/libcalamares_viewmodule_partition.so
     local partition_libraries
     partition_libraries=$(sudo chroot "$built_root" /usr/bin/ldd "$partition_module") \

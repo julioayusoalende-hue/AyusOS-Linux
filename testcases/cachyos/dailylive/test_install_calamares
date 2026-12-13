@@ -74,6 +74,16 @@ function test_installed_limine_editor() {
     qt_wait_for_text "$FUNCNAME" "[Cc]achyos\|[Pp]assword" 20 10
     qt_send_string_return "$test_password"
     qt_wait_for_seconds 25
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "ghostty --wait-after-command=true -e sh -c 'pacman -Q ayusos-apps ayusos-branding && cmp ~/.config/ghostty/config.ghostty /etc/skel/.config/ghostty/config.ghostty && pacman-conf --repo ayusos Server && echo Defaults verified'"
+    qt_wait_for_text "$FUNCNAME" "Defaults verified" 12 5
+    qt_send_key_combo "alt-f4"
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "/usr/local/bin/ayusos-app bienvenida"
+    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 12 5
+    qt_send_key_combo "alt-f4"
     test_limine_editor_window "test_limine_editor_installed"
 }
 

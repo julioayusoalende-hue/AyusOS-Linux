@@ -36,8 +36,7 @@ jobs:
         - /srv/gha/liveiso:/liveiso
     name: Build
     env:
-      # The candidate branch builds its own apps and keeps the public pacman repository untouched.
-      AYUSOS_USE_MANAGED_PACKAGES: ${{ github.ref_name != 'release/rolling-1.5.1' && (inputs.source_revision != '' || vars.AYUSOS_MANAGED_REPOSITORY == 'true') }}
+      AYUSOS_USE_MANAGED_PACKAGES: ${{ github.ref_name == 'release/rolling-1.5.1' || inputs.release_channel == 'stable' || inputs.source_revision != '' || vars.AYUSOS_MANAGED_REPOSITORY == 'true' }}
     outputs:
       builddate: ${{ steps.date.outputs.builddate }}
       local_iso: ${{ steps.local.outputs.local_iso }}
