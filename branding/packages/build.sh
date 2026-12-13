@@ -104,3 +104,12 @@ limine_package="$limine_src/dist/limine-editor-$limine_version-1-any.pkg.tar.zst
 [[ -f $limine_package ]]
 [[ $(pacman -Qp "$limine_package") == "limine-editor $limine_version-1" ]]
 install -m644 "$limine_package" "$output/"
+
+# Snapshots arrancables con Limine: limine-snapper-sync se compila desde su
+# PKGBUILD de AUR y se publica en el mismo repositorio firmado.
+snapper_src="$stage/limine-snapper-sync"
+git clone --quiet --depth 1 https://aur.archlinux.org/limine-snapper-sync.git "$snapper_src"
+(cd "$snapper_src" && PKGDEST="$output" makepkg --nodeps --noconfirm)
+snapper_package=$(printf '%s\n' "$output"/limine-snapper-sync-*.pkg.tar.zst)
+[[ -f $snapper_package ]]
+[[ $(pacman -Qp "$snapper_package") == limine-snapper-sync\ * ]]
