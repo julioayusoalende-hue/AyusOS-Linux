@@ -200,7 +200,7 @@ run_build() {
             "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
         sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
             "${work_dir}/archiso/packages.x86_64"
-        printf '%s\n' ayusos-apps ayusos-branding >> "${work_dir}/archiso/packages.x86_64"
+        printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync >> "${work_dir}/archiso/packages.x86_64"
     fi
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"

@@ -35,6 +35,9 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 - **AyusOS Bienvenida** abre los ajustes y el instalador de aplicaciones desde el sistema instalado.
 - **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
 - Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
+- El repositorio firmado de AyusOS queda activo en el sistema instalado: Limine Editor, las aplicaciones de AyusOS y sus actualizaciones llegan con `sudo pacman -Syu` sin añadir repositorios.
+- Con Btrfs y Limine, los snapshots de Snapper se crean automáticamente y aparecen como entradas arrancables (limine-snapper-sync), para volver atrás si una actualización falla.
+- Se incluyen `fwupd` para actualizaciones de firmware, `firewalld` activado por defecto y `sbctl` para gestionar Secure Boot con Limine.
 - Plasma incluye la colección de fondos verdes de AyusOS y un tema de iconos basado en Papirus Dark con carpetas teal.
 - **Falla de Jade** y **Anillo de Bruma** tienen variantes clara y oscura. Se pueden elegir en las preferencias del fondo de Plasma y alternar con el esquema de color del escritorio.
 
