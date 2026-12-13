@@ -6,6 +6,9 @@ on:
     - feature/ayusos-cachyos-kde
   pull_request:
   workflow_dispatch:
+  schedule:
+    # ISO mensual: que la descarga nunca sea de hace meses.
+    - cron: '17 5 1 * *'
   workflow_call:
     inputs:
       source_revision:
@@ -101,6 +104,18 @@ jobs:
           unsquashfs -cat "$filesystem" etc/pacman.d/ayusos.conf | cmp - branding/packages/ayusos.conf
           unsquashfs -cat "$filesystem" usr/share/pacman/keyrings/ayusos.asc | cmp - branding/packages/ayusos.asc
 
+      - name: Comprobar que el instalador activa el repositorio en el destino
+        shell: bash
+        run: |
+          set -euo pipefail
+          script=archiso/airootfs/usr/local/bin/ayusos-configure-calamares
+          grep -Fq "Include = /etc/pacman.d/ayusos.conf" "$script"
+          grep -Fq 'base_apps+=(ayusos-apps ayusos-branding limine-editor' "$script"
+          grep -Fxq firewalld archiso/packages_desktop.x86_64
+          grep -Fxq fwupd archiso/packages_desktop.x86_64
+          grep -Fxq snapper archiso/packages_desktop.x86_64
+          grep -Fxq sbctl archiso/packages_desktop.x86_64
+
       - name: Keep ISO on the runner host
         id: local
         if: runner.environment == 'self-hosted'
@@ -116,7 +131,7 @@ jobs:
       - name: Upload ISO to artifacts
         id: upload
         if: steps.local.outputs.local_iso != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ayusos-rolling-desktop-${{ steps.date.outputs.builddate }}
           path: out/desktop/*
@@ -129,7 +144,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Upload ISO to artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ayusos-rolling-desktop-${{ needs.build.outputs.builddate }}
           path: /srv/gha/liveiso/${{ github.run_id }}/*
@@ -201,7 +216,7 @@ jobs:
       - name: Download ISO
         id: download
         if: steps.local-iso.outputs.found != 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ayusos-rolling-desktop-${{ needs.build.outputs.builddate }}
           path: machines/cachyos-dailylive
@@ -224,7 +239,7 @@ jobs:
       - name: Upload results to artifacts
         id: upload-results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cachyos-desktop-linux-results-${{needs.build.outputs.builddate}}-${{ matrix.bootloader }}-${{ matrix.filesystem }}
           path: results/*
