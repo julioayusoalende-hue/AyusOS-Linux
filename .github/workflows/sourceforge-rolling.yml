@@ -119,7 +119,7 @@ jobs:
           EOF
           cd "$RUNNER_TEMP/rolling"
           for attempt in 1 2 3; do
-              if rsync -t --partial-dir=.rsync-partial --chmod=F644,D755 \
+              if rsync -tc --partial-dir=.rsync-partial --chmod=F644,D755 \
                   -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
                   -- ./*.iso ./*.iso.sha256 "$remote:$directory/"; then
                   exit 0
