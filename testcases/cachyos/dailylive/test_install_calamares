@@ -58,7 +58,7 @@ function test_limine_editor_window() {
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "limine-editor"
-    qt_wait_for_text "$stage" 'Limine Editor 0[.]1[.]6' 12 5
+    qt_wait_for_text "$stage" 'Limine Editor 0[.]1[.]9' 12 5
     qt_send_key_combo "alt-f4"
 }
 
