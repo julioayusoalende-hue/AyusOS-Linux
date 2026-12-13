@@ -91,3 +91,16 @@ install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
 cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
 (cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)
+
+# Limine Editor se compila desde la etiqueta de su release y se publica en el
+# mismo repositorio, para que llegue con pacman -Syu como el resto de apps.
+limine_version=${LIMINE_EDITOR_VERSION:?Falta la versión de Limine Editor}
+[[ $limine_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+limine_src="$stage/limine-editor-src"
+git clone --quiet --depth 1 --branch "v$limine_version" \
+    https://github.com/julioayusoalende-hue/limine-editor.git "$limine_src"
+bash "$limine_src/packaging/build.sh" arch
+limine_package="$limine_src/dist/limine-editor-$limine_version-1-any.pkg.tar.zst"
+[[ -f $limine_package ]]
+[[ $(pacman -Qp "$limine_package") == "limine-editor $limine_version-1" ]]
+install -m644 "$limine_package" "$output/"

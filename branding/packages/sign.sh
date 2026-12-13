@@ -24,7 +24,7 @@ sign() {
     gpg --batch --verify "$signature" "$file"
 }
 
-for name in ayusos-apps ayusos-branding; do
+for name in ayusos-apps ayusos-branding limine-editor; do
     matches=("$packages/$name-"*.pkg.tar.zst)
     [[ ${#matches[@]} == 1 && -f "${matches[0]}" ]]
     archive="$candidate/${matches[0]##*/}"
