@@ -7,7 +7,7 @@ EOF
 }
 
 function test_setup() {
-    test_user="cachyos"
+    test_user="ayustest"
     test_password="ILoveCandy"
 }
 
@@ -71,9 +71,9 @@ function test_installed_limine_editor() {
     fi
     qt_send_command "eject -f $cdrom"
     qt_reboot_vm
-    qt_wait_for_text "$FUNCNAME" "[Cc]achyos\|[Pp]assword" 20 10
+    qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 20 10
     qt_send_string_return "$test_password"
-    qt_wait_for_seconds 25
+    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 18 5
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "ghostty --wait-after-command=true -e sh -c 'pacman -Q ayusos-apps ayusos-branding && cmp ~/.config/ghostty/config.ghostty /etc/skel/.config/ghostty/config.ghostty && pacman-conf --repo ayusos Server && echo Defaults verified'"
