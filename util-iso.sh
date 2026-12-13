@@ -188,10 +188,14 @@ run_build() {
     [ -d "$outFolder/$_profile" ] || mkdir -p "$outFolder/$_profile"
     local live_root="${work_dir}/archiso/airootfs"
     cat "$live_root/usr/local/share/ayusos/default-apps.list" >> "${work_dir}/archiso/packages.x86_64"
+    local registry="$src_dir/branding/packages"
+    install -Dm644 -t "$live_root/usr/share/ayusos/repository" \
+        "$registry"/{enable-repository.sh,ayusos.asc,ayusos.conf}
+    sudo bash "$registry/enable-repository.sh" "$registry/ayusos.asc" "$registry/ayusos.conf" "$live_root"
+    grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$live_root/etc/pacman.conf" \
+        || die "El repositorio de AyusOS no está habilitado en el live"
     if [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]]; then
-        local registry="$src_dir/branding/packages"
         sudo bash "$registry/enable-repository.sh"
-        sudo bash "$registry/enable-repository.sh" "$registry/ayusos.asc" "$registry/ayusos.conf" "$live_root"
         sed -i '/^\[cachyos\]$/iInclude = /etc/pacman.d/ayusos.conf\n' \
             "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
         sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \

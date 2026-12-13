@@ -83,6 +83,24 @@ jobs:
           sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
             AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
 
+      - name: Comprobar el repositorio firmado dentro de la ISO
+        shell: bash
+        run: |
+          set -euo pipefail
+          images=(out/desktop/*.iso)
+          test "${#images[@]}" -eq 1
+          filesystem=$(mktemp)
+          trap 'rm -f -- "$filesystem"' EXIT
+          bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$filesystem"
+          unsquashfs -cat "$filesystem" etc/pacman.conf > "$filesystem.conf"
+          trap 'rm -f -- "$filesystem" "$filesystem.conf"' EXIT
+          grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$filesystem.conf"
+          for file in ayusos.conf ayusos.asc enable-repository.sh; do
+            unsquashfs -cat "$filesystem" "usr/share/ayusos/repository/$file" | cmp - "branding/packages/$file"
+          done
+          unsquashfs -cat "$filesystem" etc/pacman.d/ayusos.conf | cmp - branding/packages/ayusos.conf
+          unsquashfs -cat "$filesystem" usr/share/pacman/keyrings/ayusos.asc | cmp - branding/packages/ayusos.asc
+
       - name: Keep ISO on the runner host
         id: local
         if: runner.environment == 'self-hosted'

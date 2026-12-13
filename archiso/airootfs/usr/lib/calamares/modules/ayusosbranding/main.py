@@ -1,6 +1,7 @@
 """Apply the Live branding to a successfully installed target."""
 from pathlib import Path
 import shutil
+import subprocess
 
 import libcalamares
 
@@ -125,6 +126,15 @@ def run():
         shutil.copytree(ASSETS / "apps", payload, dirs_exist_ok=True)
         for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray", "cachyos-kernel-manager", "scx-manager"):
             (payload / binary).chmod(0o755)
+    repository = ASSETS / "repository"
+    subprocess.run(
+        ["bash", str(repository / "enable-repository.sh"),
+         str(repository / "ayusos.asc"), str(repository / "ayusos.conf"), str(root)],
+        check=True,
+    )
+    libcalamares.utils.check_target_env_call(["pacman-key", "--init"])
+    libcalamares.utils.check_target_env_call(["pacman-key", "--populate", "ayusos"])
+    libcalamares.utils.check_target_env_call(["pacman-conf", "--repo", "ayusos", "Server"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-release"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
     esp = storage.value("efiSystemPartition")
