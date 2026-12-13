@@ -54,7 +54,9 @@ f2fs-tools
 fakeroot
 fatresize
 firefox
+firewalld
 gcc
+fwupd
 gpart
 gparted
 gptfdisk
@@ -162,6 +164,7 @@ realtime-privileges
 refind
 rp-pppoe
 rsync
+sbctl
 rtkit
 rxvt-unicode-terminfo
 sdparm
@@ -169,6 +172,7 @@ sg3_utils
 smartmontools
 smbclient
 sof-firmware
+snapper
 spectacle
 spice-vdagent
 squashfs-tools
