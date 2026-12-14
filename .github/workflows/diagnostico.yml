@@ -1,0 +1,104 @@
+name: Diagnóstico Bienvenida
+on:
+  push:
+    branches: [diagnostico/bienvenida-49320843196]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  quicktest:
+    name: Testing (${{ matrix.bootloader }} / ${{ matrix.filesystem }})
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+      volumes:
+        - /srv/gha/liveiso:/liveiso:ro
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        bootloader: [limine]
+        filesystem: [btrfs]
+    steps:
+      - name: Clone CachyOS-Live-ISO
+        id: clone
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
+          ref: ${{ inputs.source_revision || '' }}
+
+      - name: Install dependencies
+        id: dependencies
+        run: |
+          pacman -Syu --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop
+
+      - name: Create build user
+        id: user
+        run: |
+          useradd builder -m
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          chmod -R a+rw .
+
+      - name: Build quickemu
+        id: quickemu
+        run: |
+          sudo -u builder git clone https://aur.archlinux.org/quickemu.git
+          cd quickemu
+          sudo -H -E -u builder makepkg --syncdeps --noconfirm
+          pacman -U --noconfirm quickemu*.pkg.tar.zst
+          cd ..
+
+      - name: Clone quicktest
+        id: clone-quicktest
+        uses: actions/checkout@v6
+        with:
+          repository: 'quickemu-project/quicktest'
+          path: 'quicktest'
+
+      - name: Copy ISO from the runner host
+        id: local-iso
+        if: needs.build.outputs.local_iso == 'true' && runner.environment == 'self-hosted'
+        run: |
+          src="/liveiso/${GITHUB_RUN_ID}"
+          if [ -d "$src" ]; then
+            mkdir -p machines/cachyos-dailylive
+            cp "$src"/* machines/cachyos-dailylive/
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$src not found, downloading the artifact instead"
+          fi
+
+      - name: Download ISO
+        id: download
+        if: steps.local-iso.outputs.found != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 49320843196
+          github-token: ${{ github.token }}
+          name: ayusos-rolling-1.5.1-desktop-261214
+          path: machines/cachyos-dailylive
+
+      - name: Run quicktest
+        id: quicktest
+        run: |
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: stable
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+
+      - name: Upload results to artifacts
+        id: upload-results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cachyos-desktop-linux-results-261214-${{ matrix.bootloader }}-${{ matrix.filesystem }}
+          path: results/*

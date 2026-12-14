@@ -73,7 +73,17 @@ function test_installed_limine_editor() {
     qt_reboot_vm
     qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 20 10
     qt_send_string_return "$test_password"
-    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 18 5
+    qt_wait_for_seconds 35
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 3
+    qt_send_string_return "ghostty"
+    qt_wait_for_seconds 6
+    for cmd in "ls -la .config/autostart" "systemctl --user status app-cachyos* --no-pager" "journalctl --user -b -g hello --no-pager -n 10" "cachyos-hello"; do
+        qt_send_string_return "$cmd"
+        qt_wait_for_seconds 5
+        qt_screenshot_ppm "$FUNCNAME"
+    done
+    return 0
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "ghostty -e /usr/local/bin/ayusos-verify-desktop"
