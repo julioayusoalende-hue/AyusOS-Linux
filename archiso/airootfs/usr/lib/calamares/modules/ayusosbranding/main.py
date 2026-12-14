@@ -102,9 +102,11 @@ def update_limine(root, esp_mount):
             name = "/+AyusOS Rolling Release"
         kept.append(name + "\n" + body)
     entries = "".join(kept).lstrip("/")
-    if not re.search(r"(?m)^//linux-", entries):
-        raise RuntimeError("No Limine kernel entry found")
-    theme = (ASSETS / "limine-branding.conf").read_text()
+    menu = [line.strip() for line in ("/" + entries).splitlines() if line.strip().startswith("/")]
+    index = next((i for i, line in enumerate(menu, 1) if line.startswith("//linux-")), None)
+    if not index:
+        raise RuntimeError("Unexpected boot menu " + repr(menu[:5]))
+    theme = (ASSETS / "limine-branding.conf").read_text().replace("default_entry: 2", "default_entry: " + str(index))
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
     header_lines = [line for line in header.splitlines()
