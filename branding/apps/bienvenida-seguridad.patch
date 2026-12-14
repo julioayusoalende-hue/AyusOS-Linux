@@ -1,0 +1,166 @@
+diff --git a/i18n/en/cachyos_hello.ftl b/i18n/en/cachyos_hello.ftl
+index db5e38f..8ccd456 100644
+--- a/i18n/en/cachyos_hello.ftl
++++ b/i18n/en/cachyos_hello.ftl
+@@ -121,3 +121,14 @@ welcome-title = Welcome to AyusOS Rolling!
+ welcome-body = Find the installation guide, documentation and support for AyusOS Rolling on GitHub.
+ 
+ ayusos-kernel-manager-title = AyusOS Kernel Manager
++
++security-recovery = Security and recovery
++secure-boot-active = Secure Boot is enabled.
++secure-boot-inactive = Secure Boot is disabled. You can enable it with sbctl and Limine.
++secure-boot-unavailable = Secure Boot is not available on this machine or cannot be checked.
++snapshots-active = Snapshots enabled ({ $count }). They appear as bootable entries in the Limine menu so you can roll back if something breaks.
++snapshots-inactive = Snapshots are not configured. With Btrfs they are enabled automatically during installation.
++configure-secure-boot-title = Configure Secure Boot
++open-limine-editor-title = Open Limine Editor
++firmware-status = Firmware updates are checked with fwupd.
++firmware-updates-title = Check for firmware updates
+diff --git a/i18n/es/cachyos_hello.ftl b/i18n/es/cachyos_hello.ftl
+index 7b4187d..6cebeae 100644
+--- a/i18n/es/cachyos_hello.ftl
++++ b/i18n/es/cachyos_hello.ftl
+@@ -106,3 +106,14 @@ welcome-title = ¡Bienvenido a AyusOS Rolling!
+ welcome-body = Consulta la guía de instalación, la documentación y el soporte de AyusOS Rolling en GitHub.
+ 
+ ayusos-kernel-manager-title = AyusOS Gestor de núcleos
++
++security-recovery = Seguridad y recuperación
++secure-boot-active = Secure Boot está activado.
++secure-boot-inactive = Secure Boot está desactivado. Puedes activarlo con sbctl y Limine.
++secure-boot-unavailable = Secure Boot no está disponible en este equipo o no se puede comprobar.
++snapshots-active = Snapshots activos ({ $count }). Aparecen como entradas arrancables en el menú de Limine para volver atrás si algo falla.
++snapshots-inactive = Los snapshots no están configurados. Con Btrfs se activan automáticamente al instalar.
++configure-secure-boot-title = Configurar Secure Boot
++open-limine-editor-title = Abrir Limine Editor
++firmware-status = Las actualizaciones de firmware se comprueban con fwupd.
++firmware-updates-title = Buscar actualizaciones de firmware
+diff --git a/src/pages/mod.rs b/src/pages/mod.rs
+index 663a54b..8caea10 100644
+--- a/src/pages/mod.rs
++++ b/src/pages/mod.rs
+@@ -169,6 +169,107 @@ fn create_utilities_section(builder: &Builder) -> gtk::Box {
+     topbox
+ }
+ 
++fn secure_boot_status() -> String {
++    let Ok(entries) = std::fs::read_dir("/sys/firmware/efi/efivars") else {
++        return fl!("secure-boot-unavailable");
++    };
++    for entry in entries.flatten() {
++        if entry.file_name().to_string_lossy().starts_with("SecureBoot-") {
++            return match std::fs::read(entry.path()) {
++                Ok(bytes) if bytes.last() == Some(&1) => fl!("secure-boot-active"),
++                Ok(_) => fl!("secure-boot-inactive"),
++                Err(_) => fl!("secure-boot-unavailable"),
++            };
++        }
++    }
++    fl!("secure-boot-unavailable")
++}
++
++fn snapshot_count() -> Option<usize> {
++    if !Path::new("/etc/snapper/configs/root").exists() {
++        return None;
++    }
++    let count = std::fs::read_dir("/.snapshots")
++        .map(|entries| {
++            entries
++                .flatten()
++                .filter(|entry| {
++                    entry.file_name().to_string_lossy().chars().all(|c| c.is_ascii_digit())
++                })
++                .count()
++        })
++        .unwrap_or(0);
++    Some(count)
++}
++
++fn status_label(text: &str) -> gtk::Label {
++    let label = gtk::Label::new(None);
++    label.set_line_wrap(true);
++    label.set_justify(gtk::Justification::Center);
++    label.set_text(text);
++    label
++}
++
++fn create_security_section() -> gtk::Box {
++    let topbox = gtk::Box::new(gtk::Orientation::Vertical, 2);
++    let button_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
++    let label = gtk::Label::new(None);
++    label.set_line_wrap(true);
++    label.set_justify(gtk::Justification::Center);
++    label.set_text(&fl!("security-recovery"));
++    topbox.pack_start(&label, true, false, 1);
++
++    topbox.pack_start(&status_label(&secure_boot_status()), true, false, 1);
++
++    let snapshots_label = gtk::Label::new(None);
++    snapshots_label.set_line_wrap(true);
++    snapshots_label.set_justify(gtk::Justification::Center);
++    match snapshot_count() {
++        Some(count) => {
++            snapshots_label.set_text(&fl!("snapshots-active", count = count.to_string()))
++        }
++        None => snapshots_label.set_text(&fl!("snapshots-inactive")),
++    }
++    topbox.pack_start(&snapshots_label, true, false, 1);
++
++    if Path::new("/usr/bin/fwupdmgr").exists() {
++        topbox.pack_start(&status_label(&fl!("firmware-status")), true, false, 1);
++    }
++
++    if Path::new("/usr/bin/sbctl").exists() {
++        let secure_boot_btn = create_gtk_button!("configure-secure-boot-title");
++        secure_boot_btn.connect_clicked(|_| {
++            std::thread::spawn(move || {
++                crate::gui::run_command("sbctl status", true);
++            });
++        });
++        button_box.pack_start(&secure_boot_btn, true, true, 2);
++    }
++    if Path::new("/usr/bin/limine-editor").exists() {
++        let limine_btn = create_gtk_button!("open-limine-editor-title");
++        limine_btn.connect_clicked(|_| {
++            std::thread::spawn(move || {
++                let _ = utils::spawn_detached("/usr/bin/limine-editor");
++            });
++        });
++        button_box.pack_start(&limine_btn, true, true, 2);
++    }
++    if Path::new("/usr/bin/fwupdmgr").exists() {
++        let firmware_btn = create_gtk_button!("firmware-updates-title");
++        firmware_btn.connect_clicked(|_| {
++            std::thread::spawn(move || {
++                crate::gui::run_command("fwupdmgr refresh; fwupdmgr get-updates", false);
++            });
++        });
++        button_box.pack_start(&firmware_btn, true, true, 2);
++    }
++
++    button_box.set_halign(gtk::Align::Fill);
++    topbox.pack_end(&button_box, true, true, 5);
++    topbox.set_hexpand(true);
++    topbox
++}
++
+ fn create_apps_section() -> Option<gtk::Box> {
+     let topbox = gtk::Box::new(gtk::Orientation::Vertical, 2);
+     let box_collection = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+@@ -249,6 +350,7 @@ pub fn create_tweaks_page(builder: &Builder) {
+ 
+     let options_section_box = tweaks::create_options_section();
+     let fixes_section_box = create_utilities_section(builder);
++    let security_section_box = create_security_section();
+     let apps_section_box_opt = create_apps_section();
+ 
+     let child_name = "tweaksBrowserpage";
+@@ -263,6 +365,7 @@ pub fn create_tweaks_page(builder: &Builder) {
+ 
+     box_collection.pack_start(&options_section_box, false, false, 10);
+     box_collection.pack_start(&fixes_section_box, false, false, 10);
++    box_collection.pack_start(&security_section_box, false, false, 10);
+ 
+     if let Some(apps_section_box) = apps_section_box_opt {
+         box_collection.pack_end(&apps_section_box, false, false, 10);
