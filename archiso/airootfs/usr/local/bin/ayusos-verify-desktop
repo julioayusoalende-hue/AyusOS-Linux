@@ -1,6 +1,9 @@
 #!/bin/bash
 set -eu
 pacman -Q ayusos-apps ayusos-branding
+test -x /usr/lib/ayusos/protect-profile
+test -s /etc/xdg/autostart/ayusos-migrate.desktop
+pacman -Q limine-editor
 pacman-conf --repo ayusos Server
 test -s /etc/skel/.config/ghostty/config.ghostty
 cmp "$HOME/.config/ghostty/config.ghostty" /etc/skel/.config/ghostty/config.ghostty

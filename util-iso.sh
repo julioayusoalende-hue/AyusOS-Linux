@@ -307,6 +307,11 @@ EOF
         [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
             || die "Bienvenida no reconoce la ISO estable"
         local welcome_owner
+        sudo test -x "$built_root/usr/lib/ayusos/protect-profile" || die "Paquete sin protección del perfil"
+        sudo test -s "$built_root/usr/local/bin/ayusos-preflight" || die "Falta la comprobación de firmas"
+        sudo awk '/^- exec:/ {getline; if ($2 == "shellprocess@ayusos_preflight") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "La verificación debe preceder al particionado"
+        g++ -fPIC -std=c++17 "$src_dir/tests/confirm-es.cpp" -o "$work_dir/check-es" $(pkg-config --cflags --libs Qt6Core) || die "No se pudo compilar el control de traducciones"
+        "$work_dir/check-es" "$built_root/usr/share/calamares/lang/calamares_es.qm" || die "Botón Regresar incorrecto"
         welcome_owner=$(sudo chroot "$built_root" /usr/bin/pacman -Qoq \
             /usr/bin/cachyos-hello /usr/share/applications/cachyos-hello.desktop | sort -u)
         [[ $welcome_owner == ayusos-apps ]] \
