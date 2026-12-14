@@ -30,7 +30,7 @@ jobs:
           repository: julioayusoalende-hue/AyusOS-Rolling
           ref: 9f11aebeadab8ea62ab51bceeeb8e10dfe3ab260
           persist-credentials: false
-      - name: Sincronizar las imágenes estables con las verificadas en GitHub
+      - name: Sincronizar las imágenes estables y comprobar la integridad de la ISO 1.5
         id: list
         env:
           REQUESTED_TAG: ${{ inputs.tag }}
