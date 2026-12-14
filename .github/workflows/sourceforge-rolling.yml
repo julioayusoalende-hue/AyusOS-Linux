@@ -30,7 +30,7 @@ jobs:
           repository: julioayusoalende-hue/AyusOS-Rolling
           ref: 274cfac5dca4951fce5f3a07a030bfc69e7b3919
           persist-credentials: false
-      - name: Sincronizar la ISO estable con Bienvenida corregida
+      - name: Sincronizar las imágenes estables con las verificadas en GitHub
         id: list
         env:
           REQUESTED_TAG: ${{ inputs.tag }}
