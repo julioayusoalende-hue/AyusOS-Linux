@@ -110,21 +110,22 @@ jobs:
           printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$ssh_dir/known_hosts"
           remote="$SF_USER@frs.sourceforge.net"
           directory="/home/frs/project/ayusos-linux/rolling/${TAG#v}"
-          # SourceForge's rsync server does not support --mkpath.
-          sftp -b - -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
-              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" "$remote" <<EOF
-          -mkdir ${directory%/*}
-          -mkdir $directory
-          cd $directory
-          EOF
           cd "$RUNNER_TEMP/rolling"
-          for attempt in 1 2 3; do
+          for attempt in {1..6}; do
               if rsync -tc --partial-dir=.rsync-partial --chmod=F644,D755 \
                   -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
                   -- ./*.iso ./*.iso.sha256 "$remote:$directory/"; then
                   exit 0
               fi
-              sleep "$((attempt*10))"
+              if ((attempt == 6)); then break; fi
+          # SourceForge's rsync server does not support --mkpath.
+          sftp -b - -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" "$remote" <<EOF || echo "Se reintentará la sincronización"
+          -mkdir ${directory%/*}
+          -mkdir $directory
+          cd $directory
+          EOF
+              sleep "$((attempt*20))"
           done
           exit 1
 
