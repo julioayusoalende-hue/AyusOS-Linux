@@ -279,6 +279,7 @@ EOF
             usr/local/bin/ayusos-trash-defaults \
             usr/local/bin/ayusos-brand-launchers \
             usr/local/bin/ayusos-release \
+            usr/local/bin/ayusos-verify-desktop \
             usr/local/share/ayusos/os-release \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \

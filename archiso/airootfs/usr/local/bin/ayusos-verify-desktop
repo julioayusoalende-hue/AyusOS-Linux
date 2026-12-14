@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+pacman -Q ayusos-apps ayusos-branding
+pacman-conf --repo ayusos Server
+test -s /etc/skel/.config/ghostty/config.ghostty
+cmp "$HOME/.config/ghostty/config.ghostty" /etc/skel/.config/ghostty/config.ghostty
+echo "Defaults verified"
+sleep 60

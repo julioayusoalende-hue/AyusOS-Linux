@@ -31,6 +31,7 @@ FILES = (
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-release",
+    "usr/local/bin/ayusos-verify-desktop",
     "usr/local/share/ayusos/os-release",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
@@ -44,6 +45,7 @@ EXECUTABLES = {
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-release",
+    "usr/local/bin/ayusos-verify-desktop",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
     "usr/local/bin/arch-update",
@@ -80,27 +82,17 @@ def update_limine(root, esp_mount):
     if not config.is_file():
         return
     original = config.read_text()
-    machine_id = (root / "etc/machine-id").read_text().strip()
-    marker = f"comment: machine-id={machine_id}"
-    if not machine_id or marker not in (line.strip() for line in original.splitlines()):
-        return
-
     header, separator, entries = original.partition("\n/")
     title, _, children = entries.partition("\n")
-    if title not in ("+CachyOS", "+AyusOS Rolling", "+AyusOS Rolling Release"):
-        return
-
-    # The kernel generator needs the machine ID on that folder to reuse it.
-    if children.split("\n", 1)[0].strip() == marker:
-        children = children.partition("\n")[2]
-    entries = "+AyusOS Rolling Release\n    " + marker + "\n" + children
-
+    # Keep generator comments and machine IDs intact, even on first boot.
+    if title.strip().lstrip("+") not in ("CachyOS", "AyusOS", "AyusOS Rolling", "AyusOS Rolling Release"):
+        raise RuntimeError("Unexpected Limine root entry: " + title)
+    first = next((line.strip() for line in children.splitlines()
+                  if line.strip().startswith("/")), "")
+    if not first.startswith("//linux-"):
+        raise RuntimeError("Missing first Limine kernel: " + first)
+    entries = "+AyusOS Rolling Release\n" + children
     theme = (ASSETS / "limine-branding.conf").read_text()
-    # Select a bootable child by name even when the firmware adds menu entries.
-    kernel = next((line[2:].strip() for line in children.splitlines()
-                   if line.startswith("//linux-")), None)
-    if kernel:
-        theme = theme.replace("default_entry: 2", f"default_entry: AyusOS Rolling Release/{kernel}")
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
     header_lines = [line for line in header.splitlines()
@@ -177,5 +169,8 @@ def run():
          '(set -C; cat /etc/skel/.config/ghostty/config.ghostty > "$dir/config.ghostty"); fi']
     )
     esp = storage.value("efiSystemPartition")
-    if storage.value("packagechooser_bootloader") == "limine" and esp:
-        update_limine(root, esp)
+    if storage.value("packagechooser_bootloader") == "limine" or esp:
+        for mount in dict.fromkeys(filter(None, (esp, "/boot", "/efi", "/boot/efi"))):
+            if (root / mount.lstrip("/") / "limine.conf").is_file():
+                update_limine(root, mount)
+                break
