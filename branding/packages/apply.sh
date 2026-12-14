@@ -4,7 +4,7 @@ set -euo pipefail
 root=${1:-/}
 root=${root%/}
 profile="$root/usr/share/ayusos-profile"
-cp -a -- "$profile/." "$root/"
+"$root/usr/lib/ayusos/protect-profile" "${root:-/}"
 
 # Retire files deployed outside pacman's ownership by the first AyusOS images.
 wallpapers="$root/usr/local/share/wallpapers"

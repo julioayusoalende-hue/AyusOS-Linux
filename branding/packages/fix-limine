@@ -8,7 +8,7 @@ for esp in /boot /efi /boot/efi; do
     grep -Fxq 'timeout: 4' "$f" || continue
     grep -Fxq 'default_entry: 2' "$f" || continue
     line=$(awk '
-      /^\// {
+      /^\/[^\/]/ {
         if (++n<=2 && $0!="/+AyusOS Rolling Release") exit
         if (n==1) first=NR
         if (n==3) exit

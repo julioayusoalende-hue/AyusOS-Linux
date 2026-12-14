@@ -91,6 +91,7 @@ install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
 install -Dm644 "$project/branding/packages/config.ghostty" "$profile/etc/skel/.config/ghostty/config.ghostty"
 install -Dm755 "$project/branding/packages/migrate-user" "$stage/branding/usr/lib/ayusos/migrate-user"
+install -Dm755 "$project/branding/packages/protect-profile" "$stage/branding/usr/lib/ayusos/protect-profile"
 install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/ayusos/fix-limine"
 install -Dm644 "$project/branding/packages/migrate.desktop" "$stage/branding/etc/xdg/autostart/ayusos-migrate.desktop"
 cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
@@ -112,7 +113,10 @@ install -m644 "$limine_package" "$output/"
 # Snapshots arrancables con Limine: limine-snapper-sync se compila desde su
 # PKGBUILD de AUR y se publica en el mismo repositorio firmado.
 snapper_src="$stage/limine-snapper-sync"
-git clone --quiet --depth 1 https://aur.archlinux.org/limine-snapper-sync.git "$snapper_src"
+git init -q "$snapper_src"
+git -C "$snapper_src" fetch -q --depth 1 https://aur.archlinux.org/limine-snapper-sync.git "${SNAPPER_REVISION:-HEAD}"
+git -C "$snapper_src" checkout -q --detach FETCH_HEAD
+if [[ -n ${SNAPPER_REVISION:-} ]]; then [[ $(git -C "$snapper_src" rev-parse HEAD) == "$SNAPPER_REVISION" ]]; fi
 (cd "$snapper_src" && PKGDEST="$output" makepkg --nodeps --noconfirm)
 snapper_package=$(printf '%s\n' "$output"/limine-snapper-sync-*.pkg.tar.zst)
 [[ -f $snapper_package ]]

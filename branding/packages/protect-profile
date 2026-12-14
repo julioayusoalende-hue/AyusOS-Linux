@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+root=${1:-/}
+root=${root%/}
+profile="$root/usr/share/ayusos-profile"
+state="$root/var/lib/ayusos/defaults"
+# Refresh packaged resources, but only replace unchanged configuration files.
+cp -a -- "$profile/usr" "$root/"
+while IFS= read -r -d '' src; do
+    rel=${src#"$profile/"}
+    dest="$root/$rel"
+    saved="$state/$rel"
+    if [[ -L $dest || ( -e $dest && ! -f $dest ) ]]; then continue; fi
+    if [[ -f $dest ]] && ! cmp -s "$src" "$dest" && ! cmp -s "$saved" "$dest"; then
+        printf 'AyusOS: se conserva %s\n' "$dest"
+        continue
+    fi
+    if [[ ! -e $dest && -f $saved ]]; then continue; fi
+    if ! cmp -s "$src" "$dest"; then install -Dm644 "$src" "$dest"; fi
+    install -Dm644 "$src" "$saved"
+done < <(find "$profile/etc" -type f -print0)
