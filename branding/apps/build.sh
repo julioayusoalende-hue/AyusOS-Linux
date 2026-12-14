@@ -27,6 +27,7 @@ git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-icono.p
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-canal-iso.patch"
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-channel-check.patch"
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-seguridad.patch"
+git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-secciones.patch"
 git -C "$build_root/software" apply "$project/branding/apps/software-icono.patch"
 
 icons="$project/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps"

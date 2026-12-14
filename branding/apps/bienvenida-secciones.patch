@@ -1,0 +1,29 @@
+--- a/src/pages/mod.rs
++++ b/src/pages/mod.rs
+@@ -211,7 +211,9 @@
+ }
+ 
+ fn create_security_section() -> gtk::Box {
++    let section_name = "tweaksBrowserpage_security";
+     let topbox = gtk::Box::new(gtk::Orientation::Vertical, 2);
++    topbox.set_widget_name(section_name);
+     let button_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+     let label = gtk::Label::new(None);
+     label.set_line_wrap(true);
+--- a/src/pages/i18n.rs
++++ b/src/pages/i18n.rs
+@@ -101,7 +101,13 @@
+                 "tweaksBrowserpage_apps" => {
+                     update_translation_apps_section(&section_box);
+                 },
+-                _ => panic!("Unknown widget!"),
++                "tweaksBrowserpage_security" => {
++                    let updated = super::create_security_section();
++                    content.remove(&section_box);
++                    content.pack_start(&updated, false, false, 10);
++                    updated.show_all();
++                },
++                other => eprintln!("Untranslated section: {}", other),
+             }
+         }
+     }
