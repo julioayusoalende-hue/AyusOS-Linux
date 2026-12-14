@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix: ${{ fromJSON(needs.pending.outputs.releases) }}
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       TAG: ${{ matrix.tag }}
@@ -111,7 +111,7 @@ jobs:
           remote="$SF_USER@frs.sourceforge.net"
           directory="/home/frs/project/ayusos-linux/rolling/${TAG#v}"
           cd "$RUNNER_TEMP/rolling"
-          for attempt in {1..3}; do
+          for attempt in 1 2 3; do
               if rsync -tc --partial-dir=.rsync-partial --chmod=F644,D755 \
                   -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
                   -- ./*.iso ./*.iso.sha256 "$remote:$directory/"; then
@@ -125,7 +125,7 @@ jobs:
           -mkdir $directory
           cd $directory
           EOF
-              sleep "$((attempt*20))"
+              sleep "$((attempt*60))"
           done
           exit 1
 
