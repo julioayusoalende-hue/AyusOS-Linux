@@ -30,7 +30,7 @@ jobs:
           repository: julioayusoalende-hue/AyusOS-Rolling
           ref: 274cfac5dca4951fce5f3a07a030bfc69e7b3919
           persist-credentials: false
-      - name: Buscar releases públicas pendientes
+      - name: Sincronizar releases pendientes y verificar AyusOS Rolling 1.5
         id: list
         env:
           REQUESTED_TAG: ${{ inputs.tag }}
