@@ -110,7 +110,7 @@ def update_limine(root, esp_mount):
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
     header_lines = [line for line in header.splitlines()
-                    if line.partition(":")[0].strip().lower() not in keys and line.strip() != marker]
+                    if line.partition(":")[0].strip().lower() not in keys]
     copy_file(ASSETS / "arranque.png", boot / "ayusos-arranque.png")
     staged = config.with_name("limine.conf.ayusos-new")
     staged.write_text("\n".join(header_lines).rstrip() + "\n" + theme.rstrip() + "\n" + separator + entries)
