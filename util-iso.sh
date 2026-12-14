@@ -295,6 +295,9 @@ EOF
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
     if [[ $iso_channel == stable ]]; then
+        sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
+        [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
+            || die "Bienvenida no reconoce la ISO estable"
         local welcome_owner
         welcome_owner=$(sudo chroot "$built_root" /usr/bin/pacman -Qoq \
             /usr/bin/cachyos-hello /usr/share/applications/cachyos-hello.desktop | sort -u)

@@ -210,6 +210,7 @@ jobs:
           QT_TESTCASES_DIR: "./testcases"
           QUICKEMU_DISPLAY: "none"
           QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: ${{ inputs.release_channel || (github.ref_name == 'release/rolling-1.5.1' && 'stable' || 'testing') }}
           TEST_BOOTLOADER: "${{ matrix.bootloader }}"
           TEST_FILESYSTEM: "${{ matrix.filesystem }}"
 

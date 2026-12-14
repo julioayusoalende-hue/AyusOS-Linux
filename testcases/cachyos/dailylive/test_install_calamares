@@ -108,6 +108,24 @@ function test_launch_calamares() {
         qt_test_fail "The AyusOS Live desktop did not display the green wallpaper"
         return 1
     fi
+    # Exercise Hello's focused install button, without dismissing any dialog.
+    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_BOOTLOADER == grub && $TEST_FILESYSTEM == ext4 ]]; then
+        qt_send_key_combo "spc"
+        for attempt in {1..48}; do
+            qt_wait_for_seconds 5
+            qt_screenshot_ppm "$FUNCNAME"
+            if qt_search_screenshot "$FUNCNAME" "testing ISO\|ISO de prueba\|Calamares install type"; then
+                qt_test_fail "Unexpected installer warning on stable image"
+                return 1
+            fi
+            if qt_search_screenshot "$FUNCNAME" "$text_calamares_welcome"; then
+                qt_echo "Stable Hello launched Calamares without confirmation"
+                return 0
+            fi
+        done
+        qt_test_fail "Hello did not open the installer"
+        return 1
+    fi
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_screenshot_ppm "$FUNCNAME"
