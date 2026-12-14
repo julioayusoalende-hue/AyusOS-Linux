@@ -21,3 +21,12 @@ export PATH="$tmp:$PATH"
 bash "$tmp/check"
 grep -Fxq 'Server = https://backup.example/repo/$arch_v3/$repo' "$tmp/cachyos-v3-mirrorlist"
 if FAIL_ALL=1 bash "$tmp/check"; then exit 1; fi
+
+# Test the installer patch twice, and reject an unrecognizable upstream module.
+patch=archiso/airootfs/usr/local/bin/ayusos-calamares-quiet-umount
+printf '%s\n' '    subprocess.check_call(["umount", "-v", root_mount_point])' > "$tmp/mount.py"
+bash "$patch" "$tmp/mount.py"
+grep -Fxq '    subprocess.check_call(["umount", root_mount_point])' "$tmp/mount.py"
+bash "$patch" "$tmp/mount.py"
+printf '%s\n' 'unexpected upstream code' > "$tmp/mount.py"
+if bash "$patch" "$tmp/mount.py"; then exit 1; fi

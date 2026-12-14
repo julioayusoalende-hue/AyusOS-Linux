@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+module=${1:-/usr/lib/calamares/modules/mount/main.py}
+before='subprocess.check_call(["umount", "-v", root_mount_point])'
+after='subprocess.check_call(["umount", root_mount_point])'
+
+if grep -Fq -- "$before" "$module"; then
+    sed -i 's/subprocess\.check_call(\["umount", "-v", root_mount_point\])/subprocess.check_call(["umount", root_mount_point])/' "$module"
+elif ! grep -Fq -- "$after" "$module"; then
+    printf '%s\n' "No se reconoce el desmontaje Btrfs de Calamares: $module" >&2
+    exit 1
+fi

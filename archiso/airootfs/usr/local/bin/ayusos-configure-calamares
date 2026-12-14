@@ -6,6 +6,10 @@ settings="/usr/share/calamares/settings_${mode}.conf"
 destination=/etc/calamares/settings.conf
 grep -Eq '^[[:space:]]+- bootloader[[:space:]]*$' "$settings"
 
+# The Btrfs mount job can lose its logging pipe while umount -v writes to it.
+# Suppress only the success chatter: check_call still propagates real failures.
+bash /usr/local/bin/ayusos-calamares-quiet-umount
+
 generated=$(mktemp)
 trap 'unlink "$generated"' EXIT
 sed -E \
