@@ -28,15 +28,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Rolling
-          ref: 9f11aebeadab8ea62ab51bceeeb8e10dfe3ab260
+          ref: 25738721bedc9cb532c403047e548e77d9aaa1c4
           persist-credentials: false
       - name: Sincronizar las imágenes estables y comprobar la integridad de la ISO 1.5
         id: list
         env:
+          GH_TOKEN: ${{ github.token }}
           REQUESTED_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          releases=$(bash scripts/sourceforge.sh list "$REQUESTED_TAG")
+          releases=$(bash scripts/sourceforge.sh list "$REQUESTED_TAG" | jq -c 'del(.include[].marker)')
           if [[ -n "$REQUESTED_TAG" && "$releases" == '{"include":[]}' ]]; then
               echo 'La etiqueta indicada no tiene los archivos públicos necesarios.'
               exit 1
@@ -63,7 +64,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Rolling
-          ref: 9f11aebeadab8ea62ab51bceeeb8e10dfe3ab260
+          ref: 25738721bedc9cb532c403047e548e77d9aaa1c4
           persist-credentials: false
       - name: Comprobar si SourceForge ya tiene la ISO
         id: existing
@@ -93,6 +94,7 @@ jobs:
           fi
           test "$(stat -c %s "$ISO")" = "$SIZE"
           sha256sum --strict --check "$ISO.sha256"
+          curl -fsSL --retry 3 "$RELEASE/$TAG/$ISO.sha256" | cmp - "$ISO.sha256"
 
       - name: Subir la ISO completa a SourceForge
         if: steps.existing.outputs.verified != 'true'
