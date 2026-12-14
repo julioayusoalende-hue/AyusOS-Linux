@@ -1,0 +1,34 @@
+diff --git a/src/installer.rs b/src/installer.rs
+index 9955886..1f2dcf5 100644
+--- a/src/installer.rs
++++ b/src/installer.rs
+@@ -36,9 +36,12 @@ fn http_get(url: &str) -> reqwest::Result<reqwest::blocking::Response> {
+     reqwest::blocking::Client::builder().timeout(HTTP_TIMEOUT).build()?.get(url).send()
+ }
+ 
++pub fn stable_channel() -> bool {
++    fs::read_to_string("/etc/ayusos-iso-channel").unwrap_or_default().trim() == "stable"
++}
++
+ fn release_channel_check() -> CheckOutcome {
+-    let channel = fs::read_to_string("/etc/ayusos-iso-channel").unwrap_or_default();
+-    if channel.trim() == "stable" {
++    if stable_channel() {
+         CheckOutcome::Pass
+     } else {
+         CheckOutcome::Warn(fl!("testing-iso-warning"))
+diff --git a/src/main.rs b/src/main.rs
+index cdfcd91..d87d5d1 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -76,6 +76,10 @@ fn get_preferences() -> serde_json::Value {
+ }
+ 
+ fn main() {
++    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--ayusos-iso-channel")) {
++        println!("{}", if installer::stable_channel() { "stable" } else { "testing" });
++        return;
++    }
+     // Setup logger.
+     let _guard = logger::setup_logger();
+ 
