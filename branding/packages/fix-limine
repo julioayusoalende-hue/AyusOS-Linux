@@ -1,0 +1,29 @@
+#!/bin/bash
+set -eu
+# Only the duplicated empty 1.5 folder. Preserve custom layouts and other OSes.
+for esp in /boot /efi /boot/efi; do
+    f=$esp/limine.conf
+    [[ -f $f && ! -L $f && ! -e $f.ayusos-15.bak && ! -L $f.ayusos-15.bak ]] || continue
+    grep -Fxq 'interface_branding: AyusOS Rolling Release' "$f" || continue
+    grep -Fxq 'timeout: 4' "$f" || continue
+    grep -Fxq 'default_entry: 2' "$f" || continue
+    line=$(awk '
+      /^\// {
+        if (++n<=2 && $0!="/+AyusOS Rolling Release") exit
+        if (n==1) first=NR
+        if (n==3) exit
+        next
+      }
+      n && /^[[:space:]]*($|#|comment:)/ {next}
+      n==1 {exit}
+      n==2 {if ($0 ~ /^[[:space:]]*\/\/linux-/) print first; exit}
+    ' "$f")
+    [[ -n $line ]] || continue
+    tmp=$(mktemp "$esp/.ayusos-limine.XXXXXX")
+    trap 'unlink "$tmp"' EXIT
+    sed "${line}d" "$f" > "$tmp"
+    cp -n "$f" "$f.ayusos-15.bak"
+    cmp "$f" "$f.ayusos-15.bak"
+    mv -T "$tmp" "$f"
+    trap - EXIT
+done

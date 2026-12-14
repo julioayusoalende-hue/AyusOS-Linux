@@ -89,6 +89,10 @@ wallpapers="$profile/usr/local/share/wallpapers"
 install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
 install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
+install -Dm644 "$project/branding/packages/config.ghostty" "$profile/etc/skel/.config/ghostty/config.ghostty"
+install -Dm755 "$project/branding/packages/migrate-user" "$stage/branding/usr/lib/ayusos/migrate-user"
+install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/ayusos/fix-limine"
+install -Dm644 "$project/branding/packages/migrate.desktop" "$stage/branding/etc/xdg/autostart/ayusos-migrate.desktop"
 cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
 (cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)
 

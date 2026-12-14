@@ -36,3 +36,4 @@ for id in falla-de-jade anillo-de-bruma; do
 done
 "$root/usr/local/bin/ayusos-release" "${root:-/}"
 "$root/usr/local/bin/ayusos-brand-launchers" "${root:-/}"
+if [[ -z $root ]]; then /usr/lib/ayusos/fix-limine; fi

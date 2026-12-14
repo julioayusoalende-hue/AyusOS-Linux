@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=AyusOS · Ajustes iniciales 1.5
+Exec=/usr/lib/ayusos/migrate-user
+OnlyShowIn=KDE;
+NoDisplay=true

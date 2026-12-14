@@ -1,0 +1,29 @@
+#!/bin/bash
+set -eu
+umask 077
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/ayusos
+[ ! -e "$state/desktop-1.5" ] || exit 0
+skel=/etc/skel/.config
+mkdir -p "$state" "$cfg/ghostty" "$cfg/autostart"
+absent() { [[ ! -e "$1" && ! -L "$1" ]]; }
+copy_default() {
+    local src=$1 dest=$2 tmp
+    test -s "$src"
+    tmp=$(mktemp "$dest.tmp.XXXXXX")
+    if ! cat "$src" > "$tmp" || ! ln -T "$tmp" "$dest"; then
+        unlink "$tmp"
+        return 1
+    fi
+    unlink "$tmp"
+}
+if absent "$cfg/ghostty/config" && absent "$cfg/ghostty/config.ghostty"; then
+    copy_default "$skel/ghostty/config.ghostty" "$cfg/ghostty/config.ghostty"
+fi
+hello=autostart/cachyos-hello.desktop
+if absent "$cfg/$hello" && absent "$cfg/autostart/ayusos-hello.desktop" && absent "$cfg/cachyos-hello"; then
+    copy_default "$skel/$hello" "$cfg/$hello"
+    touch "$state/desktop-1.5"
+    exec /usr/local/bin/ayusos-app bienvenida
+fi
+touch "$state/desktop-1.5"
