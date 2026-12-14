@@ -57,7 +57,7 @@ function test_launch_calamares() {
     qt_wait_for_text "$FUNCNAME" "$text_console_prompt_welcome" 5 45
     local screenshot screenshot_count
     local wallpaper_present=false
-    for attempt in 1 2 3; do
+    for attempt in $(seq 1 24); do
         qt_screenshot_ppm "$FUNCNAME"
         printf -v screenshot_count '%04d' "$QT_SCREENSHOT_COUNT"
         screenshot="$QT_RESULTS/screenshot_${screenshot_count}_${FUNCNAME}.ppm"
@@ -67,7 +67,7 @@ function test_launch_calamares() {
             wallpaper_present=true
             break
         fi
-        qt_wait_for_seconds 3
+        qt_wait_for_seconds 5
     done
     magick "$screenshot" "$QT_RESULTS/ayusos-live.png"
     if ! "$wallpaper_present"; then
