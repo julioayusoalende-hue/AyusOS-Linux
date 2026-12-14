@@ -87,11 +87,23 @@ def update_limine(root, esp_mount):
     # Keep generator comments and machine IDs intact, even on first boot.
     if title.strip().lstrip("+") not in ("CachyOS", "AyusOS", "AyusOS Rolling", "AyusOS Rolling Release"):
         raise RuntimeError("Unexpected Limine root entry: " + title)
-    first = next((line.strip() for line in children.splitlines()
-                  if line.strip().startswith("/")), "")
-    if not first.startswith("//linux-"):
-        raise RuntimeError("Missing first Limine kernel: " + first)
-    entries = "+AyusOS Rolling Release\n" + children
+    # A pre-seeded folder can precede the one populated by limine-update.
+    # Remove only empty AyusOS folders, never a kernel or another OS.
+    import re
+    sections = re.split(r"(?m)(?=^/[^/])", "/" + entries)
+    kept = []
+    for section in sections:
+        if not section.strip():
+            continue
+        name, _, body = section.partition("\n")
+        if name.strip().lstrip("/+") in ("CachyOS", "AyusOS", "AyusOS Rolling", "AyusOS Rolling Release"):
+            if not any(line.strip() and not line.strip().lower().startswith(("#", "comment:")) for line in body.splitlines()):
+                continue
+            name = "/+AyusOS Rolling Release"
+        kept.append(name + "\n" + body)
+    entries = "".join(kept).lstrip("/")
+    if not re.search(r"(?m)^//linux-", entries):
+        raise RuntimeError("No Limine kernel entry found")
     theme = (ASSETS / "limine-branding.conf").read_text()
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
