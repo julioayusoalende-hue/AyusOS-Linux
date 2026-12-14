@@ -30,7 +30,7 @@ jobs:
           repository: julioayusoalende-hue/AyusOS-Rolling
           ref: 25738721bedc9cb532c403047e548e77d9aaa1c4
           persist-credentials: false
-      - name: Sincronizar las imágenes estables y comprobar la integridad de la ISO 1.5
+      - name: Detectar imágenes estables pendientes de sincronización
         id: list
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,6 +73,44 @@ jobs:
               echo 'verified=true' >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Comprobar SSH y preparar el directorio de SourceForge
+        if: steps.existing.outputs.verified != 'true'
+        shell: bash
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$ssh_dir/known_hosts"
+          remote="$SF_USER@frs.sourceforge.net"
+          directory="/home/frs/project/ayusos-linux/rolling/${TAG#v}"
+          opts=(-o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts")
+          for delay in 0 60 180 360; do
+              sleep "$delay"
+              if sftp -b - -i "$ssh_dir/key" "${opts[@]}" "$remote" >"$ssh_dir/result" 2>"$ssh_dir/error" <<EOF
+          -mkdir ${directory%/*}
+          -mkdir $directory
+          cd $directory
+          EOF
+              then
+                  echo "Directorio de publicación accesible"
+                  exit 0
+              fi
+              tail -n 4 "$ssh_dir/error" >&2
+              if grep -Eq 'Permission denied|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|invalid format' "$ssh_dir/error"; then
+                  echo "::error::Revisar la identidad SSH o los permisos de publicación"
+                  exit 1
+              fi
+          done
+          echo "::error::SourceForge no permite abrir la sesión SFTP para $TAG. Publicación pendiente."
+          echo "No se pudo abrir la sesión de publicación para $TAG. La sincronización programada volverá a intentarlo." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
       - name: Descargar y verificar la ISO publicada
         if: steps.existing.outputs.verified != 'true'
         shell: bash
@@ -113,22 +151,16 @@ jobs:
           remote="$SF_USER@frs.sourceforge.net"
           directory="/home/frs/project/ayusos-linux/rolling/${TAG#v}"
           cd "$RUNNER_TEMP/rolling"
-          for attempt in 1 2 3; do
-              if rsync -tc --partial-dir=.rsync-partial --chmod=F644,D755 \
-                  -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
-                  -- ./*.iso ./*.iso.sha256 "$remote:$directory/"; then
+          for delay in 0 90 300; do
+              sleep "$delay"
+              curl -fsSL --retry 3 "$RELEASE/$TAG/$ISO.sha256" | cmp - "$ISO.sha256"
+              if rsync -tc --timeout=240 --partial-dir=.rsync-partial --chmod=F644,D755 \
+                  -e "ssh -i $ssh_dir/key -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+                  -- "$ISO" "$ISO.sha256" "$remote:$directory/"; then
                   exit 0
               fi
-              if ((attempt == 3)); then break; fi
-          # SourceForge's rsync server does not support --mkpath.
-          sftp -b - -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
-              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" "$remote" <<EOF || echo "Se reintentará la sincronización"
-          -mkdir ${directory%/*}
-          -mkdir $directory
-          cd $directory
-          EOF
-              sleep "$((attempt*60))"
           done
+          echo "::error::Transferencia incompleta para $TAG"
           exit 1
 
       - name: Verificar la publicación en SourceForge
