@@ -189,6 +189,14 @@ run_build() {
     [ -d "$outFolder/$_profile" ] || mkdir -p "$outFolder/$_profile"
     local live_root="${work_dir}/archiso/airootfs"
     local iso_channel="${AYUSOS_ISO_CHANNEL:-testing}"
+    # Spanish Qt catalog, pinned to the reviewed upstream translation.
+    local ts="$work_dir/calamares_es.ts"
+    curl -fsSL --retry 3 https://raw.githubusercontent.com/calamares/calamares/95aa33fd2f0ea6f081fe604fb84eb829fc806d86/lang/calamares_es.ts -o "$ts" || die "No se pudo obtener el catálogo español"
+    echo "29e899ab3a7fc4aaca45c051689db5133aa5ecac8d5b16a6a94fc8759f66a1ec  $ts" | sha256sum -c - || die "Catálogo español inválido"
+    sed -i 's|<translation>%Regresar</translation>|<translation>← \&amp;Regresar</translation>|' "$ts"
+    grep -Fq '← &amp;Regresar' "$ts" || die "Falta la flecha de Regresar"
+    mkdir -p "$live_root/usr/share/calamares/lang"
+    /usr/lib/qt6/bin/lrelease "$ts" -qm "$live_root/usr/share/calamares/lang/calamares_es.qm" || die "Error de traducción"
     case "$iso_channel" in
         stable|testing) printf '%s\n' "$iso_channel" > "$live_root/etc/ayusos-iso-channel" ;;
         *) die "Canal de ISO de AyusOS inválido: %s" "$iso_channel" ;;

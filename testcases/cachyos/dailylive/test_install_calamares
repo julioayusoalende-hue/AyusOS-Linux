@@ -109,7 +109,7 @@ function test_launch_calamares() {
         return 1
     fi
     # Exercise Hello's focused install button, without dismissing any dialog.
-    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_BOOTLOADER == grub && $TEST_FILESYSTEM == ext4 ]]; then
+    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_FILESYSTEM == ext4 ]]; then
         qt_send_key_combo "spc"
         for attempt in {1..48}; do
             qt_wait_for_seconds 5
@@ -323,7 +323,7 @@ function test_install_calamares() {
     test_calamares_users
     test_calamares_summary
     test_calamares_install
-    if [[ ${TEST_BOOTLOADER:-limine} == limine && ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then
+    if [[ ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then
         qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60
         test_installed_limine_editor
     else

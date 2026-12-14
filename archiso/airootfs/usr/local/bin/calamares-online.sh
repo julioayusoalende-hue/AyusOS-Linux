@@ -1,8 +1,6 @@
 #!/bin/bash
 
 main() {
-    # Remove current keyring first, to complete initiate it
-    sudo rm -rf /etc/pacman.d/gnupg
     if [[ -f /usr/share/pacman/keyrings/ayusos.gpg ]]; then
         sudo pacman-key --init && sudo pacman-key --populate archlinux cachyos ayusos || return 1
     fi
@@ -14,7 +12,7 @@ main() {
     sudo pacman -Sy --noconfirm archlinux-keyring cachyos-keyring
     # Also populate the keys, before starting the Installer, to avoid above issue
     sudo pacman-key --init
-    sudo pacman-key --populate archlinux cachyos
+    sudo pacman-key --populate archlinux cachyos ayusos || return 1
     # Also use timedatectl to sync the time with the hardware clock
     # There has been a bunch of reports, that the keyring was created in the future
     # Syncing appears to fix it
