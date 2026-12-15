@@ -60,4 +60,6 @@ teide-de-obsidiana|Teide de Obsidiana
 lavanda-de-la-alcarria|Lavanda de la Alcarria
 pulso-de-terminal|Pulso de Terminal
 blason-ayuso|Blasón de Ayuso
+templario|El templario de Ayuso
+tempestad|Tempestad del Atlántico
 PAIRS
