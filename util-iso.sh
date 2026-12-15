@@ -271,6 +271,12 @@ EOF
         <(find "$live_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         <(sudo find "$built_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         || die "La ISO no contiene exactamente la colección de fondos de AyusOS"
+    local spec
+    for spec in claro:images oscuro:images_dark; do
+        sudo cmp -s -- "$src_dir/branding/wallpapers/blason-ayuso/${spec%:*}.jpg" \
+            "$built_root/usr/local/share/wallpapers/org.ayusos.wallpaper.blason-ayuso/contents/${spec#*:}/2560x1440.jpg" \
+            || die "Fondo Blasón de Ayuso ausente o alterado: %s" "$spec"
+    done
     local launcher_icon=usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
     sudo cmp -s -- "$live_root/$launcher_icon" "$built_root/$launcher_icon" \
         || die "La ISO no contiene el icono actualizado del lanzador AyusOS"
