@@ -46,6 +46,22 @@ io.calamares.calamares|Instalar AyusOS|ayusos-instalar
 DESKTOPS
 
 skeleton="${root%/}/etc/skel/.config"
+# Keep a working Plasma layout when upstream does not supply a user skeleton.
+for config in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
+    if [[ ! -e "$skeleton/$config" && -f "${root%/}/usr/share/ayusos/plasma-profile/$config" ]]; then
+        install -Dm644 "${root%/}/usr/share/ayusos/plasma-profile/$config" "$skeleton/$config"
+    fi
+done
+fish="$skeleton/fish/config.fish"
+if [[ -f "$fish" ]] && grep -Fxq 'source /usr/share/cachyos-fish-config/cachyos-config.fish' "$fish" &&
+    ! grep -Fxq '# AyusOS: disable the automatic terminal greeting' "$fish"; then
+    cat >> "$fish" <<'FISH'
+
+# AyusOS: disable the automatic terminal greeting
+function fish_greeting
+end
+FISH
+fi
 autostart="$skeleton/autostart/cachyos-hello.desktop"
 if [[ -f "$autostart" ]]; then
     sed -i -e 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' \
@@ -55,6 +71,14 @@ fi
 
 for config in "$skeleton/kdeglobals" "$skeleton/kdedefaults/kdeglobals"; do
     if [[ -f "$config" ]]; then
+        kde_defaults="${root%/}/etc/xdg/kdeglobals"
+        for key in ColorScheme font menuFont toolBarFont smallestReadableFont fixed; do
+            value=$(kreadconfig6 --file "$kde_defaults" --group General --key "$key")
+            [[ -z "$value" ]] || kwriteconfig6 --file "$config" --group General --key "$key" "$value"
+        done
+        value=$(kreadconfig6 --file "$kde_defaults" --group WM --key activeFont)
+        [[ -z "$value" ]] || kwriteconfig6 --file "$config" --group WM --key activeFont "$value"
+        kwriteconfig6 --file "$config" --group KDE --key LookAndFeelPackage org.ayusos.rolling.desktop
         kwriteconfig6 --file "$config" --group Icons --key Theme AyusOS
         kwriteconfig6 --file "$config" --group General --key AccentColor 25,181,121
         kwriteconfig6 --file "$config" --group General --key TerminalApplication ghostty
@@ -77,6 +101,7 @@ if [[ -f "$plasma" ]]; then
 fi
 
 plasma_profiles=("$plasma")
+panel_defaults="${root%/}/usr/share/ayusos/plasma-panel.ini"
 if [[ ${2:-} == --installed ]]; then
     plasma_profiles+=("${root%/}"/home/*/.config/plasma-org.kde.plasma.desktop-appletsrc)
 fi
@@ -84,7 +109,31 @@ for profile in "${plasma_profiles[@]}"; do
     [[ -f "$profile" && ! -L "$profile" ]] || continue
     temporary=$(mktemp)
     cp -- "$profile" "$temporary"
-    while read -r containment applet; do
+    while read -r containment applet plugin; do
+        if [[ "$plugin" == org.kde.plasma.digitalclock ]]; then
+            if [[ "$profile" == "$plasma" ]]; then
+                date_display_format=$(kreadconfig6 --file "$panel_defaults" --group Panel --key ClockDateDisplayFormat)
+                if [[ -n "$date_display_format" ]]; then
+                    kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+                        --group Applets --group "$applet" --group Configuration --group Appearance \
+                        --key dateDisplayFormat "$date_display_format"
+                fi
+            fi
+            continue
+        fi
+        if [[ "$plugin" == org.kde.plasma.icontasks ]]; then
+            launchers=$(kreadconfig6 --file "$panel_defaults" --group Panel --key Launchers)
+            if [[ -n "$launchers" ]]; then
+                kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+                    --group Applets --group "$applet" --group Configuration --group General \
+                    --key launchers "$launchers"
+            fi
+            continue
+        fi
+        kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
+            --group Applets --group "$applet" --group Configuration --group General \
+            --key icon ayusos-inicio
+
         kwriteconfig6 --file "$temporary" --group Containments --group "$containment" \
             --group Applets --group "$applet" --group Configuration --group General \
             --key switchCategoryOnHover true
@@ -94,7 +143,7 @@ for profile in "${plasma_profiles[@]}"; do
             containment = $4
             id = $8
         }
-        applet && /^plugin=org\.kde\.plasma\.kickoff$/ { print containment, id }
+        applet && /^plugin=org\.kde\.plasma\.(kickoff|icontasks|digitalclock)$/ { print containment, id, substr($0,8) }
     ' "$profile")
     if ! cmp -s "$temporary" "$profile"; then
         cat "$temporary" > "$profile"

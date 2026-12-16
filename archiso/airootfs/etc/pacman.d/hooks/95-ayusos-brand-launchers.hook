@@ -4,6 +4,7 @@ Operation = Upgrade
 Type = Package
 Target = cachyos-hello
 Target = cachyos-kde-settings
+Target = cachyos-fish-config
 Target = cachyos-packageinstaller
 Target = cachy-update
 Target = cachyos-kernel-manager

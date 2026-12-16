@@ -1,0 +1,17 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+    <Name>Applications</Name>
+    <Menu>
+        <Name>AyusOSTools</Name>
+        <Directory>ayusos-tools.directory</Directory>
+        <Include>
+            <Filename>cachyos-hello.desktop</Filename>
+            <Filename>cachyos-pi.desktop</Filename>
+            <Filename>arch-update.desktop</Filename>
+            <Filename>org.cachyos.KernelManager.desktop</Filename>
+            <Filename>org.cachyos.scx-manager.desktop</Filename>
+            <Filename>io.github.julioayusoalende_hue.limine-editor.desktop</Filename>
+        </Include>
+    </Menu>
+</Menu>

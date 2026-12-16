@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+pacman -Q ayusos-apps ayusos-branding
+test -x /usr/lib/ayusos/protect-profile
+test -s /etc/xdg/autostart/ayusos-migrate.desktop
+pacman -Q limine-editor limine-snapper-sync ktorrent libreoffice-still libreoffice-still-es gnome-disk-utility thunderbird ghostty
+if pacman -Qq qbittorrent 2>/dev/null; then exit 1; fi
+test -s /usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop/metadata.json
+for pair in madrid-gran-via blason-ayuso templario tempestad; do
+    for variant in images images_dark; do
+        test -s "/usr/local/share/wallpapers/org.ayusos.wallpaper.$pair/contents/$variant/2560x1440.jpg"
+    done
+done
+pacman-conf --repo ayusos Server
+test -s /etc/skel/.config/ghostty/config.ghostty
+cmp "$HOME/.config/ghostty/config.ghostty" /etc/skel/.config/ghostty/config.ghostty
+echo "Defaults verified"
+sleep 60

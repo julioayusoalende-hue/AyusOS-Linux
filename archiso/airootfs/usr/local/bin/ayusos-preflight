@@ -1,0 +1,36 @@
+#!/bin/bash
+# Runs only on the live system, before the partition job.
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+chmod 755 "$tmp"
+lists=/etc/pacman.d
+cp /etc/pacman-more.conf "$tmp/base"
+bash /etc/calamares/scripts/detect-architecture "$tmp/base"
+mapfile -t mirrors < <( {
+    echo 'https://mirror.cachyos.org/repo/$arch/$repo'
+    awk '$1=="Server" && $2=="=" && $3 ~ /^https:\/\// {print $3}' "$lists/cachyos-mirrorlist"
+    echo 'https://cdn77.cachyos.org/repo/$arch/$repo'
+} | awk '!seen[$0]++ && n++<6')
+for mirror in "${mirrors[@]}"; do
+    [[ "$mirror" == *'/$arch/$repo' ]] || continue
+    base=${mirror%/'$arch/$repo'}
+    printf 'Server = %s\n' "$mirror" > "$tmp/cachyos-mirrorlist"
+    for v in v3 v4; do
+        printf 'Server = %s/$arch_%s/$repo\n' "$base" "$v" > "$tmp/cachyos-$v-mirrorlist"
+    done
+    sed -e "s|/etc/pacman.d/cachyos-|$tmp/cachyos-|g" \
+        -e '/^\[cachyos\]$/a SigLevel = Required DatabaseRequired TrustedOnly' "$tmp/base" > "$tmp/test.conf"
+    grep -Fq "$tmp/cachyos-mirrorlist" "$tmp/test.conf"
+    mkdir -p "$tmp/db"
+    echo "AyusOS: comprobando $mirror"
+    if timeout 100 pacman --config "$tmp/test.conf" --dbpath "$tmp/db" --logfile "$tmp/pacman.log" -Syy --noconfirm; then
+        install -m644 "$tmp"/cachyos*mirrorlist "$lists/"
+        echo "AyusOS: repositorios verificados antes del particionado"
+        exit 0
+    fi
+    echo "AyusOS: sincronización fallida, probando otro servidor" >&2
+    rm -rf -- "$tmp/db"
+done
+echo 'Ningún servidor ha permitido verificar los repositorios. No se ha iniciado el particionado. Comprueba la red y la hora.' >&2
+exit 1

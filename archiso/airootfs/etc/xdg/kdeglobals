@@ -1,4 +1,10 @@
 [General]
+ColorScheme=AyusOSRolling
+font=Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+menuFont=Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+toolBarFont=Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+smallestReadableFont=Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+fixed=Noto Sans Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
 AccentColor=25,181,121
 TerminalApplication=ghostty
 TerminalService=com.mitchellh.ghostty.desktop
@@ -7,5 +13,9 @@ TerminalService=com.mitchellh.ghostty.desktop
 Theme=AyusOS
 
 [KDE]
+LookAndFeelPackage=org.ayusos.rolling.desktop
 SingleClick=true
 ShowDeleteCommand=true
+
+[WM]
+activeFont=Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0

@@ -59,6 +59,7 @@ patio-de-azahar|Patio de Azahar
 teide-de-obsidiana|Teide de Obsidiana
 lavanda-de-la-alcarria|Lavanda de la Alcarria
 pulso-de-terminal|Pulso de Terminal
+madrid-gran-via|Madrid · Gran Vía
 blason-ayuso|Blasón de Ayuso
 templario|El templario de Ayuso
 tempestad|Tempestad del Atlántico

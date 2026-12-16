@@ -23,6 +23,12 @@ def run():
             "Name": "AyusOS",
             "Description": "AyusOS Rolling Release, based on the Spinner theme by Jimmac",
             "ImageDir": "/usr/share/plymouth/themes/ayusos",
+            "WatermarkHorizontalAlignment": ".5",
+            "WatermarkVerticalAlignment": ".34",
+            "HorizontalAlignment": ".5",
+            "VerticalAlignment": ".70",
+            "BackgroundStartColor": "0x0b2018",
+            "BackgroundEndColor": "0x020705",
             "ProgressBarForegroundColor": "0x59e3aa",
         }
         config = []
@@ -32,4 +38,4 @@ def run():
             key, separator, value = line.partition("=")
             config.append(key + separator + overrides.get(key, value))
         (theme / "ayusos.plymouth").write_text("\n".join(config) + "\n")
-        shutil.copyfile("/usr/share/icons/hicolor/256x256/apps/ayusos.png", theme / "watermark.png")
+        shutil.copyfile("/usr/share/ayusos/plymouth-logo.png", theme / "watermark.png")

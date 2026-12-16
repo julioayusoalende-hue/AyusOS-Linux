@@ -7,7 +7,7 @@ EOF
 }
 
 function test_setup() {
-    test_user="cachyos"
+    test_user="ayustest"
     test_password="ILoveCandy"
 }
 
@@ -53,6 +53,40 @@ function test_post_boot_grub() {
     qt_echo "ℹ️ GRUB menu not detected (already auto-booted), continuing..."
 }
 
+function test_limine_editor_window() {
+    local stage="$1"
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "limine-editor"
+    qt_wait_for_text "$stage" 'Limine Editor [0-9][0-9]*[.][0-9][0-9]*[.][0-9][0-9]*' 12 5
+    qt_send_key_combo "alt-f4"
+}
+
+function test_installed_limine_editor() {
+    local cdrom
+    cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+)([[:space:]]+[(][^)]*[)])?:.*ayusos[^ ]*\.iso.*/\1/p' | head -n 1)
+    if [[ -z "$cdrom" ]]; then
+        qt_test_fail "Could not identify the live ISO in the VM"
+        return 1
+    fi
+    qt_send_command "eject -f $cdrom"
+    qt_reboot_vm
+    qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 20 10
+    qt_send_string_return "$test_password"
+    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 18 5
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "ghostty -e /usr/local/bin/ayusos-verify-desktop"
+    qt_wait_for_text "$FUNCNAME" "Defaults verified" 12 5
+    qt_send_key_combo "alt-f4"
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "/usr/local/bin/ayusos-app bienvenida"
+    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 12 5
+    qt_send_key_combo "alt-f4"
+    test_limine_editor_window "test_limine_editor_installed"
+}
+
 function test_launch_calamares() {
     qt_wait_for_text "$FUNCNAME" "$text_console_prompt_welcome" 5 45
     local screenshot screenshot_count
@@ -67,24 +101,41 @@ function test_launch_calamares() {
             wallpaper_present=true
             break
         fi
-        qt_wait_for_seconds 5
+        qt_wait_for_seconds 3
     done
     magick "$screenshot" "$QT_RESULTS/ayusos-live.png"
     if ! "$wallpaper_present"; then
         qt_test_fail "The AyusOS Live desktop did not display the green wallpaper"
         return 1
     fi
+    # Exercise Hello's focused install button, without dismissing any dialog.
+    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_FILESYSTEM == ext4 ]]; then
+        qt_send_key_combo "spc"
+        for attempt in {1..48}; do
+            qt_wait_for_seconds 5
+            qt_screenshot_ppm "$FUNCNAME"
+            if qt_search_screenshot "$FUNCNAME" "testing ISO\|ISO de prueba\|Calamares install type"; then
+                qt_test_fail "Unexpected installer warning on stable image"
+                return 1
+            fi
+            if qt_search_screenshot "$FUNCNAME" "$text_calamares_welcome"; then
+                qt_echo "Stable Hello launched Calamares without confirmation"
+                return 0
+            fi
+        done
+        qt_test_fail "Hello did not open the installer"
+        return 1
+    fi
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_screenshot_ppm "$FUNCNAME"
-    qt_send_string_tab "CALAMARES_SKIP_GEOIP=1 sudo -E systemd-inhibit dbus-launch calamares -D6"
-    qt_screenshot_ppm "$FUNCNAME"
-    qt_wait_for_seconds 1
-    qt_screenshot_ppm "$FUNCNAME"
-    qt_send_key_combo "tab"
-    qt_send_key_combo "tab"
-    qt_send_key_combo "tab"
-    qt_send_key "return"
+    if [[ ${TEST_BOOTLOADER:-limine} == limine && ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then
+        qt_send_key_combo "esc"
+        test_limine_editor_window "test_limine_editor_live"
+        qt_send_key_combo "alt-f2"
+        qt_wait_for_seconds 2
+    fi
+    qt_send_string_return "env CALAMARES_SKIP_GEOIP=1 sudo -E systemd-inhibit dbus-launch calamares -D6"
     qt_screenshot_ppm "$FUNCNAME"
     qt_wait_for_seconds 20
 }
@@ -272,7 +323,12 @@ function test_install_calamares() {
     test_calamares_users
     test_calamares_summary
     test_calamares_install
-    test_calamares_finished
+    if [[ ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then
+        qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60
+        test_installed_limine_editor
+    else
+        test_calamares_finished
+    fi
     test_power_off_vm
 }
 

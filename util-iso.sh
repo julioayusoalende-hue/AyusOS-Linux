@@ -129,7 +129,7 @@ prepare_profile(){
 
     info "Profile: [%s]" "${profile}"
 
-    local _iso_version="$(date +%y%m%d)"
+    local _iso_version="$(date -u --date="@$SOURCE_DATE_EPOCH" +%y%m%d)"
     change_grub_version "${_iso_version}"
 
     # Fetch up-to-date version of CachyOS repo mirrorlist
@@ -160,6 +160,7 @@ prepare_profile(){
 }
 
 run_build() {
+    local -x SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
     prepare_profile "$1"
     local _profile="$1"
 
@@ -187,6 +188,21 @@ run_build() {
 
     [ -d "$outFolder/$_profile" ] || mkdir -p "$outFolder/$_profile"
     local live_root="${work_dir}/archiso/airootfs"
+    [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]] || die "Se requiere un entorno de compilación aislado con AYUSOS_MANAGED_REPOSITORY=true"
+    local iso_channel="${AYUSOS_ISO_CHANNEL:-testing}"
+    # Spanish Qt catalog, pinned to the reviewed upstream translation.
+    local ts="$work_dir/calamares_es.ts"
+    curl -fsSL --retry 3 https://raw.githubusercontent.com/calamares/calamares/95aa33fd2f0ea6f081fe604fb84eb829fc806d86/lang/calamares_es.ts -o "$ts" || die "No se pudo obtener el catálogo español"
+    echo "29e899ab3a7fc4aaca45c051689db5133aa5ecac8d5b16a6a94fc8759f66a1ec  $ts" | sha256sum -c - || die "Catálogo español inválido"
+    sed -i 's|<translation>%Regresar</translation>|<translation>← \&amp;Regresar</translation>|' "$ts"
+    grep -Fq '← &amp;Regresar' "$ts" || die "Falta la flecha de Regresar"
+    mkdir -p "$live_root/usr/share/calamares/lang"
+    /usr/lib/qt6/bin/lrelease "$ts" -qm "$live_root/usr/share/calamares/lang/calamares_es.qm" || die "Error de traducción"
+    case "$iso_channel" in
+        stable|testing) printf '%s\n' "$iso_channel" > "$live_root/etc/ayusos-iso-channel" ;;
+        *) die "Canal de ISO de AyusOS inválido: %s" "$iso_channel" ;;
+    esac
+
     cat "$live_root/usr/local/share/ayusos/default-apps.list" >> "${work_dir}/archiso/packages.x86_64"
     local registry="$src_dir/branding/packages"
     install -Dm644 -t "$live_root/usr/share/ayusos/repository" \
@@ -194,14 +210,18 @@ run_build() {
     sudo bash "$registry/enable-repository.sh" "$registry/ayusos.asc" "$registry/ayusos.conf" "$live_root"
     grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$live_root/etc/pacman.conf" \
         || die "El repositorio de AyusOS no está habilitado en el live"
-    if [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]]; then
-        sudo bash "$registry/enable-repository.sh"
-        sed -i '/^\[cachyos\]$/iInclude = /etc/pacman.d/ayusos.conf\n' \
-            "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
-        sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
-            "${work_dir}/archiso/packages.x86_64"
-        printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync >> "${work_dir}/archiso/packages.x86_64"
-    fi
+    sudo bash "$registry/enable-repository.sh"
+    sed -i '/^\[cachyos\]$/iInclude = /etc/pacman.d/ayusos.conf\n' \
+        "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
+    sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
+        "${work_dir}/archiso/packages.x86_64"
+    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync >> "${work_dir}/archiso/packages.x86_64"
+    local calamares_repo="$work_dir/calamares-repo"
+    bash "$src_dir/branding/calamares-build-repo.sh" "$calamares_repo" \
+        || die "No se pudo preparar la versión de KPMcore compatible con Calamares"
+    sed -i "/^\[cachyos\]$/i[ayusos-iso-local]\nSigLevel = Optional\nServer = file://$calamares_repo\n" \
+        "$work_dir/archiso/pacman.conf"
+
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
     if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
@@ -220,39 +240,28 @@ run_build() {
         "$live_root/usr/local/share/icons/AyusOS/128x128/apps/"{ayusos-software,ayusos-update,ayusos-bienvenida}.png
     install -Dm644 "$src_dir/branding/limine-branding.conf" \
         "$live_root/usr/share/ayusos/limine-branding.conf"
-    if [[ ${AYUSOS_MANAGED_REPOSITORY:-} != true && -n ${AYUSOS_APP_BUILD_DIR:-} ]]; then
-        local applications="$live_root/usr/share/ayusos/apps"
-        local builds
-        builds=$(realpath -- "$AYUSOS_APP_BUILD_DIR") || exit 1
-        install -Dm755 "$builds/bienvenida/build/src/cachyos-hello" "$applications/cachyos-hello"
-        install -Dm755 "$builds/software/build/cachyos-pi" "$applications/cachyos-pi"
-        install -Dm755 "$builds/update/src/tray/target/release/arch-update-tray" "$applications/arch-update-tray"
-        install -Dm644 -t "$applications/arch-update-lib" "$builds/update/src/lib/"*.sh
-        install -Dm755 "$builds/kernel/build/cachyos-kernel-manager" "$applications/cachyos-kernel-manager"
-        install -Dm755 "$builds/planificador/build/scx-manager" "$applications/scx-manager"
-        install -Dm755 "$builds/planificador/prefix/lib/libscxctl-ui.so.1" "$applications/libscxctl-ui.so.1"
-        cat >> "${work_dir}/archiso/profiledef.sh" <<'EOF'
-file_permissions["/usr/share/ayusos/apps/cachyos-hello"]="0:0:755"
-file_permissions["/usr/share/ayusos/apps/cachyos-pi"]="0:0:755"
-file_permissions["/usr/share/ayusos/apps/arch-update-tray"]="0:0:755"
-file_permissions["/usr/share/ayusos/apps/cachyos-kernel-manager"]="0:0:755"
-file_permissions["/usr/share/ayusos/apps/scx-manager"]="0:0:755"
-EOF
-    fi
     (
         cd "$live_root" || exit 1
         mkdir -p "$overlay"
         cp -r --parents \
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/pacman.d/hooks/zz-ayusos-release.hook \
-            etc/xdg/fastfetch \
+            etc/xdg/{fastfetch,kdeglobals,mimeapps.list} \
+            etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile} \
+            usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
+            usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \
+            usr/lib/libreoffice/share/registry/ayusos-locale.xcd \
+            etc/xdg/menus/applications-merged/ayusos-tools.menu \
+            usr/share/desktop-directories/ayusos-tools.directory \
             etc/xdg/dolphinrc \
             etc/xdg/kservicemenurc \
+            etc/xdg/breezerc \
             etc/xdg/kwinrc \
             etc/xdg/autostart/ayusos-trash-defaults.desktop \
             usr/local/bin/ayusos-trash-defaults \
             usr/local/bin/ayusos-brand-launchers \
             usr/local/bin/ayusos-release \
+            usr/local/bin/ayusos-verify-desktop \
             usr/local/share/ayusos/os-release \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
@@ -265,21 +274,81 @@ EOF
         chmod 755 "$overlay/usr/local/bin/"* "$overlay/usr/local/lib/arch-update/arch-update-tray"
     )
 
-    sudo mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
+    sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    if [[ $iso_channel == stable ]]; then
+        sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
+        [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
+            || die "Bienvenida no reconoce la ISO estable"
+        local welcome_owner
+        sudo test -x "$built_root/usr/lib/ayusos/protect-profile" || die "Paquete sin protección del perfil"
+        sudo test -s "$built_root/usr/local/bin/ayusos-preflight" || die "Falta la comprobación de firmas"
+        local mount_job="$built_root/usr/lib/calamares/modules/mount/main.py"
+        sudo grep -Fq 'subprocess.check_call(["umount", root_mount_point])' "$mount_job" \
+            || die "Falta la corrección del desmontaje Btrfs"
+        if sudo grep -Fq 'subprocess.check_call(["umount", "-v", root_mount_point])' "$mount_job"; then
+            die "El desmontaje Btrfs todavía usa la salida verbosa"
+        fi
+        sudo awk '/^- exec:/ {getline; if ($2 == "shellprocess@ayusos_preflight") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "La verificación debe preceder al particionado"
+        g++ -fPIC -std=c++17 "$src_dir/tests/confirm-es.cpp" -o "$work_dir/check-es" $(pkg-config --cflags --libs Qt6Core) || die "No se pudo compilar el control de traducciones"
+        "$work_dir/check-es" "$built_root/usr/share/calamares/lang/calamares_es.qm" || die "Botón Regresar incorrecto"
+        welcome_owner=$(sudo chroot "$built_root" /usr/bin/pacman -Qoq \
+            /usr/bin/cachyos-hello /usr/share/applications/cachyos-hello.desktop | sort -u)
+        [[ $welcome_owner == ayusos-apps ]] \
+            || die "Bienvenida no pertenece al paquete AyusOS en la ISO estable"
+        sudo cmp -s -- "$live_root/etc/skel/.config/ghostty/config.ghostty" \
+            "$built_root/home/liveuser/.config/ghostty/config.ghostty" \
+            || die "Falta la configuración de Ghostty en la cuenta live"
+    fi
+    local partition_module=/usr/lib/calamares/modules/partition/libcalamares_viewmodule_partition.so
+    local partition_libraries
+    partition_libraries=$(sudo chroot "$built_root" /usr/bin/ldd "$partition_module") \
+        || die "No se pudieron comprobar las bibliotecas de particionado de Calamares"
+    [[ "$partition_libraries" != *'not found'* ]] \
+        || die "Dependencias de Calamares sin resolver: %s" "$partition_libraries"
+    sudo pacman --root "$built_root" -Q limine-editor \
+        || die "La ISO no contiene el paquete Limine Editor"
     diff -u \
         <(find "$live_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         <(sudo find "$built_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         || die "La ISO no contiene exactamente la colección de fondos de AyusOS"
-    local spec
-    for spec in claro:images oscuro:images_dark; do
-        sudo cmp -s -- "$src_dir/branding/wallpapers/blason-ayuso/${spec%:*}.jpg" \
-            "$built_root/usr/local/share/wallpapers/org.ayusos.wallpaper.blason-ayuso/contents/${spec#*:}/2560x1440.jpg" \
-            || die "Fondo Blasón de Ayuso ausente o alterado: %s" "$spec"
+    local spec pair
+    for pair in madrid-gran-via blason-ayuso templario tempestad; do
+        for spec in claro:images oscuro:images_dark; do
+            sudo cmp -s -- "$src_dir/branding/wallpapers/$pair/${spec%:*}.jpg" \
+                "$built_root/usr/local/share/wallpapers/org.ayusos.wallpaper.$pair/contents/${spec#*:}/2560x1440.jpg" \
+                || die "Fondo ausente o alterado: %s" "$pair/$spec"
+        done
     done
     local launcher_icon=usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
     sudo cmp -s -- "$live_root/$launcher_icon" "$built_root/$launcher_icon" \
         || die "La ISO no contiene el icono actualizado del lanzador AyusOS"
+    local live_panel="$built_root/home/liveuser/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    local launcher desktop_entry
+    local -a panel_launchers
+    launcher=$(sed -n 's/^Launchers=//p' "$live_root/usr/share/ayusos/plasma-panel.ini")
+    sudo grep -Fxq -- "launchers=$launcher" "$live_panel" \
+        || die "El panel Live no contiene los accesos directos de AyusOS"
+    sudo grep -Fxq 'dateDisplayFormat=BelowTime' "$live_panel" \
+        || die "El reloj del panel Live no muestra la fecha debajo de la hora"
+    IFS=, read -r -a panel_launchers <<< "$launcher"
+    for launcher in "${panel_launchers[@]}"; do
+        desktop_entry=${launcher#applications:}
+        [[ -f "$built_root/usr/local/share/applications/$desktop_entry" ||
+            -f "$built_root/usr/share/applications/$desktop_entry" ]] \
+            || die "No existe el lanzador del panel Live: %s" "$desktop_entry"
+    done
+    local -a default_apps
+    mapfile -t default_apps < "$live_root/usr/local/share/ayusos/default-apps.list"
+    sudo chroot "$built_root" /usr/bin/pacman -Q "${default_apps[@]}" >/dev/null \
+        || die "Faltan aplicaciones predeterminadas en la ISO"
+    if sudo chroot "$built_root" /usr/bin/pacman -Qq qbittorrent >/dev/null 2>&1; then
+        die "La ISO contiene qBittorrent, retirado de la selección predeterminada"
+    fi
+    grep -Fxq '# AyusOS: disable the automatic terminal greeting' "$built_root/etc/skel/.config/fish/config.fish" \
+        || die "El perfil Fish de la ISO todavía puede ejecutar Fastfetch al iniciarse"
+    cmp -- "$live_root/etc/ayusos-iso-channel" "$built_root/etc/ayusos-iso-channel" \
+        || die "La ISO no corresponde al canal solicitado"
     local detected_os
     detected_os=$(sudo chroot "$built_root" /usr/bin/fastfetch \
         --config none --logo none --pipe true --structure OS)
@@ -287,7 +356,7 @@ EOF
     sudo chown $USER $outFolder
 
     cp ${work_dir}/iso/arch/pkglist.x86_64.txt "$outFolder/$_profile/$(gen_iso_fn).pkgs.txt"
-    mv "$outFolder/$_profile/ayusos-rolling-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
+    mv "$outFolder/$_profile/ayusos-rolling-$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
 
     msg "Done [Build ISO] ${iso_file}"
     msg "Finished building [%s]" "${_profile}"
@@ -329,7 +398,7 @@ gen_iso_fn(){
     [[ -n ${profile} ]] && vars+=("${profile}")
 
     vars+=("linux")
-    vars+=("$(date +%y%m%d)")
+    vars+=("$(date -u --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%y%m%d)")
 
     for n in ${vars[@]}; do
         name=${name:-}${name:+-}${n}

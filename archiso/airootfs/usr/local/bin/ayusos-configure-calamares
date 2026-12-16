@@ -6,6 +6,10 @@ settings="/usr/share/calamares/settings_${mode}.conf"
 destination=/etc/calamares/settings.conf
 grep -Eq '^[[:space:]]+- bootloader[[:space:]]*$' "$settings"
 
+# The Btrfs mount job can lose its logging pipe while umount -v writes to it.
+# Suppress only the success chatter: check_call still propagates real failures.
+bash /usr/local/bin/ayusos-calamares-quiet-umount
+
 generated=$(mktemp)
 trap 'unlink "$generated"' EXIT
 sed -E \
@@ -13,6 +17,26 @@ sed -E \
     -e 's/^([[:space:]]*)- plymouthcfg[[:space:]]*$/\1- ayusosassets\n\1- plymouthcfg/' \
     -e 's/^([[:space:]]*)- shellprocess@cleanup_calamares[[:space:]]*$/\1- ayusosbranding\n\1- shellprocess@cleanup_calamares/' \
     "$settings" > "$generated"
+if [[ $mode == online ]]; then
+    grep -Fxq -- '- exec:' "$generated"
+    sed -i -e '/^instances:$/a - id: ayusos_preflight\n  module: shellprocess\n  config: shellprocess_ayusos_preflight.conf' \
+        -e '/^- exec:$/a\  - shellprocess@ayusos_preflight' "$generated"
+    grep -Fxq -- "- id: ayusos_preflight" "$generated"
+    cat > /etc/calamares/modules/shellprocess_ayusos_preflight.conf <<'CHECK'
+---
+dontChroot: true
+i18n:
+  name: "AyusOS · Verificar los repositorios antes de particionar"
+script:
+  - command: "bash /usr/local/bin/ayusos-preflight"
+    timeout: 660
+    verbose: true
+CHECK
+    # Keep the verified servers. A new ranking here would invalidate the check.
+    init=/etc/calamares/modules/shellprocess_initialize_pacman.conf
+    sed -i 's|bash /etc/calamares/scripts/update-mirrorlist|test -s /etc/pacman.d/cachyos-mirrorlist|' "$init"
+    grep -Fq 'test -s /etc/pacman.d/cachyos-mirrorlist' "$init"
+fi
 install -Dm644 "$generated" "$destination"
 install -Dm644 /usr/local/share/ayusos/packagechooser_desktop.conf \
     /etc/calamares/modules/packagechooser_desktop.conf

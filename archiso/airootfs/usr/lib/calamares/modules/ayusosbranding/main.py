@@ -12,13 +12,26 @@ FILES = (
     "etc/pacman.d/hooks/zz-ayusos-release.hook",
     "etc/xdg/fastfetch/config.jsonc",
     "etc/xdg/fastfetch/ayusos.txt",
+    "etc/xdg/fastfetch/ayusos-small.txt",
+    "etc/xdg/kdeglobals",
+    "etc/xdg/mimeapps.list",
+    "etc/skel/.config/ghostty/config.ghostty",
+    "usr/share/ayusos/plasma-panel.ini",
+    "usr/share/color-schemes/AyusOSRolling.colors",
+    "usr/share/licenses/ayusos-branding/firefox-green.txt",
+    "usr/lib/firefox/defaults/pref/ayusos-theme.js",
+    "usr/lib/libreoffice/share/registry/ayusos-locale.xcd",
+    "etc/xdg/menus/applications-merged/ayusos-tools.menu",
+    "usr/share/desktop-directories/ayusos-tools.directory",
     "etc/xdg/dolphinrc",
     "etc/xdg/kservicemenurc",
     "etc/xdg/kwinrc",
+    "etc/xdg/breezerc",
     "etc/xdg/autostart/ayusos-trash-defaults.desktop",
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-release",
+    "usr/local/bin/ayusos-verify-desktop",
     "usr/local/share/ayusos/os-release",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
@@ -32,6 +45,7 @@ EXECUTABLES = {
     "usr/local/bin/ayusos-trash-defaults",
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-release",
+    "usr/local/bin/ayusos-verify-desktop",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
     "usr/local/bin/arch-update",
@@ -50,27 +64,35 @@ def update_limine(root, esp_mount):
     if not config.is_file():
         return
     original = config.read_text()
-    machine_id = (root / "etc/machine-id").read_text().strip()
-    marker = f"comment: machine-id={machine_id}"
-    if not machine_id or marker not in (line.strip() for line in original.splitlines()):
-        return
-
     header, separator, entries = original.partition("\n/")
     title, _, children = entries.partition("\n")
-    if title not in ("+CachyOS", "+AyusOS Rolling", "+AyusOS Rolling Release"):
-        return
-
-    # Limine counts the expanded OS folder as entry 1. Its first kernel is entry 2.
-    # The kernel generator needs the machine ID on that folder to reuse it.
-    if children.split("\n", 1)[0].strip() == marker:
-        children = children.partition("\n")[2]
-    entries = "+AyusOS Rolling Release\n    " + marker + "\n" + children
-
-    theme = (ASSETS / "limine-branding.conf").read_text()
+    # Keep generator comments and machine IDs intact, even on first boot.
+    if title.strip().lstrip("+") not in ("CachyOS", "AyusOS", "AyusOS Rolling", "AyusOS Rolling Release"):
+        raise RuntimeError("Unexpected Limine root entry: " + title)
+    # A pre-seeded folder can precede the one populated by limine-update.
+    # Remove only empty AyusOS folders, never a kernel or another OS.
+    import re
+    sections = re.split(r"(?m)(?=^/[^/])", "/" + entries)
+    kept = []
+    for section in sections:
+        if not section.strip():
+            continue
+        name, _, body = section.partition("\n")
+        if name.strip().lstrip("/+") in ("CachyOS", "AyusOS", "AyusOS Rolling", "AyusOS Rolling Release"):
+            if not any(line.strip() and not line.strip().lower().startswith(("#", "comment:")) for line in body.splitlines()):
+                continue
+            name = "/+AyusOS Rolling Release"
+        kept.append(name + "\n" + body)
+    entries = "".join(kept).lstrip("/")
+    menu = [line.strip() for line in ("/" + entries).splitlines() if line.strip().startswith("/")]
+    index = next((i for i, line in enumerate(menu, 1) if line.startswith("//linux-")), None)
+    if not index:
+        raise RuntimeError("Unexpected boot menu " + repr(menu[:5]))
+    theme = (ASSETS / "limine-branding.conf").read_text().replace("default_entry: 2", "default_entry: " + str(index))
     keys = {line.partition(":")[0] for line in theme.splitlines()}
     keys.update(("interface_branding_colour", "term_background", "term_background_bright"))
     header_lines = [line for line in header.splitlines()
-                    if line.partition(":")[0].strip().lower() not in keys and line.strip() != marker]
+                    if line.partition(":")[0].strip().lower() not in keys]
     copy_file(ASSETS / "arranque.png", boot / "ayusos-arranque.png")
     staged = config.with_name("limine.conf.ayusos-new")
     staged.write_text("\n".join(header_lines).rstrip() + "\n" + theme.rstrip() + "\n" + separator + entries)
@@ -83,13 +105,20 @@ def run():
     if not root_mount or Path(root_mount).resolve() == Path("/"):
         return ("No se pudo aplicar la identidad de AyusOS", "Falta el montaje del sistema instalado.")
     root = Path(root_mount)
+    libcalamares.utils.check_target_env_call(["pacman", "-Q", "limine-editor"])
     for relative in FILES:
         destination = root / relative
         copy_file(OVERLAY / relative, destination)
         if relative in EXECUTABLES:
             destination.chmod(0o755)
-    for icons in ("usr/local/share/icons/hicolor/scalable/apps", "usr/local/share/icons/AyusOS"):
-        shutil.copytree(OVERLAY / icons, root / icons, dirs_exist_ok=True)
+    for directory in (
+        "usr/local/share/icons/hicolor/scalable/apps",
+        "usr/local/share/icons/AyusOS",
+        "usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop",
+        "usr/share/ayusos/plasma-profile",
+        "usr/lib/firefox/distribution/extensions",
+    ):
+        shutil.copytree(OVERLAY / directory, root / directory, dirs_exist_ok=True)
     wallpapers = Path("usr/local/share/wallpapers")
     for package in (Path("/") / wallpapers).iterdir():
         if package.name != "Next" and not package.name.startswith("org.ayusos.wallpaper."):
@@ -106,20 +135,6 @@ def run():
         installed_collection = root / "usr/share/wallpapers" / name
         if installed_collection.is_dir() and not installed_collection.is_symlink():
             shutil.rmtree(installed_collection)
-    if (root / "usr/bin/kwriteconfig6").is_file():
-        defaults = (
-            ("General", "AccentColor", "25,181,121"),
-            ("General", "TerminalApplication", "ghostty"),
-            ("General", "TerminalService", "com.mitchellh.ghostty.desktop"),
-            ("Icons", "Theme", "AyusOS"),
-            ("KDE", "SingleClick", "true"),
-            ("KDE", "ShowDeleteCommand", "true"),
-        )
-        for group, key, value in defaults:
-            libcalamares.utils.check_target_env_call(
-                ["kwriteconfig6", "--file", "/etc/xdg/kdeglobals", "--group", group,
-                 "--key", key, value]
-            )
     copy_file(ASSETS / "arranque.png", root / "usr/share/ayusos/arranque.png")
     if (ASSETS / "apps").is_dir():
         payload = root / "usr/share/ayusos/apps"
@@ -127,16 +142,31 @@ def run():
         for binary in ("cachyos-hello", "cachyos-pi", "arch-update-tray", "cachyos-kernel-manager", "scx-manager"):
             (payload / binary).chmod(0o755)
     repository = ASSETS / "repository"
-    subprocess.run(
-        ["bash", str(repository / "enable-repository.sh"),
-         str(repository / "ayusos.asc"), str(repository / "ayusos.conf"), str(root)],
-        check=True,
-    )
-    libcalamares.utils.check_target_env_call(["pacman-key", "--init"])
-    libcalamares.utils.check_target_env_call(["pacman-key", "--populate", "ayusos"])
-    libcalamares.utils.check_target_env_call(["pacman-conf", "--repo", "ayusos", "Server"])
+    if (repository / "enable-repository.sh").is_file():
+        subprocess.run(
+            ["bash", str(repository / "enable-repository.sh"),
+             str(repository / "ayusos.asc"), str(repository / "ayusos.conf"), str(root)],
+            check=True,
+        )
+        libcalamares.utils.check_target_env_call(["pacman-key", "--init"])
+        libcalamares.utils.check_target_env_call(["pacman-key", "--populate", "ayusos"])
+        libcalamares.utils.check_target_env_call(["pacman-conf", "--repo", "ayusos", "Server"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-release"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
+    if (ASSETS / "repository" / "enable-repository.sh").is_file():
+        libcalamares.utils.check_target_env_call(["pacman", "-Q", "ayusos-apps", "ayusos-branding"])
+        libcalamares.utils.check_target_env_call(
+            ["pacman", "-Qo", "/usr/bin/cachyos-hello", "/usr/share/applications/cachyos-hello.desktop"]
+        )
+    libcalamares.utils.check_target_env_call(
+        ["runuser", "-u", storage.value("username"), "--", "sh", "-ec",
+         'dir="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"; mkdir -p "$dir"; '
+         'if [ ! -e "$dir/config" ] && [ ! -e "$dir/config.ghostty" ]; then '
+         '(set -C; cat /etc/skel/.config/ghostty/config.ghostty > "$dir/config.ghostty"); fi']
+    )
     esp = storage.value("efiSystemPartition")
-    if storage.value("packagechooser_bootloader") == "limine" and esp:
-        update_limine(root, esp)
+    if storage.value("packagechooser_bootloader") == "limine" or esp:
+        for mount in dict.fromkeys(filter(None, (esp, "/boot", "/efi", "/boot/efi"))):
+            if (root / mount.lstrip("/") / "limine.conf").is_file():
+                update_limine(root, mount)
+                break
