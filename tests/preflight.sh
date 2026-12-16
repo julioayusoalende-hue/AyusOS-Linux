@@ -30,3 +30,12 @@ grep -Fxq '    subprocess.check_call(["umount", root_mount_point])' "$tmp/mount.
 bash "$patch" "$tmp/mount.py"
 printf '%s\n' 'unexpected upstream code' > "$tmp/mount.py"
 if bash "$patch" "$tmp/mount.py"; then exit 1; fi
+
+# Calamares selects the snapshot backend once it knows the root FS and loader.
+# Unconditional packages make gucc try Btrfs snapshots on ext4, XFS and F2FS.
+installer=archiso/airootfs/usr/local/bin/ayusos-configure-calamares
+if grep -Eq 'snapper --root=|limine-snapper-sync|(^|[ (])snapper([ )]|$)' "$installer"; then
+    echo "Snapper debe depender del sistema de archivos de destino" >&2
+    exit 1
+fi
+grep -Fq 'base_apps+=(ayusos-apps ayusos-branding limine-editor' "$installer"

@@ -52,7 +52,6 @@ if pacman -Qq ayusos-apps ayusos-branding >/dev/null 2>&1; then
     - command: "mkdir -p ${ROOT}/usr/share/pacman/keyrings && cp /usr/share/pacman/keyrings/ayusos.gpg /usr/share/pacman/keyrings/ayusos-trusted /usr/share/pacman/keyrings/ayusos-revoked ${ROOT}/usr/share/pacman/keyrings/"
     - command: "grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' ${ROOT}/etc/pacman.conf || sed -i '/^\\[options\\]$/!b; :options; n; /^\\[/!b options; i Include = /etc/pacman.d/ayusos.conf\\n' ${ROOT}/etc/pacman.conf"
     - command: "systemctl --root=${ROOT} enable firewalld.service || true"
-    - command: "if [ \"$(stat -f -c %T ${ROOT})\" = btrfs ]; then snapper --root=${ROOT} --no-dbus -c root create-config / || true; systemctl --root=${ROOT} enable snapper-timeline.timer snapper-cleanup.timer limine-snapper-sync.service || true; fi"
 EOF
     fi
 fi
@@ -71,8 +70,8 @@ install -Dm644 "$generated" "$modules/netinstall.conf"
 packages=/etc/calamares/modules/pacstrap.conf
 base_apps=(fastfetch papirus-icon-theme)
 if "$managed_apps"; then
-    base_apps+=(ayusos-apps ayusos-branding limine-editor limine-snapper-sync
-                snapper fwupd firewalld sbctl)
+    base_apps+=(ayusos-apps ayusos-branding limine-editor
+                fwupd firewalld sbctl)
     sed -i -E '/^  - (cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' "$packages"
 else
     base_apps+=(cachyos-hello cachyos-packageinstaller cachy-update)
