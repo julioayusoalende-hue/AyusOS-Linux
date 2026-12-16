@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo=${1:?Indica dónde generar el repositorio de Calamares}
+install -d "$repo"
 # Keep the partition manager and KPMcore on the ABI that Calamares uses.
 while read -r name checksum; do
     archive="$name-26.08.3-1-x86_64.pkg.tar.zst"
