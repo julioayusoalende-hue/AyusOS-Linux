@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
-pkgver=0.6.0
-pkgrel=1
+pkgver=0.7.0
+pkgrel=4
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -17,7 +17,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
-source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py)
+source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp)
 
 build() {
     gpg --dearmor < ayusos.pub > key.gpg
@@ -30,6 +30,11 @@ check() {
     python3 -B test_maintenance.py
     python3 -B test_appearance.py
     python3 -B test_health.py
+    for gui in Qt6Gui Qt5Gui; do
+        if [[ $gui == Qt5Gui ]] && ! pkg-config --exists Qt5Gui; then continue; fi
+        g++ -std=c++17 -fPIC test_fonts.cpp $(pkg-config --cflags --libs "$gui") -o test_fonts
+        ./test_fonts "$(python3 -B -c 'import appearance; print(appearance.FONT)')"
+    done
     desktop-file-validate org.ayusos.controlcenter.desktop
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ./ayusos-control-center --self-test
 }
@@ -43,7 +48,7 @@ package() {
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
 sha256sums=('2bbe9487091b4dcae38f8c6ae2d67574737509f6342a1cd78555e4fc1d52ac9b'
-            '3096d7b2f8641a2e20010a70dd25af991bbb8db8b66cfe0c5168df989d28d53f'
+            'b9e7c7e569e604d9ce28492742073779aed199660bfcd5e83c53d6c4abba4469'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'
@@ -60,10 +65,11 @@ sha256sums=('2bbe9487091b4dcae38f8c6ae2d67574737509f6342a1cd78555e4fc1d52ac9b'
             '03825e8f5945cd6c6d1acc78af8b75478981865570de6b886dcc12c8194b8a0b'
             '108e54dd795134fe200c1e3b7bf598aad2c82cbe9c2cb8e53bbfb46415b4bb85'
             'a60746b11a65d2547e443c9aedc7dfd2334ff71933a0407bc24643c0190176cd'
-            '24f581e48692777edbbb331003a797b90d258bb8e2facad6b75511653cdd328e'
+            '478a7f4de57d1e8556d3bd55d9638880c69eb67d7f7e5127d25673550bf5c816'
             'e2b79ac0839ab1f9b9a3a89da97931198085a72d61928514890ece97a29ced36'
             'ed95bb49d892a03cc5f5a769cf32d56f8b15cc9f9d97e573805db5d2ebd35bfe'
-            '4ba949b7d13a6bffb9495bdb4c6f42e0f4ba9d85a23fb3a647a75708bd41e348'
+            '5c4ea59589237763f7d7ac70b2ffe6ac3a37247da3bdfda2198d96fa654ae90c'
             '7b8d889ccd5d2d448b5e59fa2b587b6acd5d01f922d4159f1178b9a0d122aab6'
-            'e65aa55b0b62a28a31c5ab33b3400a6d3deddb4c9fc1daeda4e4e255e36dc6ea'
-            'a33df0967bcd5b208302a54cc8b579a8a1ced79adb9e198ff6024a0c7c81a657')
+            '88c00676fcf98eed99b13189af4ee83b546ff938b484415e5dd35667391702f7'
+            'a33df0967bcd5b208302a54cc8b579a8a1ced79adb9e198ff6024a0c7c81a657'
+            '4e585f86c4a0926cb775b3f670a419f74d0fb2b5302bcd72f97a961ee2fe8c3e')

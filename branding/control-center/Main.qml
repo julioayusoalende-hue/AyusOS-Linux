@@ -6,8 +6,8 @@ import org.kde.kirigami as K
 C.ApplicationWindow {
     id: win
     visible: true
-    width: Math.min(1030, Screen.desktopAvailableWidth - 40)
-    height: Math.min(790, Screen.desktopAvailableHeight - 60)
+    width: Math.min(1100, Screen.desktopAvailableWidth - 40)
+    height: Math.min(800, Screen.desktopAvailableHeight - 60)
     minimumWidth: 480
     minimumHeight: 420
     title: "AyusOS Control Center"
@@ -40,8 +40,10 @@ C.ApplicationWindow {
         search.clear()
         passed = filtered.length === 12
     }
+
+    Shortcut { sequence: "Ctrl+D"; onActivated: diagnosis.open() }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
-    onClosing: function(event) { if (appearance.busy) event.accepted = false }
+    onClosing: function(event) { if (appearance.busy || maintenance.busy || snapshots.busy || backend.busy) event.accepted = false }
     C.Dialog {
         id: diagnosis
         anchors.centerIn: parent
@@ -241,7 +243,11 @@ C.ApplicationWindow {
                 Layout.fillWidth: true
                 implicitHeight: summary.implicitHeight+28
                 radius: 10
-                color: "#103e37"
+                gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "#0c3934" }
+                        GradientStop { position: 1; color: "#105747" }
+                    }
                 RowLayout {
                     id: summary
                     anchors.fill: parent
@@ -497,56 +503,68 @@ C.ApplicationWindow {
         spacing: win.compact ? 10 : 16
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
-            Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
-            K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
-            C.ToolButton {
-                text: "Diagnóstico"
-                icon.name: "utilities-system-monitor"
-                onClicked: diagnosis.open()
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: text
-                display: win.width < 650 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+            spacing: 10
+            Image { source: "qrc:/control.svg"; sourceSize.width: 38; sourceSize.height: 38 }
+            K.Heading { text: win.width < 690 ? "AyusOS" : "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
+            K.SearchField {
+                id: search
+                autoAccept: false
+                Layout.preferredWidth: Math.min(350,win.width*0.42)
+                Layout.minimumWidth: 130
+                placeholderText: "Buscar herramientas…"
+                onTextChanged: scroll.contentItem.contentY = 0
+                onAccepted: {
+                    if (text.trim() && filtered.length === 1 && filtered[0].available)
+                        win.openTool(filtered[0])
+                }
             }
             C.ToolButton {
-                text: "Apariencia"
-                icon.name: "preferences-desktop-theme"
-                onClicked: looks.open()
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: text
-                display: win.width < 860 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
-            }
-            C.ToolButton {
-                text: "Mantenimiento"
-                icon.name: "edit-clear-history"
-                onClicked: cleaning.open()
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: text
-                display: win.width < 910 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
-            }
-            C.ToolButton {
-                text: "Instantáneas"
-                icon.name: "document-open-recent"
-                onClicked: recovery.open()
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: text
-                display: win.width < 980 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
-            }
-            C.ToolButton {
-                display: C.AbstractButton.IconOnly
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: text
-                text: "Repositorios"
-                icon.name: "security-high"
-                onClicked: repos.open()
-            }
-            C.ToolButton {
-                icon.name: "view-refresh"
                 text: "Actualizar datos"
+                icon.name: "view-refresh"
                 display: C.AbstractButton.IconOnly
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
                 onClicked: backend.refresh()
+            }
+        }
+        GridLayout {
+            Layout.fillWidth: true
+            columns: win.width < 700 ? 3 : 5
+            uniformCellWidths: true
+            columnSpacing: 6
+            Repeater {
+                model: ["Diagnóstico","Apariencia","Mantenimiento","Instantáneas","Repositorios"]
+                C.AbstractButton {
+                    id: moduleButton
+                    required property int index
+                    required property string modelData
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: modelData
+                    hoverEnabled: true
+                    implicitHeight: 40
+                    contentItem: RowLayout {
+                        spacing: 7
+                        Item { Layout.fillWidth: true }
+                        Image {
+                            visible: win.width >= 880
+                            source: "image://theme/" + ["utilities-system-monitor","preferences-desktop-theme","edit-clear-history","document-open-recent","security-high"][moduleButton.index]
+                            sourceSize: Qt.size(22,22)
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                        }
+                        C.Label { text: moduleButton.text; elide: Text.ElideRight; Layout.minimumWidth: 0 }
+                        Item { Layout.fillWidth: true }
+                    }
+                    onClicked: [diagnosis,looks,cleaning,recovery,repos][index].open()
+                    C.ToolTip.visible: hovered || visualFocus
+                    C.ToolTip.text: text
+                    background: Rectangle {
+                        radius: 8
+                        color: parent.hovered || parent.down ? Qt.alpha("#19b581",0.17) : Qt.alpha(win.palette.windowText,0.055)
+                        border.color: parent.visualFocus ? "#19b581" : "transparent"
+                    }
+                }
             }
         }
         C.ScrollView {
@@ -561,7 +579,7 @@ C.ApplicationWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: stats.implicitHeight + 36
-                    color: "#103e37"
+                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#0c3934" } GradientStop { position: 1; color: "#105747" } }
                     radius: 14
                     GridLayout {
                         id: stats
@@ -593,29 +611,37 @@ C.ApplicationWindow {
                         }
                     }
                 }
-                K.SearchField {
-                    id: search
-                    autoAccept: false
-                    onAccepted: {
-                        if (text.trim() && filtered.length === 1 && filtered[0].available)
-                            win.openTool(filtered[0])
-                    }
+                RowLayout {
                     Layout.fillWidth: true
-                    placeholderText: "Buscar herramientas…"
-                    onTextChanged: scroll.contentItem.contentY = 0
-                }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 5
                     Repeater {
                         model: categories
-                        C.Button {
+                        C.AbstractButton {
+                            id: filterButton
+                            hoverEnabled: true
+                            padding: 8
+                            contentItem: C.Label {
+                                text: filterButton.text
+                                horizontalAlignment: Text.AlignHCenter
+                                font.bold: filterButton.checked
+                            }
                             required property int index
                             required property string modelData
                             text: modelData
-                            highlighted: index === category
+                            checked: index === category
                             onClicked: { category = index; scroll.contentItem.contentY = 0 }
+                            background: Rectangle {
+                                radius: 8
+                                color: parent.checked ? Qt.alpha("#19b581",0.22) : parent.hovered ? Qt.alpha(win.palette.windowText,0.07) : "transparent"
+                                border.color: parent.checked || parent.visualFocus ? "#19b581" : "transparent"
+                            }
                         }
+                    }
+                    Item { Layout.fillWidth: true }
+                    C.Label {
+                        visible: win.width > 660
+                        opacity: 0.8
+                        text: filtered.length === 1 ? "1 herramienta" : filtered.length + " herramientas"
                     }
                 }
                 K.InlineMessage {
@@ -638,8 +664,8 @@ C.ApplicationWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            implicitHeight: Math.max(win.compact ? 80 : 100, labels.implicitHeight + 2 * padding)
-                            padding: win.compact ? 9 : 14
+                            implicitHeight: Math.max(win.compact ? 78 : 92, labels.implicitHeight + 2 * padding)
+                            padding: win.compact ? 9 : 12
                             text: modelData.name
                             Accessible.description: detail.text
                             hoverEnabled: true
@@ -649,7 +675,7 @@ C.ApplicationWindow {
                             opacity: enabled ? 1 : 0.72
                             background: Rectangle {
                                 radius: 12
-                                color: card.down ? card.palette.mid : card.palette.base
+                                color: card.down ? card.palette.mid : card.hovered ? Qt.tint(card.palette.base,"#1419b581") : card.palette.base
                                 border.width: card.visualFocus ? 2 : 1
                                 border.color: card.hovered || card.visualFocus ? "#18ae95" : Qt.alpha(card.palette.windowText,0.13)
                             }

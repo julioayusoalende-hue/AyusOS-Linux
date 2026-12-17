@@ -122,7 +122,7 @@ def scan():
             result=row('unknown','Sin verificar','La consulta falló, tardó demasiado o faltan permisos.')
         rows.append(dict(title=title,**result))
     now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
-    report=['AyusOS Control Center 0.6.0 · '+now]
+    report=['AyusOS Control Center 0.7.0 · '+now]
     labels=dict(ok='Correcto',info='Información',warn='Revisar',unknown='Sin verificar')
     report.extend(f"[{labels[r['level']]}] {r['title']} · {r['summary']}" for r in rows)
     return dict(rows=rows,report='\n'.join(report)+'\n')

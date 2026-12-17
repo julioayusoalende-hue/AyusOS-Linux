@@ -75,9 +75,20 @@ class AppearanceTests(unittest.TestCase):
     def test_conflict(self):
         a.execute(['apply','panel'])
         self.layout.write_text(self.layout.read_text()+'[Containments][23][Applets][9]\nplugin=new\n')
-        with self.assertRaises(ValueError):
-            a.execute(['undo'])
-        self.assertIn('plugin=new',self.layout.read_text())
+        a.execute(['undo'])
+        result=a.sections(self.layout.read_text())
+        self.assertEqual(a.panels(result),{'59'})
+        self.assertEqual(a.plugin(result,'Containments][23][Applets][9'),'new')
+
+    def test_nested_tray(self):
+        old={'Containments][4][Applets][8][Applets][9':['plugin=clock'],
+             'Containments][4][Applets][8][General':['AppletOrder=9;10','SystrayContainmentId=12','size=32'],
+             'PlasmaViews][Panel 4][Defaults':['thickness=44']}
+        moved=a.relocate(old,60)
+        self.assertIn('Containments][64][Applets][68][Applets][69',moved)
+        self.assertEqual(moved['Containments][64][Applets][68][General'],
+                         ['AppletOrder=69;70','SystrayContainmentId=72','size=32'])
+        self.assertEqual(moved['PlasmaViews][Panel 64][Defaults'],['thickness=44'])
 
 if __name__=='__main__':
     unittest.main()

@@ -21,7 +21,8 @@ LAYOUT = 'plasma-org.kde.plasma.desktop-appletsrc'
 SHELL = 'plasmashellrc'
 UNIT = 'plasma-plasmashell.service'
 OPTIONS = {'theme','panel','wallpaper'}
-FONT = 'Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0'
+# El formato de diez campos conserva el peso normal en Qt 5 y Qt 6.
+FONT = "Noto Sans,11,-1,5,50,0,0,0,0,0"
 STYLE = {
     'kdeglobals': {
         'General':dict(font=FONT,menuFont=FONT,toolBarFont=FONT,smallestReadableFont=FONT,
@@ -103,6 +104,17 @@ def panel_sections(groups):
     return {s:lines for s,lines in groups.items()
             if s.startswith('Containments][') and s.split('][')[1] in ids}
 
+def relocate(groups,offset):
+    """Desplaza también los applets anidados de la bandeja de Plasma 6."""
+    def shift(match):
+        return match[1]+str(int(match[2])+offset)
+    result={}
+    for section,lines in groups.items():
+        dest=re.sub(r'((?:Containments|Applets)\]\[|^PlasmaViews\]\[Panel )(\d+)',shift,section)
+        result[dest]=[re.sub(r'(^|;|=)(\d+)',shift,line)
+                      if line.startswith(('AppletOrder=','SystrayContainmentId=')) else line for line in lines]
+    return result
+
 def replace_panel(layout,shell,old=None):
     for s in panel_sections(layout):
         del layout[s]
@@ -111,10 +123,16 @@ def replace_panel(layout,shell,old=None):
             del shell[s]
     if old is not None:
         restored=panel_sections(old[LAYOUT])
-        if ids_in(layout) & ids_in(restored):
-            raise ValueError('El panel guardado entra en conflicto con widgets nuevos.')
+        views={s:v for s,v in old[SHELL].items() if s.startswith('PlasmaViews][Panel ')}
+        taken=ids_in(layout)
+        if taken & ids_in(restored):
+            offset=max(taken)
+            restored=relocate(restored,offset)
+            views=relocate(views,offset)
+            if taken & ids_in(restored):
+                raise ValueError('No se pudieron reasignar los identificadores del panel.')
         layout.update(restored)
-        shell.update({s:v for s,v in old[SHELL].items() if s.startswith('PlasmaViews][Panel ')})
+        shell.update(views)
         return
     template=sections((BASE/'profile.ini').read_text())
     source=PANEL if PANEL.is_file() else BASE/'launchers.ini'
@@ -124,12 +142,7 @@ def replace_panel(layout,shell,old=None):
         raise ValueError('No se ha encontrado la lista de aplicaciones del panel.')
     # Los identificadores de los widgets deben ser únicos entre todos los escritorios.
     offset=max(ids_in(layout),default=0)
-    def shift(match):
-        return match[1]+str(int(match[2])+offset)
-    for s,lines in panel_sections(template).items():
-        dest=re.sub(r'((?:Containments|Applets)\]\[)(\d+)',shift,s)
-        layout[dest]=[re.sub(r'(^|;|=)(\d+)',shift,line)
-                      if line.startswith(('AppletOrder=','SystrayContainmentId=')) else line for line in lines]
+    layout.update(relocate(panel_sections(template),offset))
     panel='Containments]['+str(offset+23)
     put(layout,panel+'][Applets]['+str(offset+26)+'][Configuration][General',dict(launchers=launch))
     put(layout,panel+'][Applets]['+str(offset+38)+'][Configuration][Appearance',

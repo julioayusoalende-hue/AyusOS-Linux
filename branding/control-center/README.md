@@ -1,4 +1,4 @@
-# AyusOS Control Center 0.6.0
+# AyusOS Control Center 0.7.0
 
 Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
@@ -8,7 +8,7 @@ Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.6.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ayusos-control-center-0.7.0-4-x86_64.pkg.tar.zst
 ayusos-control-center
 ```
 
@@ -57,7 +57,7 @@ En la sesión de Plasma del usuario, abre Apariencia. Solo el tema viene marcado
 
 El escritorio y los paneles desaparecen brevemente durante el reinicio del servicio de Plasma. Se requieren los recursos instalados de AyusOS y plasma-plasmashell.service en la sesión de usuario. No se usa sudo para la restauración.
 
-La aplicación guarda una copia de los archivos afectados en `$XDG_STATE_HOME/ayusos/appearance` (por defecto `~/.local/state/ayusos/appearance`). Las copias pueden incluir datos privados de widgets y se conservan localmente. Deshacer recupera los apartados de la última operación y guarda otra copia antes de hacerlo. Puede reemplazar cambios posteriores en esos apartados. Si los identificadores del panel guardado coinciden con widgets nuevos, se cancela la restauración para evitar sobrescribirlos.
+La aplicación guarda una copia de los archivos afectados en `$XDG_STATE_HOME/ayusos/appearance` (por defecto `~/.local/state/ayusos/appearance`). Las copias pueden incluir datos privados de widgets y se conservan localmente. Deshacer recupera los apartados de la última operación y guarda otra copia antes de hacerlo. Puede reemplazar cambios posteriores en esos apartados. Si los identificadores del panel guardado coinciden con widgets nuevos, se reasignan los del panel, incluida la bandeja del sistema, para conservar los widgets nuevos.
 
 ## Diagnóstico del sistema
 
@@ -73,6 +73,17 @@ Abre Diagnóstico y pulsa sobre cualquier fila para desplegar sus detalles. El a
 
 En sistemas instalados con Ghostty y sudo, «Resincronizar» pide confirmación antes de abrir una terminal con `sudo pacman -Syyu`. Se descargan de nuevo los índices y se propone una actualización completa. Revisa la transacción y crea una instantánea antes de continuar. No hay reversión automática. Si una firma sigue fallando, comprueba el reloj, las claves y los servidores. El centro no fuerza la confianza en claves ni elimina bloqueos. Vuelve a analizar al terminar.
 
-## Validación de 0.6.0
+## Interfaz de la versión 0.7
 
-43 pruebas de Python (12 de diagnóstico, 7 de apariencia, 8 de mantenimiento, 10 de instantáneas y 6 de repositorios), validación del lanzador y autoprueba de interfaz. Prueba en AyusOS Rolling 1.5 live sin acceso a red ni discos del usuario. La comprobación de Limine instalado se ensayó con archivos de ejemplo. No se ejecutó una actualización real ni se validó una instalación persistente. Paquete de desarrollo sin firmar.
+La búsqueda está en la cabecera. Los cinco módulos tienen etiquetas permanentes y pasan a dos filas en ventanas estrechas. Usa Ctrl+D para abrir Diagnóstico y Esc para limpiar la búsqueda. Los filtros indican cuántas herramientas coinciden. El estado del repositorio en la página principal indica si está configurado. Abre Diagnóstico para comprobar firmas.
+
+Para revisar tamaños en una máquina de desarrollo, ejecuta `bash check-ui.sh /usr/bin/ayusos-control-center` tras instalar el paquete. Genera tres capturas con la plataforma virtual de Qt. Comprueba también el estilo nativo de Plasma, que puede representar los controles de otra manera.
+
+## Comprobaciones de la rama 0.7.0
+
+- 44 pruebas de Python, validación del lanzador, autoprueba gráfica y dos comprobaciones de fuentes con Qt 5 y Qt 6. El formato de fuente de diez campos evita que aplicaciones de Qt 5 rechacen el valor de Noto Sans 11.
+- VM de AyusOS Rolling 1.5 con arranque UEFI y Btrfs, sobre un disco diferencial aislado. Se probó la actualización del paquete local y se verificó la integridad con Pacman. Se usó una cuenta de prueba. Los fallos de los servicios vboxadd y vboxadd-service se observaron al ejecutar la imagen de VirtualBox en QEMU.
+- Se comprobó la creación de una instantánea de Snapper y su extracción en modo de solo lectura. En una caché temporal se conservaron las versiones 3, 4 y 5. La restauración del archivo oficial del repositorio se verificó comparando los archivos en una copia privada de pacman.d. Estas pruebas usaron los asistentes directamente dentro de la VM.
+- Verificación de índices firmados de AyusOS y CachyOS desde el anfitrión. La VM se mantuvo sin red. No se realizó una actualización completa mediante Pacman, un arranque desde instantánea ni una recuperación de la raíz. La prueba del buscador abrió Limine Editor sin modificar el arranque. No se ejecutaron individualmente todos los accesos externos.
+- En 0.7.0-4 se recuperó la copia que fallaba por colisión de identificadores. Se aplicaron de nuevo tema, panel y fondo. Tras reiniciar, Pacman encontró los 27 archivos intactos, la fuente seguía a 11 puntos y Deshacer recuperó los ajustes anteriores. Se comprobaron los registros y el panel de la sesión. No se validaron configuraciones con varias pantallas.
+- Al iniciar Limine Editor 0.1.10 se observó un aviso del complemento Wayland de Qt. La ventana se abrió correctamente. La advertencia de formato de fuente desapareció tras aplicar el perfil compatible. El perfil se aplica solo a petición del usuario.
