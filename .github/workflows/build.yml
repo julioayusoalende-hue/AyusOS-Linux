@@ -169,7 +169,7 @@ jobs:
         - /srv/gha/liveiso:/liveiso:ro
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 8
       matrix:
         bootloader: [limine, grub, systemd-boot, refind]
         filesystem: [btrfs, xfs, ext4, f2fs, zfs]

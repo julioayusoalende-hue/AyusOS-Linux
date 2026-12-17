@@ -58,8 +58,25 @@ function test_limine_editor_window() {
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "limine-editor"
-    qt_wait_for_text "$stage" 'Limine Editor [0-9][0-9]*[.][0-9][0-9]*[.][0-9][0-9]*' 12 5
-    qt_send_key_combo "alt-f4"
+    local title='Limine Editor [0-9][0-9]*[.][0-9][0-9]*[.][0-9][0-9]*'
+    local attempt authenticated=false
+    for attempt in {1..15}; do
+        qt_screenshot_ppm "$stage"
+        if [[ $stage == test_limine_editor_installed ]] &&
+           qt_search_screenshot "$stage" 'read or save the Limine boot' &&
+           qt_search_screenshot "$stage" 'Authenticating as ayustest'; then
+            if [[ $authenticated == false ]]; then
+                qt_send_string_return "$test_password"
+                authenticated=true
+            fi
+        elif qt_search_screenshot "$stage" "$title"; then
+            qt_send_key_combo "alt-f4"
+            return 0
+        fi
+        qt_wait_for_seconds 5
+    done
+    qt_test_fail "No se pudo confirmar la ventana y versión de Limine Editor en $stage"
+    return 1
 }
 
 function test_installed_limine_editor() {
