@@ -1,4 +1,4 @@
-# AyusOS Control Center 0.3.0
+# AyusOS Control Center 0.4.0
 
 Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
@@ -8,7 +8,7 @@ Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ayusos-control-center-0.4.0-1-x86_64.pkg.tar.zst
 ayusos-control-center
 ```
 
@@ -39,10 +39,17 @@ El panel detecta el sistema de archivos de la raíz. Para crear, listar y extrae
 
 Guarda una copia externa. Otros subvolúmenes como /home y la partición de arranque pueden quedar fuera de la instantánea raíz. No se garantiza que cada punto creado esté disponible en el menú de arranque.
 
-## Validación de 0.3.0
+## Mantenimiento y limpieza
 
-- 10 pruebas unitarias de instantáneas, 6 de repositorios y autoprueba de interfaz.
-- AyusOS Rolling 1.5 live en QEMU/KVM sin red. Pacman comprobó 22 entradas sin alteraciones. El módulo detectó la raíz overlay y desactivó las operaciones.
-- Disco virtual Btrfs independiente de 2 GiB. Prueba en chroot con Snapper 0.13.2. Se recuperó la versión inicial de un archivo tras cambiar su contenido. Se conservaron la versión activa y una copia de solo lectura. Se repitió la creación y extracción con el asistente instalado.
-- La interfaz gráfica listó los puntos reales con Polkit, creó la instantánea 3 y la mostró tras actualizar. La extracción se verificó desde el asistente por terminal.
-- No se ha probado la restauración de una instalación completa con reinicio mediante Limine. Paquete de desarrollo sin firmar.
+Abre Mantenimiento para analizar la caché estándar de Pacman. El análisis se ejecuta sin permisos elevados. La lista muestra los archivos de paquete y las firmas que se retirarían. Se conservan las tres versiones más recientes por paquete y arquitectura y también la instalada. La estimación suma los bloques asignados a los archivos. Con instantáneas Btrfs, compresión o bloques compartidos, el espacio libre real puede variar.
+
+«Limpiar caché» pide confirmación y autorización. Se vuelve a calcular la lista antes de eliminar archivos. Si los candidatos cambiaron o hay un bloqueo de Pacman, la operación se interrumpe. Una interrupción durante el borrado puede dejar una limpieza parcial. Vuelve a analizar para comprobar el resultado. No hay papelera ni recuperación automática para las versiones retiradas.
+
+El módulo se limita a /var/cache/pacman/pkg y requiere la base de datos estándar de Pacman. No desinstala programas ni borra instantáneas, datos personales o descargas parciales.
+
+## Validación de 0.4.0
+
+- Pasaron 8 pruebas de mantenimiento, 10 de instantáneas, 6 de repositorios y la autoprueba de interfaz.
+- AyusOS Rolling 1.5 live en QEMU/KVM sin red ni discos del usuario. Pacman comprobó 23 entradas del paquete sin alteraciones.
+- Se usaron cinco versiones simuladas con archivos de firma de ejemplo. La vista previa indicó 4 archivos y 3 MiB recuperables. Se canceló una vez antes de confirmar. Tras la limpieza gráfica, las versiones 3, 4 y 5 seguían en la caché con sus firmas. La caché de prueba pasó de 15 a 12 MiB.
+- En el anfitrión solo se analizó la caché, sin retirar archivos. No se ha probado la limpieza en un sistema instalado de uso diario. Paquete de desarrollo sin firmar.

@@ -1,0 +1,103 @@
+#!/usr/bin/python3 -I
+"""Vista previa y limpieza limitada a la caché estándar de Pacman."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess as sp
+import sys
+
+CACHE = Path('/var/cache/pacman/pkg')
+LOCK = Path('/var/lib/pacman/db.lck')
+ENV = {'LC_ALL':'C','PATH':'/usr/bin'}
+ARCHIVE = re.compile(r'([a-zA-Z0-9@_+.][a-zA-Z0-9@_+.-]*)-([a-zA-Z0-9._+:~]+-[0-9.]+)-([a-zA-Z0-9_]+)\.pkg\.tar\.(?:zst|xz|gz|bz2|lz4|lrz|lzo|Z|lz)')
+
+def command(args, data=None):
+    result=sp.run(args, input=data, capture_output=True, text=True, env=ENV, timeout=60)
+    if result.returncode:
+        raise ValueError(result.stderr[:240] or 'No se pudo consultar Pacman.')
+    return result.stdout.splitlines()
+
+def free():
+    if os.path.lexists(LOCK):
+        raise ValueError('Pacman está ocupado. Espera a que termine y vuelve a analizar.')
+
+def identity(fd,name):
+    info=os.stat(name,dir_fd=fd,follow_symlinks=False)
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+        return None
+    return (info.st_dev,info.st_ino,info.st_ctime_ns,info.st_size,info.st_blocks*512)
+
+def candidates(fd,installed):
+    files={}
+    for name in os.listdir(fd):
+        if not ARCHIVE.fullmatch(name.removesuffix('.sig')):
+            continue
+        meta=identity(fd,name)
+        if meta:
+            files[name]=meta
+    names=[n for n in files if not n.endswith('.sig')]
+    if not names:
+        return {},0
+    ordered=command(['/usr/bin/pacsort','--files'],'\n'.join(names)+'\n')
+    if sorted(names)!=sorted(ordered):
+        raise ValueError('No se pudo validar el orden de las versiones.')
+    keep={}
+    selected={}
+    for name in reversed(ordered):
+        pkg,version,arch=ARCHIVE.fullmatch(name).groups()
+        versions=keep.setdefault((pkg,arch),set())
+        versions.add(version)
+        if len(versions)<=3 or installed.get(pkg,'').split(':')[-1]==version.split(':')[-1]:
+            continue
+        selected[name]=files[name]
+        if name+'.sig' in files:
+            selected[name+'.sig']=files[name+'.sig']
+    return dict(sorted(selected.items())),sum(meta[-1] for meta in files.values())
+
+def digest(files):
+    return hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
+
+def cleanup(fd,files,token):
+    if not files or token!=digest(files):
+        raise ValueError('La caché ha cambiado. Repite el análisis antes de limpiar.')
+    for name,meta in files.items():
+        free()
+        if identity(fd,name)!=meta:
+            raise ValueError('Ha cambiado un archivo. Se ha detenido la limpieza.')
+        os.unlink(name,dir_fd=fd)
+
+def execute(args):
+    free()
+    if args!=['scan'] and not (len(args)==2 and args[0]=='clean' and os.geteuid()==0):
+        raise ValueError('Operación no autorizada.')
+    roots=command(['/usr/bin/pacman-conf','CacheDir'])
+    if CACHE not in map(Path,roots) or command(['/usr/bin/pacman-conf','DBPath']) not in (['/var/lib/pacman/'],['/var/lib/pacman']):
+        raise ValueError('Este módulo solo gestiona la caché y base de datos estándar.')
+    if CACHE.resolve(strict=True)!=CACHE:
+        raise ValueError('Se omiten directorios enlazados.')
+    fd=os.open(CACHE,os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        info=os.fstat(fd)
+        if args[0]=='clean' and (info.st_uid or info.st_mode & 0o022):
+            raise ValueError('La caché no tiene los permisos esperados.')
+        installed=dict(line.split(' ',1) for line in command(['/usr/bin/pacman','-Q']))
+        files,total=candidates(fd,installed)
+        free()
+        size=sum(v[-1] for v in files.values())
+        if args[0]=='clean':
+            cleanup(fd,files,args[1])
+            return dict(note=f'Limpieza completada. Se retiraron {len(files)} archivos. Vuelve a analizar para comprobar el estado.')
+        return dict(total=total, size=size,token=digest(files) if files else '',
+                    note='Archivos previstos para eliminar' if files else 'La caché está al día. No hay archivos que retirar.',
+                    rows=[dict(name=n,size=m[-1]) for n,m in files.items()])
+    finally:
+        os.close(fd)
+
+if __name__=='__main__':
+    try:
+        print(json.dumps(execute(sys.argv[1:])))
+    except (ValueError,OSError,sp.TimeoutExpired) as exc:
+        sys.exit(str(exc))

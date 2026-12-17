@@ -1,3 +1,4 @@
+#include "Maintenance.h"
 #include "Snapshots.h"
 #include <QApplication>
 #include <QQmlApplicationEngine>
@@ -180,10 +181,13 @@ int main(int argc,char **argv){
     app.setWindowIcon(QIcon(":/control.svg"));
     Center center;
     Snapshots snapshots;
+    Maintenance maintenance;
+    QObject::connect(&maintenance,&Maintenance::completed,&center,&Center::refresh);
     QQmlApplicationEngine engine;
     engine.addImageProvider("theme",new ThemeIcons);
     engine.rootContext()->setContextProperty("backend",&center);
     engine.rootContext()->setContextProperty("snapshots",&snapshots);
+    engine.rootContext()->setContextProperty("maintenance",&maintenance);
     engine.load(QUrl("qrc:/Main.qml"));
     if(engine.rootObjects().isEmpty()) return 1;
     if(app.arguments().contains("--self-test")){

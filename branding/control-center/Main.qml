@@ -42,6 +42,105 @@ C.ApplicationWindow {
     }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
     C.Dialog {
+        id: cleaning
+        anchors.centerIn: parent
+        width: Math.min(720,win.width-24)
+        height: Math.min(580,win.height-24)
+        padding: 18
+        modal: true
+        title: "Mantenimiento y limpieza"
+        standardButtons: C.Dialog.Close
+        onOpened: maintenance.request(false)
+        readonly property var files: maintenance.data.rows || []
+        function sizeText(bytes) {
+            if (bytes === undefined) return "—"
+            return Qt.locale("es_ES").formattedDataSize(bytes,1)
+        }
+        contentItem: ColumnLayout {
+            spacing: 12
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: summary.implicitHeight+28
+                radius: 10
+                color: "#103e37"
+                RowLayout {
+                    id: summary
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    Repeater {
+                        model: ["Caché de Pacman","Recuperable (est.)","Archivos"]
+                        ColumnLayout {
+                            required property int index
+                            required property string modelData
+                            Layout.fillWidth: true
+                            C.Label { text: modelData; color: "#9bdaca"; font.pointSize: 10 }
+                            C.Label {
+                                text: index === 2 ? cleaning.files.length : cleaning.sizeText(index === 0 ? maintenance.data.total : maintenance.data.size)
+                                font.bold: true
+                                color: "#f3fffb"
+                            }
+                        }
+                    }
+                }
+            }
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: "Se conservan las tres versiones más recientes por paquete y arquitectura, además de la versión instalada. Solo se retiran archivos de la caché estándar y sus firmas."
+            }
+            C.ProgressBar { visible: maintenance.busy; Layout.fillWidth: true; indeterminate: true }
+            C.Label {
+                Layout.fillWidth: true
+                text: maintenance.data.note || ""
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                font.bold: true
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                id: cacheList
+                model: cleaning.files
+                C.ScrollBar.vertical: C.ScrollBar {}
+                delegate: C.ItemDelegate {
+                    required property var modelData
+                    width: cacheList.width-14
+                    hoverEnabled: true
+                    C.ToolTip.visible: hovered
+                    C.ToolTip.text: modelData.name
+                    contentItem: RowLayout {
+                        C.Label { text: modelData.name; textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideMiddle }
+                        C.Label { text: cleaning.sizeText(modelData.size) }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                C.Button { text: "Analizar de nuevo"; enabled: !maintenance.busy; onClicked: maintenance.request(false) }
+                Item { Layout.fillWidth: true }
+                C.Button {
+                    text: "Limpiar caché…"
+                    enabled: !maintenance.busy && cleaning.files.length>0
+                    onClicked: confirmClean.open()
+                }
+            }
+        }
+    }
+    C.Dialog {
+        id: confirmClean
+        anchors.centerIn: parent
+        width: Math.min(460,win.width-40)
+        modal: true
+        title: "¿Eliminar los archivos indicados?"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            wrapMode: Text.Wrap
+            text: "Se eliminarán de forma permanente "+cleaning.files.length+" archivos de /var/cache/pacman/pkg. Espacio estimado de "+cleaning.sizeText(maintenance.data.size)+". Las versiones retiradas ya no estarán disponibles para reinstalarlas sin conexión. Se solicitará autorización."
+        }
+        onAccepted: maintenance.request(true)
+    }
+    C.Dialog {
         id: recovery
         padding: 18
         anchors.centerIn: parent
@@ -223,15 +322,23 @@ C.ApplicationWindow {
             Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
             K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
             C.ToolButton {
+                text: "Mantenimiento"
+                icon.name: "edit-clear-history"
+                onClicked: cleaning.open()
+                C.ToolTip.visible: hovered
+                C.ToolTip.text: text
+                display: win.width < 720 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+            }
+            C.ToolButton {
                 text: "Instantáneas"
                 icon.name: "document-open-recent"
                 onClicked: recovery.open()
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
-                display: win.width < 630 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: win.width < 780 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
             }
             C.ToolButton {
-                display: win.width < 630 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: win.width < 780 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
                 text: "Repositorios"
@@ -241,7 +348,7 @@ C.ApplicationWindow {
             C.ToolButton {
                 icon.name: "view-refresh"
                 text: "Actualizar datos"
-                display: win.width < 700 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: win.width < 940 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
                 onClicked: backend.refresh()
