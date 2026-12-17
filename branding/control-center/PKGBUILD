@@ -1,5 +1,5 @@
 pkgname=ayusos-control-center
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
@@ -12,6 +12,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'gnome-disk-utility: gestión de discos'
             'systemsettings: preferencias de Plasma'
             'plasma-systemmonitor: monitor del sistema'
+            'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
 source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu)
@@ -31,10 +32,10 @@ package() {
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('a6072372ad79bcfd056eb86c6a47f3d95b9db31747651bbe8bf561a0a52fc557'
-            'f835ceb19f7e33ce21dd4eedbcff6e969509326ba3b3d501ac7709a442094456'
+sha256sums=('6e28cd195fc3a002c3cdf53a9aef1fa1f2f1059f5edac66525e528a7a4aa5a22'
+            '566dde8ab6a06dda371545c87529a671637974e326e3bdc40fca3419e8e3e610'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
-            '95adcbb631bf8d8108a0f27d3d5c40daae7149df4c36ddf34ff6b39c46ae4906'
+            '236ecca1df3cd49f58fc218a0beff9fe48fabe51b68b6da62f083de5fe8387d8'
             '33e8875cdaa75c6ca025f6a6321b80c18c90c4839f59031f7b51605f9466933a'
             '942556ea2a914af305f04cb18afdca117ea10f16ca7691abe7d65f97a1ac8b28')

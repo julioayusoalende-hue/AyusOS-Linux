@@ -1,4 +1,4 @@
-#include <QGuiApplication>
+#include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -28,15 +28,21 @@ struct Tool {
     QString requiresFile{};
 };
 const QString wrapper = "/usr/local/bin/ayusos-app";
+Tool systemMonitor() {
+    if (!QFileInfo("/usr/bin/plasma-systemmonitor").isExecutable())
+        return {"Monitor del sistema","Ver procesos con btop en Ghostty","utilities-system-monitor",
+                "Sistema","/usr/bin/ghostty",{"-e","/usr/bin/btop"},"/usr/bin/btop"};
+    return {"Monitor del sistema","Ver procesos y consumo de recursos","utilities-system-monitor","Sistema","/usr/bin/plasma-systemmonitor"};
+}
 const QList<Tool> tools = {
     {"Software","Instalar y quitar aplicaciones","ayusos-software","Aplicaciones",wrapper,{"software"},"/usr/bin/cachyos-pi"},
     {"Actualizaciones","Abrir AyusOS Update en Ghostty","ayusos-update","Aplicaciones","/usr/bin/ghostty",{"-e",wrapper,"update"},"/usr/bin/arch-update"},
     {"Bienvenida","Primeros pasos y utilidades","ayusos-bienvenida","Aplicaciones",wrapper,{"bienvenida"},"/usr/bin/cachyos-hello"},
-    {"Limine Editor","Configurar el menú de arranque","drive-harddisk","Sistema","/usr/bin/limine-editor"},
+    {"Limine Editor","Configurar el menú de arranque","limine-editor","Sistema","/usr/bin/limine-editor"},
     {"Núcleos","Gestionar versiones de Linux","ayusos-kernel","Sistema",wrapper,{"kernel"},"/usr/bin/cachyos-kernel-manager"},
     {"Planificador","Ajustar el rendimiento de la CPU","ayusos-planificador","Sistema",wrapper,{"planificador"},"/usr/bin/scx-manager"},
     {"Discos","Consultar unidades y particiones","drive-removable-media","Sistema","/usr/bin/gnome-disks"},
-    {"Monitor del sistema","Ver procesos y consumo de recursos","utilities-system-monitor","Sistema","/usr/bin/plasma-systemmonitor"},
+    systemMonitor(),
     {"Información del equipo","Consultar hardware y dispositivos","computer","Sistema","/usr/bin/kinfocenter"},
     {"Preferencias","Personalizar KDE Plasma","systemsettings","Escritorio","/usr/bin/systemsettings"},
     {"Tema global","Elegir o recuperar el tema AyusOS","preferences-desktop-theme","Escritorio","/usr/bin/kcmshell6",{"kcm_lookandfeel"}},
@@ -71,9 +77,12 @@ public:
         check.start("/usr/bin/pacman-conf",{"--repo-list"});
     }
     static bool available(const Tool &t) {
+        if (t.executable=="/usr/bin/kcmshell6" &&
+            !QFileInfo::exists("/usr/lib/qt6/plugins/plasma/kcms/systemsettings/" + t.args.first() + ".so"))
+            return false;
         return QFileInfo(t.executable).isExecutable()
             && (t.requiresFile.isEmpty() || QFileInfo(t.requiresFile).isExecutable())
-            && (t.executable!="/usr/bin/ghostty" || QFileInfo(wrapper).isExecutable());
+            && (!t.args.contains(wrapper) || QFileInfo(wrapper).isExecutable());
     }
     QVariantList items() const {
         QVariantList result;
@@ -111,7 +120,7 @@ signals:
     void changed();
 };
 int main(int argc,char **argv){
-    QGuiApplication app(argc,argv);
+    QApplication app(argc,argv);
     if(QIcon::themeName().isEmpty() || app.platformName()=="offscreen") QIcon::setThemeName("breeze");
     QIcon::setFallbackThemeName("breeze");
     app.setDesktopFileName("org.ayusos.controlcenter");

@@ -6,12 +6,13 @@ import org.kde.kirigami as K
 C.ApplicationWindow {
     id: win
     visible: true
-    width: 1030
-    height: 790
+    width: Math.min(1030, Screen.desktopAvailableWidth - 40)
+    height: Math.min(790, Screen.desktopAvailableHeight - 60)
     minimumWidth: 480
     minimumHeight: 420
     title: "AyusOS Control Center"
     color: palette.window
+    readonly property bool compact: height < 770
     property int category: 0
     property bool passed: false
     readonly property var categories: ["Todo", "Aplicaciones", "Sistema", "Escritorio"]
@@ -21,23 +22,29 @@ C.ApplicationWindow {
     readonly property var filtered: backend.items.filter(t =>
         (category === 0 || categories[category] === t.group)
         && normalize(t.name + " " + t.detail).includes(normalize(search.text.trim())))
+    function openTool(tool) {
+        warning.visible = !backend.launch(tool.idx)
+        if (warning.visible) {
+            warning.text = "No se pudo abrir " + tool.name + ". Comprueba la instalación."
+            scroll.contentItem.contentY = 0
+        }
+    }
     function testFilters() {
         category = 3
         if (filtered.length !== 3) return
         category = 0
         search.text = "nucleos"
-        if (filtered.length !== 1 || filtered[0].idx !== 4) return
+        if (search.autoAccept || filtered.length !== 1 || filtered[0].idx !== 4) return
         search.text = "xyz987"
         if (filtered.length !== 0) return
         search.clear()
         passed = filtered.length === 12
     }
-    Shortcut { sequence: StandardKey.Find; onActivated: search.forceActiveFocus() }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: width < 600 ? 12 : 24
-        spacing: 16
+        anchors.margins: width < 600 || win.compact ? 12 : 24
+        spacing: win.compact ? 10 : 16
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
@@ -60,7 +67,7 @@ C.ApplicationWindow {
             C.ScrollBar.horizontal.policy: C.ScrollBar.AlwaysOff
             ColumnLayout {
                 width: scroll.availableWidth - 12
-                spacing: 18
+                spacing: win.compact ? 12 : 18
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: stats.implicitHeight + 36
@@ -98,6 +105,11 @@ C.ApplicationWindow {
                 }
                 K.SearchField {
                     id: search
+                    autoAccept: false
+                    onAccepted: {
+                        if (text.trim() && filtered.length === 1 && filtered[0].available)
+                            win.openTool(filtered[0])
+                    }
                     Layout.fillWidth: true
                     placeholderText: "Buscar herramientas…"
                     onTextChanged: scroll.contentItem.contentY = 0
@@ -127,7 +139,7 @@ C.ApplicationWindow {
                     Layout.fillWidth: true
                     columns: width > 880 ? 3 : width > 570 ? 2 : 1
                     uniformCellWidths: true
-                    rowSpacing: 12
+                    rowSpacing: win.compact ? 8 : 12
                     columnSpacing: 12
                     Repeater {
                         model: win.filtered
@@ -136,8 +148,8 @@ C.ApplicationWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            implicitHeight: Math.max(100, labels.implicitHeight + 28)
-                            padding: 14
+                            implicitHeight: Math.max(win.compact ? 80 : 100, labels.implicitHeight + 2 * padding)
+                            padding: win.compact ? 9 : 14
                             text: modelData.name
                             Accessible.description: detail.text
                             hoverEnabled: true
@@ -175,13 +187,7 @@ C.ApplicationWindow {
                                     }
                                 }
                             }
-                            onClicked: {
-                                warning.visible = !backend.launch(modelData.idx)
-                                if (warning.visible) {
-                                    warning.text = "No se pudo abrir " + text + ". Comprueba la instalación."
-                                    scroll.contentItem.contentY = 0
-                                }
-                            }
+                            onClicked: win.openTool(modelData)
                         }
                     }
                 }
