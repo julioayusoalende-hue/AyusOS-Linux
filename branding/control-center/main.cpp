@@ -1,3 +1,4 @@
+#include "Snapshots.h"
 #include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -178,9 +179,11 @@ int main(int argc,char **argv){
     app.setApplicationName("AyusOS Control Center");
     app.setWindowIcon(QIcon(":/control.svg"));
     Center center;
+    Snapshots snapshots;
     QQmlApplicationEngine engine;
     engine.addImageProvider("theme",new ThemeIcons);
     engine.rootContext()->setContextProperty("backend",&center);
+    engine.rootContext()->setContextProperty("snapshots",&snapshots);
     engine.load(QUrl("qrc:/Main.qml"));
     if(engine.rootObjects().isEmpty()) return 1;
     if(app.arguments().contains("--self-test")){

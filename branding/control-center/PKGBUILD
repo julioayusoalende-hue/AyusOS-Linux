@@ -1,13 +1,15 @@
 pkgname=ayusos-control-center
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
-depends=(qt6-base qt6-declarative qt6-svg kirigami pacman breeze-icons python gnupg curl polkit)
+depends=(qt6-base qt6-declarative qt6-svg kirigami pacman breeze-icons python gnupg curl polkit util-linux)
 makedepends=(pkgconf)
 checkdepends=(desktop-file-utils)
 optdepends=('ghostty: terminal para Actualizaciones'
+            'snapper: gestión de instantáneas Btrfs'
+            'limine-snapper-sync: recuperación desde el menú de arranque'
             'limine-editor: menú de arranque'
             'gnome-disk-utility: gestión de discos'
             'systemsettings: preferencias de Plasma'
@@ -15,7 +17,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
-source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf)
+source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py)
 
 build() {
     gpg --dearmor < ayusos.pub > key.gpg
@@ -24,26 +26,30 @@ build() {
 
 check() {
     python3 -B test_repos.py
+    python3 -B test_snapshots.py
     desktop-file-validate org.ayusos.controlcenter.desktop
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ./ayusos-control-center --self-test
 }
 
 package() {
-    install -Dm755 repos.py -t "$pkgdir/usr/lib/ayusos-control-center/"
+    install -Dm755 repos.py snapshots.py -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm644 key.gpg ayusos.conf -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm755 ayusos-control-center "$pkgdir/usr/bin/ayusos-control-center"
     install -Dm644 control.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.ayusos.controlcenter.svg"
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('c54732d63769a114188506f4a0c0bd441cf92962cae0bc91696fa365ec085708'
-            'ce8f10ab614e25d6ac2e09e833cec16f23f028e5ead0bca4b93b1a29884c42ab'
+sha256sums=('ff88f1b2e73c10631003680f54d1967f4ef1698881066bdd069774d7cb70cc11'
+            'ceee5cb92d5b7afab1331bd297c3b82c21e21dc2f5dba8f1d301547be30c2597'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
-            '236ecca1df3cd49f58fc218a0beff9fe48fabe51b68b6da62f083de5fe8387d8'
+            '4f216036eee4744f477be3a1301bed4e9d6978ff9a8fdf80361b5dd40398ccbf'
             '33e8875cdaa75c6ca025f6a6321b80c18c90c4839f59031f7b51605f9466933a'
             '942556ea2a914af305f04cb18afdca117ea10f16ca7691abe7d65f97a1ac8b28'
             '99dbae2cc977665ceaed75555492f63284b12f94909ff6dc78be5ba955219c04'
             '3f236e1bd1a259ebf961b29524268b37e47db0a2a538705660aa16e52fee3373'
             '5b78e8393133da18eb20f007c6b2c56570fb152f520da3be9e94c4bad333fb47'
-            '1cbc930e5796b9467590c5035efffd6b932023be6222608236fde61865cfc082')
+            '1cbc930e5796b9467590c5035efffd6b932023be6222608236fde61865cfc082'
+            '4f23d524325ba8236ac9faa2a215d0298478d3e50138552d69dfbfdbe44d066a'
+            '6846970640957c5c77a891455465fa50b44aee25fb869cf3a2e3bd5330c2a221'
+            '7a40f016d56b6175e34360c90895571533a7fa0d31afe92605c9ff74362fd594')

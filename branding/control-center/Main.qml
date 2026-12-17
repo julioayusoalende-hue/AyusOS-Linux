@@ -42,6 +42,128 @@ C.ApplicationWindow {
     }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
     C.Dialog {
+        id: recovery
+        padding: 18
+        anchors.centerIn: parent
+        width: Math.min(700,win.width-24)
+        height: Math.min(630,win.height-24)
+        modal: true
+        title: "Instantáneas y recuperación"
+        standardButtons: C.Dialog.Close
+        closePolicy: snapshots.busy ? C.Popup.NoAutoClose : C.Popup.CloseOnEscape
+        onOpened: snapshots.request("status","")
+        readonly property bool ready: snapshots.data.ready === true
+        contentItem: C.ScrollView {
+            id: recoveryScroll
+            contentWidth: availableWidth
+            ColumnLayout {
+                width: recoveryScroll.availableWidth-14
+                spacing: 12
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: snapNote.implicitHeight+28
+                    radius: 10
+                    color: "#103e37"
+                    C.Label {
+                        id: snapNote
+                        anchors.centerIn: parent
+                        width: parent.width-28
+                        color: "#d8fff2"
+                        text: snapshots.data.note || "Comprobando…"
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                    }
+                }
+                C.ProgressBar { visible: snapshots.busy; Layout.fillWidth: true; indeterminate: true }
+                K.Heading { text: "Puntos de recuperación"; level: 3 }
+                C.Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: "Las instantáneas de la raíz no incluyen otros subvolúmenes como /home si está separado. Guarda también una copia externa."
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    C.TextField {
+                        id: snapName
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 60
+                        enabled: recovery.ready && !snapshots.busy
+                        maximumLength: 80
+                        placeholderText: "Antes de actualizar"
+                        Accessible.name: "Descripción de la instantánea"
+                    }
+                    C.Button {
+                        text: "Crear…"
+                        enabled: recovery.ready && !snapshots.busy
+                        onClicked: confirmSnapshot.ask("create",snapName.text.trim() || "Antes de actualizar")
+                    }
+                    C.Button {
+                        text: "Ver lista"
+                        enabled: recovery.ready && !snapshots.busy
+                        onClicked: snapshots.request("list","")
+                    }
+                }
+                ListView {
+                    id: history
+                    Layout.fillWidth: true
+                    visible: snapshots.data.rows !== undefined
+                    Layout.preferredHeight: Math.min(186,Math.max(48,count*62))
+                    model: snapshots.data.rows || []
+                    clip: true
+                    C.ScrollBar.vertical: C.ScrollBar {}
+                    C.Label { visible: !history.count; text: "Aún no hay instantáneas."; anchors.centerIn: parent }
+                    delegate: C.ItemDelegate {
+                        required property var modelData
+                        width: history.width-12
+                        height: 62
+                        enabled: !snapshots.busy
+                        contentItem: RowLayout {
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                C.Label { text: "#"+modelData.number+"   "+modelData.description; textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true }
+                                C.Label { text: modelData.date; textFormat: Text.PlainText }
+                            }
+                            C.Label { text: "Extraer copia…" }
+                        }
+                        onClicked: confirmSnapshot.ask("extract",modelData.number)
+                    }
+                }
+                K.Heading { text: "Restaurar el sistema"; level: 3 }
+                C.Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: snapshots.data.restore ? "Comprueba la versión arrancada y guarda tus cambios antes de continuar." :
+                        "En el menú de Limine, abre Snapshots y arranca la versión que quieras recuperar. Desde esa sesión podrás iniciar el asistente de Limine. Solo aparecen las instantáneas preparadas para arrancar."
+                }
+                C.Button {
+                    text: "Abrir asistente de Limine…"
+                    enabled: snapshots.data.restore === true && !snapshots.busy
+                    onClicked: confirmSnapshot.ask("restore","")
+                }
+            }
+        }
+    }
+    C.Dialog {
+        id: confirmSnapshot
+        anchors.centerIn: parent
+        width: Math.min(460,win.width-40)
+        modal: true
+        property string action
+        property string argument
+        function ask(op,arg) { action=op; argument=arg; open() }
+        title: action==="create" ? "Crear instantánea" : action==="extract" ? "Extraer copia" : "Recuperación del sistema"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: confirmSnapshot.action==="create" ?
+                "Se creará una instantánea manual de solo lectura con la descripción «"+confirmSnapshot.argument+"». Se conservará hasta que se elimine." :
+                confirmSnapshot.action==="extract" ? "Se copiará la raíz de la instantánea en /ayusos-recovery/root-"+confirmSnapshot.argument+". Solo el administrador podrá acceder a la copia. Los archivos actuales se conservan." :
+                "Se abrirá el asistente de Limine para restaurar el sistema desde la instantánea arrancada. La restauración puede sustituir cambios posteriores. Revisa las opciones antes de confirmar en el asistente."
+        }
+        onAccepted: snapshots.request(action,argument)
+    }
+    C.Dialog {
         id: repos
         anchors.centerIn: parent
         width: Math.min(640,win.width-24)
@@ -101,6 +223,17 @@ C.ApplicationWindow {
             Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
             K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
             C.ToolButton {
+                text: "Instantáneas"
+                icon.name: "document-open-recent"
+                onClicked: recovery.open()
+                C.ToolTip.visible: hovered
+                C.ToolTip.text: text
+                display: win.width < 630 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+            }
+            C.ToolButton {
+                display: win.width < 630 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                C.ToolTip.visible: hovered
+                C.ToolTip.text: text
                 text: "Repositorios"
                 icon.name: "security-high"
                 onClicked: repos.open()

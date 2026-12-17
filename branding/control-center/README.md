@@ -1,4 +1,4 @@
-# AyusOS Control Center 0.2.0
+# AyusOS Control Center 0.3.0
 
 Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
@@ -8,7 +8,7 @@ Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ayusos-control-center-0.3.0-1-x86_64.pkg.tar.zst
 ayusos-control-center
 ```
 
@@ -28,11 +28,21 @@ Antes de distribuir, verificar en AyusOS live e instalado que el menú aparece, 
 
 «Restaurar AyusOS» repone el archivo oficial o la inclusión ausente tras pedir confirmación y autorización. Exige ayusos-branding y el llavero esperado. Respeta las configuraciones personalizadas. La copia de pacman.conf se guarda en /etc/ayusos-backup-*. Si falla la validación final, se revierte el cambio. No borra bloqueos, importa claves ni sincroniza paquetes. Ante una firma incorrecta, comprueba el reloj y el espejo antes de repetir la consulta. No desactives la verificación.
 
-## Pruebas de 0.2.0
+## Instantáneas y recuperación
 
-- Paquete local instalado en AyusOS 1.5 live en QEMU sin red. Pacman comprobó 21 entradas sin alteraciones.
-- Se retiró la inclusión y se restauró con el asistente desde la terminal. Pacman reconoció AyusOS de nuevo.
-- Se retiró ayusos.conf y se recuperó mediante pkexec. El diálogo de diagnóstico mostró el error y habilitó la reparación.
-- Seis pruebas automáticas de configuración, HTTP, firmas y reversión más la autoprueba de interfaz.
-- En el anfitrión se verificaron los índices remotos de AyusOS y CachyOS. Una copia modificada del índice de AyusOS falló la verificación como estaba previsto.
-- Pendientes el recorrido de confirmación gráfica y la validación en un sistema instalado. Paquete de desarrollo sin firmar.
+El panel detecta el sistema de archivos de la raíz. Para crear, listar y extraer se necesita Snapper con el perfil root sobre / y el subvolumen de instantáneas configurado. No se formatean discos ni se crean perfiles automáticamente. Las operaciones de Snapper solicitan autorización con Polkit.
+
+1. Escribe una descripción y confirma «Crear». La instantánea es manual y de solo lectura.
+2. Pulsa «Ver lista» para actualizar los resultados. Se muestran primero las más recientes.
+3. «Extraer copia» crea un subvolumen de solo lectura en /ayusos-recovery/root-N. Solo root tiene acceso. Recupera los archivos que necesites desde allí. La extracción no reemplaza archivos activos ni sobrescribe una extracción anterior. Las copias conservan bloques en el mismo sistema Btrfs y pueden consumir espacio con el tiempo.
+4. Para volver a una versión del sistema, arranca la entrada correspondiente de Snapshots en Limine y abre el asistente de recuperación. Se necesita limine-snapper-sync y una instantánea arrancable. Si esa versión no incluye Control Center, usa el asistente propio de Limine. Revisa los cambios antes de confirmar.
+
+Guarda una copia externa. Otros subvolúmenes como /home y la partición de arranque pueden quedar fuera de la instantánea raíz. No se garantiza que cada punto creado esté disponible en el menú de arranque.
+
+## Validación de 0.3.0
+
+- 10 pruebas unitarias de instantáneas, 6 de repositorios y autoprueba de interfaz.
+- AyusOS Rolling 1.5 live en QEMU/KVM sin red. Pacman comprobó 22 entradas sin alteraciones. El módulo detectó la raíz overlay y desactivó las operaciones.
+- Disco virtual Btrfs independiente de 2 GiB. Prueba en chroot con Snapper 0.13.2. Se recuperó la versión inicial de un archivo tras cambiar su contenido. Se conservaron la versión activa y una copia de solo lectura. Se repitió la creación y extracción con el asistente instalado.
+- La interfaz gráfica listó los puntos reales con Polkit, creó la instantánea 3 y la mostró tras actualizar. La extracción se verificó desde el asistente por terminal.
+- No se ha probado la restauración de una instalación completa con reinicio mediante Limine. Paquete de desarrollo sin firmar.
