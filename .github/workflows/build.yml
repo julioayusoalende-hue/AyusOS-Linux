@@ -76,6 +76,9 @@ jobs:
           sudo pacman -Syu --noconfirm archiso cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
           sudo pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu
 
+      - name: Esperar el paquete firmado del Centro de control
+        run: bash tests/check-center-repo.sh
+
       - name: Create build user
         id: user-archiso
         run: |
@@ -182,6 +185,9 @@ jobs:
         id: dependencies
         run: |
           pacman -Syu --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop
+
+      - name: Esperar el paquete firmado del Centro de control
+        run: bash tests/check-center-repo.sh
 
       - name: Create build user
         id: user
