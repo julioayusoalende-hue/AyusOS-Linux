@@ -41,6 +41,91 @@ C.ApplicationWindow {
         passed = filtered.length === 12
     }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
+    onClosing: function(event) { if (appearance.busy) event.accepted = false }
+    C.Dialog {
+        id: looks
+        anchors.centerIn: parent
+        width: Math.min(710,win.width-24)
+        height: Math.min(650,win.height-24)
+        padding: 18
+        modal: true
+        title: "Recuperar apariencia de AyusOS"
+        closePolicy: appearance.busy ? C.Popup.NoAutoClose : C.Popup.CloseOnEscape
+        onOpened: appearance.request("status",false,false,false)
+        contentItem: ColumnLayout {
+            spacing: 12
+            C.ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: availableWidth
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 8
+                    C.CheckBox { id: skin; text: "Tema global"; checked: true; enabled: !appearance.busy }
+                    C.Label {
+                        Layout.fillWidth: true; Layout.leftMargin: 30; wrapMode: Text.Wrap
+                        text: "Colores de AyusOS, iconos, cursor, Noto Sans a 11 puntos, sombras verdes y efecto Lámpara mágica."
+                    }
+                    C.CheckBox { id: bar; text: "Panel inferior"; enabled: !appearance.busy }
+                    C.Label {
+                        Layout.fillWidth: true; Layout.leftMargin: 30; wrapMode: Text.Wrap
+                        text: "Sustituye todos tus paneles, sus widgets y accesos por un único panel de AyusOS. Conserva los widgets del escritorio."
+                    }
+                    C.CheckBox { id: backgroundChoice; text: "Fondo de pantalla"; enabled: !appearance.busy }
+                    C.Label {
+                        Layout.fillWidth: true; Layout.leftMargin: 30; wrapMode: Text.Wrap
+                        text: "Aplica el fondo original a todos los escritorios compatibles."
+                    }
+                    C.Frame {
+                        Layout.fillWidth: true; Layout.topMargin: 8
+                        contentItem: ColumnLayout {
+                            C.Label {
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                                text: appearance.busy ? "Procesando…" : appearance.data.note || ""
+                            }
+                            C.Label { visible: !!appearance.data.backup; text: "Última copia privada"; font.bold: true }
+                            C.TextField {
+                                Layout.fillWidth: true; visible: !!appearance.data.backup
+                                readOnly: true; selectByMouse: true; text: appearance.data.backup || ""
+                                onTextChanged: cursorPosition = 0
+                            }
+                        }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                enabled: !appearance.busy
+                C.Button {
+                    text: "Deshacer"; icon.name: "edit-undo"; enabled: !!appearance.data.backup
+                    onClicked: { confirmLook.undo = true; confirmLook.open() }
+                }
+                Item { Layout.fillWidth: true }
+                C.Button { text: "Cerrar"; onClicked: looks.close() }
+                C.Button {
+                    text: "Restaurar"; highlighted: true
+                    enabled: !!appearance.data.ready && (skin.checked || bar.checked || backgroundChoice.checked)
+                    onClicked: { confirmLook.undo = false; confirmLook.open() }
+                }
+            }
+        }
+    }
+    C.Dialog {
+        id: confirmLook
+        property bool undo: false
+        anchors.centerIn: parent
+        width: Math.min(460,win.width-48)
+        modal: true
+        title: undo ? "¿Recuperar la última copia?" : "¿Restaurar la selección?"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            wrapMode: Text.Wrap
+            text: (confirmLook.undo ? "Se reemplazarán los ajustes de la última operación, incluidos los cambios posteriores en esos apartados. " :
+                (bar.checked ? "Se sustituirán todos los paneles y sus widgets. " : "")) +
+                "Se guardará una copia privada antes de aplicar los cambios. El escritorio y el panel desaparecerán unos segundos mientras Plasma se reinicia."
+        }
+        onAccepted: appearance.request(undo ? "undo" : "apply",skin.checked,bar.checked,backgroundChoice.checked)
+    }
     C.Dialog {
         id: cleaning
         anchors.centerIn: parent
@@ -265,7 +350,7 @@ C.ApplicationWindow {
     C.Dialog {
         id: repos
         anchors.centerIn: parent
-        width: Math.min(640,win.width-24)
+        width: Math.min(710,win.width-24)
         height: Math.min(530,win.height-24)
         modal: true
         title: "Repositorios y firmas"
@@ -322,6 +407,14 @@ C.ApplicationWindow {
             Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
             K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
             C.ToolButton {
+                text: "Apariencia"
+                icon.name: "preferences-desktop-theme"
+                onClicked: looks.open()
+                C.ToolTip.visible: hovered
+                C.ToolTip.text: text
+                display: win.width < 860 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+            }
+            C.ToolButton {
                 text: "Mantenimiento"
                 icon.name: "edit-clear-history"
                 onClicked: cleaning.open()
@@ -348,7 +441,7 @@ C.ApplicationWindow {
             C.ToolButton {
                 icon.name: "view-refresh"
                 text: "Actualizar datos"
-                display: win.width < 940 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: C.AbstractButton.IconOnly
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
                 onClicked: backend.refresh()

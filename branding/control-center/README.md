@@ -1,4 +1,4 @@
-# AyusOS Control Center 0.4.0
+# AyusOS Control Center 0.5.0
 
 Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
@@ -8,7 +8,7 @@ Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.4.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ayusos-control-center-0.5.0-1-x86_64.pkg.tar.zst
 ayusos-control-center
 ```
 
@@ -47,9 +47,18 @@ Abre Mantenimiento para analizar la caché estándar de Pacman. El análisis se 
 
 El módulo se limita a /var/cache/pacman/pkg y requiere la base de datos estándar de Pacman. No desinstala programas ni borra instantáneas, datos personales o descargas parciales.
 
-## Validación de 0.4.0
+## Restaurar la apariencia
 
-- Pasaron 8 pruebas de mantenimiento, 10 de instantáneas, 6 de repositorios y la autoprueba de interfaz.
-- AyusOS Rolling 1.5 live en QEMU/KVM sin red ni discos del usuario. Pacman comprobó 23 entradas del paquete sin alteraciones.
-- Se usaron cinco versiones simuladas con archivos de firma de ejemplo. La vista previa indicó 4 archivos y 3 MiB recuperables. Se canceló una vez antes de confirmar. Tras la limpieza gráfica, las versiones 3, 4 y 5 seguían en la caché con sus firmas. La caché de prueba pasó de 15 a 12 MiB.
-- En el anfitrión solo se analizó la caché, sin retirar archivos. No se ha probado la limpieza en un sistema instalado de uso diario. Paquete de desarrollo sin firmar.
+En la sesión de Plasma del usuario, abre Apariencia. Solo el tema viene marcado de inicio. Selecciona los apartados que quieres recuperar y confirma con Restaurar.
+
+- El tema recupera la paleta AyusOS Rolling, los iconos y el cursor, Noto Sans a 11 puntos, las sombras verdes de Brisa y Lámpara mágica. Algunas aplicaciones necesitan volver a iniciar sesión.
+- Panel inferior sustituye todos los paneles y sus widgets por uno flotante de 44 píxeles en la pantalla principal. Se conservan los widgets del escritorio.
+- Fondo de pantalla aplica el fondo original a todos los escritorios compatibles.
+
+El escritorio y los paneles desaparecen brevemente durante el reinicio del servicio de Plasma. Se requieren los recursos instalados de AyusOS y plasma-plasmashell.service en la sesión de usuario. No se usa sudo para la restauración.
+
+La aplicación guarda una copia de los archivos afectados en `$XDG_STATE_HOME/ayusos/appearance` (por defecto `~/.local/state/ayusos/appearance`). Las copias pueden incluir datos privados de widgets y se conservan localmente. Deshacer recupera los apartados de la última operación y guarda otra copia antes de hacerlo. Puede reemplazar cambios posteriores en esos apartados. Si los identificadores del panel guardado coinciden con widgets nuevos, se cancela la restauración para evitar sobrescribirlos.
+
+## Validación de 0.5.0
+
+Pasaron 31 pruebas de Python (7 de apariencia, 8 de mantenimiento, 10 de instantáneas y 6 de repositorios), la validación del lanzador y la autoprueba de interfaz. En AyusOS Rolling 1.5 live en QEMU, sin red ni discos del usuario, se aplicaron los tres apartados y se comprobó la vuelta a la fuente y el efecto anteriores. No se ha validado en una instalación persistente ni con varias pantallas. Paquete de desarrollo sin firmar.
