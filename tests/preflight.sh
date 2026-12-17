@@ -38,4 +38,4 @@ if grep -Eq 'snapper --root=|limine-snapper-sync|(^|[ (])snapper([ )]|$)' "$inst
     echo "Snapper debe depender del sistema de archivos de destino" >&2
     exit 1
 fi
-grep -Fq 'base_apps+=(ayusos-apps ayusos-branding limine-editor' "$installer"
+grep -Fq 'base_apps+=(ayusos-apps ayusos-branding limine-editor ayusos-control-center' "$installer"

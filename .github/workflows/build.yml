@@ -139,7 +139,7 @@ jobs:
         if: steps.local.outputs.local_iso != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ayusos-rolling-1.5.1-desktop-${{ steps.date.outputs.builddate }}
+          name: ayusos-rolling-2.0-desktop-${{ steps.date.outputs.builddate }}
           path: out/desktop/*
 
   # Self-hosted only: upload the artifact next to the tests instead of before them
@@ -152,7 +152,7 @@ jobs:
       - name: Upload ISO to artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ayusos-rolling-1.5.1-desktop-${{ needs.build.outputs.builddate }}
+          name: ayusos-rolling-2.0-desktop-${{ needs.build.outputs.builddate }}
           path: /srv/gha/liveiso/${{ github.run_id }}/*
 
   quicktest:
@@ -224,7 +224,7 @@ jobs:
         if: steps.local-iso.outputs.found != 'true'
         uses: actions/download-artifact@v4
         with:
-          name: ayusos-rolling-1.5.1-desktop-${{ needs.build.outputs.builddate }}
+          name: ayusos-rolling-2.0-desktop-${{ needs.build.outputs.builddate }}
           path: machines/cachyos-dailylive
 
       - name: Run quicktest

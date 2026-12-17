@@ -154,7 +154,7 @@ def run():
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-release"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
     if (ASSETS / "repository" / "enable-repository.sh").is_file():
-        libcalamares.utils.check_target_env_call(["pacman", "-Q", "ayusos-apps", "ayusos-branding"])
+        libcalamares.utils.check_target_env_call(["pacman", "-Q", "ayusos-apps", "ayusos-branding", "ayusos-control-center"])
         libcalamares.utils.check_target_env_call(
             ["pacman", "-Qo", "/usr/bin/cachyos-hello", "/usr/share/applications/cachyos-hello.desktop"]
         )

@@ -127,3 +127,9 @@ if [[ -n ${SNAPPER_REVISION:-} ]]; then [[ $(git -C "$snapper_src" rev-parse HEA
 snapper_package=$(printf '%s\n' "$output"/limine-snapper-sync-*.pkg.tar.zst)
 [[ -f $snapper_package ]]
 [[ $(pacman -Qp "$snapper_package") == limine-snapper-sync\ * ]]
+
+# Construir en el entorno temporal, sin escribir en el árbol de fuentes.
+cp -a "$project/branding/control-center" "$stage/control-center"
+(cd "$stage/control-center" && PKGDEST="$output" makepkg --noconfirm --cleanbuild)
+control=("$output"/ayusos-control-center-*.pkg.tar.zst)
+[[ ${#control[@]} == 1 && $(pacman -Qqp "${control[0]}") == ayusos-control-center ]]

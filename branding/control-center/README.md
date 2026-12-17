@@ -1,14 +1,12 @@
-# AyusOS Control Center 0.7.0
+# AyusOS Control Center 1.0.0
 
-Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
+Aplicación para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
-## Probar el paquete local
-
-Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el paquete de prueba sin firmar.
+## Instalación desde el repositorio de AyusOS
 
 ```sh
-sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.7.0-4-x86_64.pkg.tar.zst
+sudo pacman -Syu ayusos-control-center
+ayusos-control-center
 ayusos-control-center
 ```
 

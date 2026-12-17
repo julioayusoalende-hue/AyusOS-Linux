@@ -181,6 +181,15 @@ int main(int argc,char **argv){
     app.setDesktopFileName("org.ayusos.controlcenter");
     app.setApplicationName("AyusOS Control Center");
     app.setWindowIcon(QIcon(":/control.svg"));
+    if (app.arguments().contains("--check-launchers")) {
+        bool ok = tools.size() == 12;
+        for (const auto &tool : tools) {
+            const bool found = Center::available(tool);
+            qInfo() << tool.name << tool.executable << found;
+            ok = ok && found;
+        }
+        return ok ? 0 : 1;
+    }
     Center center;
     Snapshots snapshots;
     Maintenance maintenance;

@@ -215,7 +215,7 @@ run_build() {
         "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
     sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
         "${work_dir}/archiso/packages.x86_64"
-    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync >> "${work_dir}/archiso/packages.x86_64"
+    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center qt5-wayland >> "${work_dir}/archiso/packages.x86_64"
     local calamares_repo="$work_dir/calamares-repo"
     bash "$src_dir/branding/calamares-build-repo.sh" "$calamares_repo" \
         || die "No se pudo preparar la versión de KPMcore compatible con Calamares"
@@ -294,6 +294,8 @@ run_build() {
         "$work_dir/check-es" "$built_root/usr/share/calamares/lang/calamares_es.qm" || die "Botón Regresar incorrecto"
         welcome_owner=$(sudo chroot "$built_root" /usr/bin/pacman -Qoq \
             /usr/bin/cachyos-hello /usr/share/applications/cachyos-hello.desktop | sort -u)
+        sudo chroot "$built_root" /usr/bin/pacman -Q ayusos-control-center || die "Falta el Centro de control"
+        sudo chroot "$built_root" /usr/bin/env QT_QPA_PLATFORM=offscreen ayusos-control-center --check-launchers || die "Faltan accesos del Centro de control"
         [[ $welcome_owner == ayusos-apps ]] \
             || die "Bienvenida no pertenece al paquete AyusOS en la ISO estable"
         sudo cmp -s -- "$live_root/etc/skel/.config/ghostty/config.ghostty" \

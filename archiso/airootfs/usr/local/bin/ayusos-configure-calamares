@@ -70,7 +70,7 @@ install -Dm644 "$generated" "$modules/netinstall.conf"
 packages=/etc/calamares/modules/pacstrap.conf
 base_apps=(fastfetch papirus-icon-theme)
 if "$managed_apps"; then
-    base_apps+=(ayusos-apps ayusos-branding limine-editor
+    base_apps+=(ayusos-apps ayusos-branding limine-editor ayusos-control-center qt5-wayland
                 fwupd firewalld sbctl)
     sed -i -E '/^  - (cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' "$packages"
 else
