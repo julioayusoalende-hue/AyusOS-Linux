@@ -1,3 +1,4 @@
+#include "Health.h"
 #include "Appearance.h"
 #include "Maintenance.h"
 #include "Snapshots.h"
@@ -184,6 +185,7 @@ int main(int argc,char **argv){
     Snapshots snapshots;
     Maintenance maintenance;
     Appearance appearance;
+    Health health;
     QObject::connect(&maintenance,&Maintenance::completed,&center,&Center::refresh);
     QQmlApplicationEngine engine;
     engine.addImageProvider("theme",new ThemeIcons);
@@ -191,6 +193,7 @@ int main(int argc,char **argv){
     engine.rootContext()->setContextProperty("snapshots",&snapshots);
     engine.rootContext()->setContextProperty("maintenance",&maintenance);
     engine.rootContext()->setContextProperty("appearance",&appearance);
+    engine.rootContext()->setContextProperty("health",&health);
     engine.load(QUrl("qrc:/Main.qml"));
     if(engine.rootObjects().isEmpty()) return 1;
     if(app.arguments().contains("--self-test")){

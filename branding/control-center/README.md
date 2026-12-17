@@ -1,4 +1,4 @@
-# AyusOS Control Center 0.5.0
+# AyusOS Control Center 0.6.0
 
 Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
@@ -8,7 +8,7 @@ Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.5.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ayusos-control-center-0.6.0-1-x86_64.pkg.tar.zst
 ayusos-control-center
 ```
 
@@ -59,6 +59,20 @@ El escritorio y los paneles desaparecen brevemente durante el reinicio del servi
 
 La aplicación guarda una copia de los archivos afectados en `$XDG_STATE_HOME/ayusos/appearance` (por defecto `~/.local/state/ayusos/appearance`). Las copias pueden incluir datos privados de widgets y se conservan localmente. Deshacer recupera los apartados de la última operación y guarda otra copia antes de hacerlo. Puede reemplazar cambios posteriores en esos apartados. Si los identificadores del panel guardado coinciden con widgets nuevos, se cancela la restauración para evitar sobrescribirlos.
 
-## Validación de 0.5.0
+## Diagnóstico del sistema
 
-Pasaron 31 pruebas de Python (7 de apariencia, 8 de mantenimiento, 10 de instantáneas y 6 de repositorios), la validación del lanzador y la autoprueba de interfaz. En AyusOS Rolling 1.5 live en QEMU, sin red ni discos del usuario, se aplicaron los tres apartados y se comprobó la vuelta a la fuente y el efecto anteriores. No se ha validado en una instalación persistente ni con varias pantallas. Paquete de desarrollo sin firmar.
+Abre Diagnóstico y pulsa sobre cualquier fila para desplegar sus detalles. El análisis local se ejecuta en segundo plano sin pedir permisos ni conectarse a Internet. «Sin verificar» indica una consulta que no se pudo completar.
+
+- Espacio disponible en la raíz. Avisa si quedan menos de 2 GiB o del 5 %.
+- Servicios fallidos del sistema y de la sesión, consultados por separado. Revisa la hora si falla la sincronización.
+- Coherencia de la base local, dependencias y conflictos con `pacman -Dk`. La lista de posibles huérfanos se obtiene con `pacman -Qdtq`. No se borra ningún paquete.
+- Modo de arranque, entradas reconocibles y temporizador de Limine. La detección es orientativa y no evalúa el contenido de los núcleos o la configuración del firmware. El live no inspecciona el arranque del disco instalado.
+- Configuración de AyusOS y firmas locales de los índices de AyusOS y CachyOS presentes en la configuración. Abre «Repositorios y firmas» para verificar en línea o reponer la configuración de AyusOS si falta.
+
+«Guardar informe» escribe un resumen de texto con fecha UTC en la ubicación que elijas. Omite las listas de servicios y paquetes, los mensajes de error y las rutas de configuración. No lo envía a terceros.
+
+En sistemas instalados con Ghostty y sudo, «Resincronizar» pide confirmación antes de abrir una terminal con `sudo pacman -Syyu`. Se descargan de nuevo los índices y se propone una actualización completa. Revisa la transacción y crea una instantánea antes de continuar. No hay reversión automática. Si una firma sigue fallando, comprueba el reloj, las claves y los servidores. El centro no fuerza la confianza en claves ni elimina bloqueos. Vuelve a analizar al terminar.
+
+## Validación de 0.6.0
+
+43 pruebas de Python (12 de diagnóstico, 7 de apariencia, 8 de mantenimiento, 10 de instantáneas y 6 de repositorios), validación del lanzador y autoprueba de interfaz. Prueba en AyusOS Rolling 1.5 live sin acceso a red ni discos del usuario. La comprobación de Limine instalado se ensayó con archivos de ejemplo. No se ejecutó una actualización real ni se validó una instalación persistente. Paquete de desarrollo sin firmar.

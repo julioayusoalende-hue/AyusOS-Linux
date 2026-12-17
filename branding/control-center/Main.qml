@@ -43,6 +43,100 @@ C.ApplicationWindow {
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
     onClosing: function(event) { if (appearance.busy) event.accepted = false }
     C.Dialog {
+        id: diagnosis
+        anchors.centerIn: parent
+        width: Math.min(780,win.width-22)
+        height: Math.min(690,win.height-22)
+        modal: true
+        padding: 16
+        title: "Estado del sistema"
+        onOpened: health.scan()
+        contentItem: ColumnLayout {
+            spacing: 10
+            C.Label {
+                Layout.fillWidth: true
+                text: health.note
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+            }
+            C.ProgressBar { Layout.fillWidth: true; indeterminate: true; visible: health.busy }
+            ListView {
+                id: findings
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 3
+                model: health.rows
+                C.ScrollBar.vertical: C.ScrollBar {}
+                delegate: C.ItemDelegate {
+                    required property var modelData
+                    property bool expanded: false
+                    width: findings.width-14
+                    topPadding: 13
+                    bottomPadding: 13
+                    onClicked: expanded = !expanded
+                    contentItem: ColumnLayout {
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Rectangle {
+                                radius: 5; implicitWidth: 10; implicitHeight: 10
+                                color: ({ok:"#19b581",warn:"#ea983c",unknown:"#939ba6",info:"#598adc"})[modelData.level]
+                            }
+                            C.Label { text: modelData.title; font.bold: true; Layout.preferredWidth: 140 }
+                            C.Label {
+                                Layout.fillWidth: true
+                                text: modelData.summary
+                                wrapMode: Text.Wrap
+                                textFormat: Text.PlainText
+                            }
+                            C.Label {
+                                visible: findings.width > 570
+                                text: ({ok:"Correcto",info:"Información",warn:"Revisar",unknown:"Sin verificar"})[modelData.level]
+                                font.bold: true
+                            }
+                            C.Label { text: expanded ? "−" : "+" }
+                        }
+                        C.Label {
+                            visible: expanded
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 16
+                            text: modelData.detail || "Sin incidencias en esta comprobación."
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                }
+            }
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: "El informe incluye solo el resumen. Omite nombres de servicios, listas de paquetes y rutas. Se guarda en tu equipo."
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+                C.Button { text: "Analizar"; enabled: !health.busy; onClicked: health.scan() }
+                C.Button { text: "Guardar informe…"; enabled: health.rows.length>0; onClicked: health.save() }
+                C.Button { text: "Repositorios y firmas"; onClicked: repos.open() }
+                C.Button { text: "Resincronizar…"; visible: health.canSync; enabled: !health.busy; onClicked: confirmSync.open() }
+                C.Button { text: "Cerrar"; onClicked: diagnosis.close() }
+            }
+        }
+    }
+    C.Dialog {
+        id: confirmSync
+        anchors.centerIn: parent
+        width: Math.min(480,win.width-40)
+        modal: true
+        title: "¿Resincronizar y actualizar el sistema?"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            wrapMode: Text.Wrap
+            text: "Ghostty ejecutará sudo pacman -Syyu. Se descargarán de nuevo todos los índices y se propondrá actualizar el sistema completo. Guarda tu trabajo y crea una instantánea antes de continuar. Si una firma falla, detén la operación y revisa el reloj, las claves y los servidores. No hay reversión automática."
+        }
+        onAccepted: health.syncPackages()
+    }
+    C.Dialog {
         id: looks
         anchors.centerIn: parent
         width: Math.min(710,win.width-24)
@@ -407,6 +501,14 @@ C.ApplicationWindow {
             Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
             K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
             C.ToolButton {
+                text: "Diagnóstico"
+                icon.name: "utilities-system-monitor"
+                onClicked: diagnosis.open()
+                C.ToolTip.visible: hovered
+                C.ToolTip.text: text
+                display: win.width < 650 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+            }
+            C.ToolButton {
                 text: "Apariencia"
                 icon.name: "preferences-desktop-theme"
                 onClicked: looks.open()
@@ -420,7 +522,7 @@ C.ApplicationWindow {
                 onClicked: cleaning.open()
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
-                display: win.width < 720 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: win.width < 910 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
             }
             C.ToolButton {
                 text: "Instantáneas"
@@ -428,10 +530,10 @@ C.ApplicationWindow {
                 onClicked: recovery.open()
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
-                display: win.width < 780 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: win.width < 980 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
             }
             C.ToolButton {
-                display: win.width < 780 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
+                display: C.AbstractButton.IconOnly
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
                 text: "Repositorios"

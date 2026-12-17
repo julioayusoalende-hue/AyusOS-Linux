@@ -1,5 +1,5 @@
 pkgname=ayusos-control-center
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
@@ -17,7 +17,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
-source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py)
+source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py)
 
 build() {
     gpg --dearmor < ayusos.pub > key.gpg
@@ -29,23 +29,24 @@ check() {
     python3 -B test_snapshots.py
     python3 -B test_maintenance.py
     python3 -B test_appearance.py
+    python3 -B test_health.py
     desktop-file-validate org.ayusos.controlcenter.desktop
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ./ayusos-control-center --self-test
 }
 
 package() {
-    install -Dm755 repos.py snapshots.py maintenance.py appearance.py -t "$pkgdir/usr/lib/ayusos-control-center/"
+    install -Dm755 repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm644 key.gpg ayusos.conf profile.ini launchers.ini -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm755 ayusos-control-center "$pkgdir/usr/bin/ayusos-control-center"
     install -Dm644 control.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.ayusos.controlcenter.svg"
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('6342c81d3b5d95dd992b20df99093f3e1ff0a18e5a58af7e584110080a79bfab'
-            '1dfecb5ac097de334ac6979acf20c8014f6a27d8598a65977ec9da40786f4fcb'
+sha256sums=('2bbe9487091b4dcae38f8c6ae2d67574737509f6342a1cd78555e4fc1d52ac9b'
+            '3096d7b2f8641a2e20010a70dd25af991bbb8db8b66cfe0c5168df989d28d53f'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
-            '168e78ee05e777bac638be3ead6261b38bb90fa9afe3a89e5bc4bf5ff52c3579'
+            'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'
             '33e8875cdaa75c6ca025f6a6321b80c18c90c4839f59031f7b51605f9466933a'
             '942556ea2a914af305f04cb18afdca117ea10f16ca7691abe7d65f97a1ac8b28'
             '99dbae2cc977665ceaed75555492f63284b12f94909ff6dc78be5ba955219c04'
@@ -62,4 +63,7 @@ sha256sums=('6342c81d3b5d95dd992b20df99093f3e1ff0a18e5a58af7e584110080a79bfab'
             '24f581e48692777edbbb331003a797b90d258bb8e2facad6b75511653cdd328e'
             'e2b79ac0839ab1f9b9a3a89da97931198085a72d61928514890ece97a29ced36'
             'ed95bb49d892a03cc5f5a769cf32d56f8b15cc9f9d97e573805db5d2ebd35bfe'
-            '4ba949b7d13a6bffb9495bdb4c6f42e0f4ba9d85a23fb3a647a75708bd41e348')
+            '4ba949b7d13a6bffb9495bdb4c6f42e0f4ba9d85a23fb3a647a75708bd41e348'
+            '7b8d889ccd5d2d448b5e59fa2b587b6acd5d01f922d4159f1178b9a0d122aab6'
+            'e65aa55b0b62a28a31c5ab33b3400a6d3deddb4c9fc1daeda4e4e255e36dc6ea'
+            'a33df0967bcd5b208302a54cc8b579a8a1ced79adb9e198ff6024a0c7c81a657')
