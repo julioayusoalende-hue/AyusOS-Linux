@@ -1,0 +1,9 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>AyusOSTools</Name>
+    <Directory>ayusos-tools.directory</Directory>
+    <Include><Filename>org.ayusos.controlcenter.desktop</Filename></Include>
+  </Menu>
+</Menu>

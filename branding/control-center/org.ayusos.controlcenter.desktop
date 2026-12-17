@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AyusOS Control Center
+GenericName=Control Center
+GenericName[es]=Centro de control
+Comment[es]=Gestiona las herramientas de AyusOS Rolling
+Comment=Open AyusOS Rolling tools
+Exec=ayusos-control-center
+Icon=org.ayusos.controlcenter
+Categories=System;
+Keywords=AyusOS;Plasma;Limine;Pacman;
+Terminal=false
+StartupNotify=true

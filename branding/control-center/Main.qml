@@ -1,0 +1,198 @@
+import QtQuick
+import QtQuick.Controls as C
+import QtQuick.Layouts
+import org.kde.kirigami as K
+
+C.ApplicationWindow {
+    id: win
+    visible: true
+    width: 1030
+    height: 790
+    minimumWidth: 480
+    minimumHeight: 420
+    title: "AyusOS Control Center"
+    color: palette.window
+    property int category: 0
+    property bool passed: false
+    readonly property var categories: ["Todo", "Aplicaciones", "Sistema", "Escritorio"]
+    function normalize(value) {
+        return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    }
+    readonly property var filtered: backend.items.filter(t =>
+        (category === 0 || categories[category] === t.group)
+        && normalize(t.name + " " + t.detail).includes(normalize(search.text.trim())))
+    function testFilters() {
+        category = 3
+        if (filtered.length !== 3) return
+        category = 0
+        search.text = "nucleos"
+        if (filtered.length !== 1 || filtered[0].idx !== 4) return
+        search.text = "xyz987"
+        if (filtered.length !== 0) return
+        search.clear()
+        passed = filtered.length === 12
+    }
+    Shortcut { sequence: StandardKey.Find; onActivated: search.forceActiveFocus() }
+    Shortcut { sequence: "Escape"; onActivated: search.clear() }
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: width < 600 ? 12 : 24
+        spacing: 16
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
+            K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
+            C.ToolButton {
+                icon.name: "view-refresh"
+                text: "Actualizar datos"
+                display: C.AbstractButton.TextBesideIcon
+                C.ToolTip.visible: hovered
+                C.ToolTip.text: text
+                onClicked: backend.refresh()
+            }
+        }
+        C.ScrollView {
+            id: scroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+            C.ScrollBar.horizontal.policy: C.ScrollBar.AlwaysOff
+            ColumnLayout {
+                width: scroll.availableWidth - 12
+                spacing: 18
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: stats.implicitHeight + 36
+                    color: "#103e37"
+                    radius: 14
+                    GridLayout {
+                        id: stats
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        columns: width < 720 ? 2 : 4
+                        rowSpacing: 14
+                        columnSpacing: 16
+                        uniformCellWidths: true
+                        Repeater {
+                            model: ["Núcleo Linux","Memoria RAM","Espacio libre en /","Repositorio AyusOS"]
+                            ColumnLayout {
+                                required property int index
+                                required property string modelData
+                                Layout.fillWidth: true
+                                spacing: 5
+                                C.Label { text: modelData; color: "#9bdaca"; Layout.fillWidth: true; elide: Text.ElideRight }
+                                C.Label {
+                                    Layout.fillWidth: true
+                                    text: index === 3 ? backend.repo : backend.stats[index]
+                                    color: index === 3 && text !== "Configurado" ? "#ffda8b" : "#f3fffb"
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                    C.ToolTip.visible: valueHover.hovered
+                                    C.ToolTip.text: index === 3 ? "Configuración local de Pacman. No comprueba la conexión." : text
+                                    HoverHandler { id: valueHover }
+                                }
+                            }
+                        }
+                    }
+                }
+                K.SearchField {
+                    id: search
+                    Layout.fillWidth: true
+                    placeholderText: "Buscar herramientas…"
+                    onTextChanged: scroll.contentItem.contentY = 0
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: categories
+                        C.Button {
+                            required property int index
+                            required property string modelData
+                            text: modelData
+                            highlighted: index === category
+                            onClicked: { category = index; scroll.contentItem.contentY = 0 }
+                        }
+                    }
+                }
+                K.InlineMessage {
+                    id: warning
+                    Layout.fillWidth: true
+                    visible: false
+                    showCloseButton: true
+                    type: K.MessageType.Warning
+                }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: width > 880 ? 3 : width > 570 ? 2 : 1
+                    uniformCellWidths: true
+                    rowSpacing: 12
+                    columnSpacing: 12
+                    Repeater {
+                        model: win.filtered
+                        C.AbstractButton {
+                            id: card
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            implicitHeight: Math.max(100, labels.implicitHeight + 28)
+                            padding: 14
+                            text: modelData.name
+                            Accessible.description: detail.text
+                            hoverEnabled: true
+                            enabled: modelData.available
+                            palette.disabled.text: win.palette.active.text
+                            palette.disabled.windowText: win.palette.active.windowText
+                            opacity: enabled ? 1 : 0.72
+                            background: Rectangle {
+                                radius: 12
+                                color: card.down ? card.palette.mid : card.palette.base
+                                border.width: card.visualFocus ? 2 : 1
+                                border.color: card.hovered || card.visualFocus ? "#18ae95" : Qt.alpha(card.palette.windowText,0.13)
+                            }
+                            contentItem: RowLayout {
+                                spacing: 12
+                                Image {
+                                    source: card.modelData.icon
+                                    sourceSize: Qt.size(64,64)
+                                    Layout.maximumWidth: 32
+                                    Layout.maximumHeight: 32
+                                    Layout.preferredWidth: 32
+                                    Layout.preferredHeight: 32
+                                }
+                                ColumnLayout {
+                                    id: labels
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    C.Label { Layout.fillWidth: true; text: card.text; font.bold: true; wrapMode: Text.Wrap }
+                                    C.Label {
+                                        id: detail
+                                        Layout.fillWidth: true
+                                        text: card.enabled ? card.modelData.detail : "No disponible en este equipo"
+                                        opacity: 0.8
+                                        wrapMode: Text.Wrap
+                                    }
+                                }
+                            }
+                            onClicked: {
+                                warning.visible = !backend.launch(modelData.idx)
+                                if (warning.visible) {
+                                    warning.text = "No se pudo abrir " + text + ". Comprueba la instalación."
+                                    scroll.contentItem.contentY = 0
+                                }
+                            }
+                        }
+                    }
+                }
+                K.PlaceholderMessage {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: win.filtered.length === 0
+                    text: "Sin resultados"
+                    explanation: "Prueba otra palabra o categoría."
+                    icon.name: "edit-find"
+                }
+            }
+        }
+    }
+}

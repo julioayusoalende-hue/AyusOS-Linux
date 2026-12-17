@@ -1,0 +1,40 @@
+pkgname=ayusos-control-center
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Centro de control de AyusOS Rolling para Plasma'
+arch=(x86_64)
+license=(GPL-3.0-or-later)
+depends=(qt6-base qt6-declarative qt6-svg kirigami pacman breeze-icons)
+makedepends=(pkgconf)
+checkdepends=(desktop-file-utils)
+optdepends=('ghostty: terminal para Actualizaciones'
+            'limine-editor: menú de arranque'
+            'gnome-disk-utility: gestión de discos'
+            'systemsettings: preferencias de Plasma'
+            'plasma-systemmonitor: monitor del sistema'
+            'kinfocenter: información del equipo')
+options=(!debug)
+source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu)
+
+build() {
+    bash build.sh
+}
+
+check() {
+    desktop-file-validate org.ayusos.controlcenter.desktop
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ./ayusos-control-center --self-test
+}
+
+package() {
+    install -Dm755 ayusos-control-center "$pkgdir/usr/bin/ayusos-control-center"
+    install -Dm644 control.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.ayusos.controlcenter.svg"
+    install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
+    install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
+}
+sha256sums=('a6072372ad79bcfd056eb86c6a47f3d95b9db31747651bbe8bf561a0a52fc557'
+            'f835ceb19f7e33ce21dd4eedbcff6e969509326ba3b3d501ac7709a442094456'
+            'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
+            '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
+            '95adcbb631bf8d8108a0f27d3d5c40daae7149df4c36ddf34ff6b39c46ae4906'
+            '33e8875cdaa75c6ca025f6a6321b80c18c90c4839f59031f7b51605f9466933a'
+            '942556ea2a914af305f04cb18afdca117ea10f16ca7691abe7d65f97a1ac8b28')
