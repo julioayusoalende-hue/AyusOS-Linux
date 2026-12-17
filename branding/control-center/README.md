@@ -1,4 +1,4 @@
-# AyusOS Control Center 0.1.1
+# AyusOS Control Center 0.2.0
 
 Versión de desarrollo para Plasma 6 en AyusOS Rolling x86_64. Reúne doce accesos de aplicaciones, sistema y escritorio. Pulsa Ctrl+F para buscar sin distinguir tildes. Si solo queda un resultado disponible, pulsa Intro para abrirlo. Si falta el monitor de Plasma, se usa btop en Ghostty. El botón «Actualizar datos» relee la información local. El estado del repositorio refleja la lista de pacman-conf, sin comprobar la conexión ni las firmas.
 
@@ -8,7 +8,7 @@ Desde la carpeta de entrega, verifica los archivos y usa pacman para instalar el
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo pacman -U ./ayusos-control-center-0.1.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ayusos-control-center-0.2.0-1-x86_64.pkg.tar.zst
 ayusos-control-center
 ```
 
@@ -22,16 +22,17 @@ Con base-devel instalado, ejecuta `makepkg -s` como usuario normal en este direc
 
 Antes de distribuir, verificar en AyusOS live e instalado que el menú aparece, que los doce accesos abren la herramienta indicada y que el repositorio figura como configurado. Revisar temas claro y oscuro y una pantalla de 1280 × 720.
 
-## Pruebas de 0.1.1 en AyusOS Rolling 1.5
+## Repositorios y firmas
 
-Sesión live en QEMU con KVM, sin red ni discos persistentes, Plasma a 1280 × 800. Se instaló el paquete local mediante pacman -U. El control de integridad informó de 16 entradas y 0 alteraciones. La autoprueba terminó correctamente. Plasma localizó la aplicación por nombre, con su icono, y la abrió. Las doce tarjetas caben en la ventana. Ctrl+F y escribir btop filtran sin lanzar procesos. Intro abre una ventana y al cerrar btop se vuelve al centro.
+«Revisar equipo» lee la configuración efectiva de Pacman y comprueba la presencia de índices. Verifica las firmas de los índices locales de AyusOS y CachyOS cuando están disponibles. «Verificar en línea» consulta el servidor oficial de AyusOS y el primer servidor configurado de cachyos si usa HTTPS. Descarga en un directorio temporal. La comprobación de gpgv no sustituye la política de confianza de Pacman ni certifica que el índice sea reciente.
 
-| Accesos | Resultado observado |
-| --- | --- |
-| Bienvenida, Software, Planificador, Discos, Información del equipo, Preferencias, Tema global y Fondos de pantalla | Aparece la interfaz correspondiente. |
-| Limine Editor | Abre la versión 0.1.9 en modo de ejemplo. |
-| Monitor del sistema | Abre btop en Ghostty en ausencia de plasma-systemmonitor. |
-| Núcleos | Abre el gestor, sin catálogo por falta de bases sincronizadas. |
-| Actualizaciones | Abre Ghostty e informa de que no puede consultar las actualizaciones sin red. |
+«Restaurar AyusOS» repone el archivo oficial o la inclusión ausente tras pedir confirmación y autorización. Exige ayusos-branding y el llavero esperado. Respeta las configuraciones personalizadas. La copia de pacman.conf se guarda en /etc/ayusos-backup-*. Si falla la validación final, se revierte el cambio. No borra bloqueos, importa claves ni sincroniza paquetes. Ante una firma incorrecta, comprueba el reloj y el espejo antes de repetir la consulta. No desactives la verificación.
 
-Quedan pendientes la prueba en sistema instalado, la validación con red, la categoría del menú y las operaciones que modifican el sistema. No se ha actualizado ningún equipo ni publicado el paquete.
+## Pruebas de 0.2.0
+
+- Paquete local instalado en AyusOS 1.5 live en QEMU sin red. Pacman comprobó 21 entradas sin alteraciones.
+- Se retiró la inclusión y se restauró con el asistente desde la terminal. Pacman reconoció AyusOS de nuevo.
+- Se retiró ayusos.conf y se recuperó mediante pkexec. El diálogo de diagnóstico mostró el error y habilitó la reparación.
+- Seis pruebas automáticas de configuración, HTTP, firmas y reversión más la autoprueba de interfaz.
+- En el anfitrión se verificaron los índices remotos de AyusOS y CachyOS. Una copia modificada del índice de AyusOS falló la verificación como estaba previsto.
+- Pendientes el recorrido de confirmación gráfica y la validación en un sistema instalado. Paquete de desarrollo sin firmar.

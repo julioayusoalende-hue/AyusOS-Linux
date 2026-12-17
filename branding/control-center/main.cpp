@@ -5,6 +5,8 @@
 #include <QProcess>
 #include <QStorageInfo>
 #include <QTimer>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFileInfo>
 #include <QIcon>
 #include <QQuickImageProvider>
@@ -54,10 +56,58 @@ class Center : public QObject {
     Q_PROPERTY(QString repo READ repo NOTIFY changed)
     Q_PROPERTY(QVariantList items READ items NOTIFY changed)
     Q_PROPERTY(QStringList stats READ stats NOTIFY changed)
+    Q_PROPERTY(QString report READ report NOTIFY diagnosticsChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY diagnosticsChanged)
+    Q_PROPERTY(bool repairable READ repairable NOTIFY diagnosticsChanged)
+    QProcess diagnostic;
+    QString details;
+    bool fix=false, running=false, restoring=false;
+    const QString helper="/usr/lib/ayusos-control-center/repos.py";
     QString status = "Comprobando…";
     QProcess check;
 public:
+    QString report() const { return details; }
+    bool busy() const { return running; }
+    bool repairable() const { return fix; }
+    Q_INVOKABLE void diagnose(bool online=false) {
+        if (running) return;
+        running=true;
+        restoring=fix=false;
+        details=online ? "Verificando índices y firmas…" : "Leyendo Pacman…";
+        emit diagnosticsChanged();
+        diagnostic.start("/usr/bin/python3",{"-I",helper,online?"online":"local"});
+    }
+    Q_INVOKABLE void restore() {
+        if (!fix || running) return;
+        running=restoring=true;
+        fix=false;
+        details="Esperando autorización…";
+        emit diagnosticsChanged();
+        diagnostic.start("/usr/bin/pkexec",{helper,"restore"});
+    }
     Center() {
+        connect(&diagnostic,&QProcess::finished,this,[this](int code,QProcess::ExitStatus exit){
+            running=false;
+            auto out=diagnostic.readAllStandardOutput();
+            auto err=QString::fromUtf8(diagnostic.readAllStandardError()).trimmed();
+            if (code || exit!=QProcess::NormalExit)
+                details=(code==126 || code==127) ? "Autorización cancelada o denegada." : "No se pudo completar la operación. "+err.left(400);
+            else if(restoring) {
+                details=QString::fromUtf8(out).trimmed();
+                refresh();
+            } else {
+                auto obj=QJsonDocument::fromJson(out).object();
+                details=obj["report"].toString("Respuesta no válida.");
+                fix=obj["repair"].toBool();
+            }
+            emit diagnosticsChanged();
+        });
+        connect(&diagnostic,&QProcess::errorOccurred,this,[this](QProcess::ProcessError e){
+            if(e!=QProcess::FailedToStart) return;
+            running=false;
+            details="No se pudo abrir la herramienta de diagnóstico o autorización.";
+            emit diagnosticsChanged();
+        });
         connect(&check,&QProcess::finished,this,[this](int code,QProcess::ExitStatus exit){
             if (code || exit!=QProcess::NormalExit) status="No verificable";
             else status=check.readAllStandardOutput().split('\n').contains("ayusos")
@@ -118,6 +168,7 @@ public:
     }
 signals:
     void changed();
+    void diagnosticsChanged();
 };
 int main(int argc,char **argv){
     QApplication app(argc,argv);

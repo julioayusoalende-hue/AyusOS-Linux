@@ -41,6 +41,56 @@ C.ApplicationWindow {
         passed = filtered.length === 12
     }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
+    C.Dialog {
+        id: repos
+        anchors.centerIn: parent
+        width: Math.min(640,win.width-24)
+        height: Math.min(530,win.height-24)
+        modal: true
+        title: "Repositorios y firmas"
+        standardButtons: C.Dialog.Close
+        onOpened: backend.diagnose(false)
+        contentItem: ColumnLayout {
+            spacing: 12
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: "La consulta en línea descarga índices y firmas en una carpeta temporal. No instala paquetes."
+            }
+            C.ProgressBar { Layout.fillWidth: true; visible: backend.busy; indeterminate: true }
+            C.ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                C.TextArea {
+                    text: backend.report
+                    textFormat: TextEdit.PlainText
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                }
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+                C.Button { text: "Revisar equipo"; enabled: !backend.busy; onClicked: backend.diagnose(false) }
+                C.Button { text: "Verificar en línea"; enabled: !backend.busy; onClicked: backend.diagnose(true) }
+                C.Button { text: "Restaurar AyusOS…"; enabled: backend.repairable && !backend.busy; onClicked: confirmFix.open() }
+            }
+        }
+    }
+    C.Dialog {
+        id: confirmFix
+        anchors.centerIn: parent
+        width: Math.min(460,win.width-40)
+        modal: true
+        title: "¿Restaurar el repositorio de AyusOS?"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            wrapMode: Text.Wrap
+            text: "Se guardará una copia de pacman.conf en /etc y se repondrá el archivo o la línea de inclusión que falte. No se cambiarán las claves ni se instalarán paquetes. Se solicitará autorización."
+        }
+        onAccepted: backend.restore()
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: width < 600 || win.compact ? 12 : 24
@@ -51,9 +101,14 @@ C.ApplicationWindow {
             Image { source: "qrc:/control.svg"; sourceSize.width: 40; sourceSize.height: 40 }
             K.Heading { text: "AyusOS Control Center"; level: 1; Layout.fillWidth: true; elide: Text.ElideRight }
             C.ToolButton {
+                text: "Repositorios"
+                icon.name: "security-high"
+                onClicked: repos.open()
+            }
+            C.ToolButton {
                 icon.name: "view-refresh"
                 text: "Actualizar datos"
-                display: C.AbstractButton.TextBesideIcon
+                display: win.width < 700 ? C.AbstractButton.IconOnly : C.AbstractButton.TextBesideIcon
                 C.ToolTip.visible: hovered
                 C.ToolTip.text: text
                 onClicked: backend.refresh()
