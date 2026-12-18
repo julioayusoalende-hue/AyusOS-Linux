@@ -1,0 +1,52 @@
+#!/usr/bin/python3 -I
+"""Adapt only presentation fields of the bundled Plasma themes."""
+import json
+from pathlib import Path
+import re
+import sys
+
+share = Path(sys.argv[1] if len(sys.argv) > 1 else '/') / 'usr/share'
+themes = {
+    'plasma/look-and-feel/org.cachyos.desktop': 'AyusOS Classic',
+    'plasma/look-and-feel/CachyOS-Nord': 'Nord',
+    'plasma/look-and-feel/com.github.rkstrdee.emerald': 'Emerald',
+    'plasma/desktoptheme/CachyOS-Nord-round': 'Nord',
+    'plasma/desktoptheme/cachyos-emerald': 'Emerald',
+    'plasma/desktoptheme/cachyos-emerald-color': 'Emerald Color',
+    'plasma/desktoptheme/cachyos-emerald-light': 'Emerald Light',
+    'wallpapers/CachyOS-North': 'North',
+}
+
+def edit(path, transform):
+    if path.is_file() and path.resolve() == path.absolute():
+        old = path.read_text()
+        new = transform(old)
+        if old != new:
+            path.write_text(new)
+
+def metadata(text):
+    data = json.loads(text)
+    plugin = data['KPlugin']
+    changed = False
+    for key, value in plugin.items():
+        if key.split('[')[0] in ('Name', 'Description') and 'cachyos' in value.lower():
+            plugin[key] = label
+            changed = True
+    if not changed:
+        return text
+    return json.dumps(data, ensure_ascii=False, indent=4) + '\n'
+
+def layout(text):
+    return text.replace('writeConfig("icon", "cachyos")', 'writeConfig("icon", "ayusos-inicio")').replace(
+        'writeConfig("icon", "/usr/share/icons/cachyos.svg")', 'writeConfig("icon", "ayusos-inicio")').replace(
+        '/usr/share/wallpapers/cachyos-wallpapers/Skyscraper.png',
+        '/usr/local/share/wallpapers/Next/contents/images/3840x2160.jpg')
+
+for folder, label in themes.items():
+    directory = share / folder
+    edit(directory / 'metadata.json', metadata)
+    edit(directory / 'metadata.desktop', lambda s: re.sub(r'(?im)^(Name|Comment)(\[[^]]+\])?=.*cachyos.*$', r'\1\2=' + label, s))
+    edit(directory / 'contents/layouts/org.kde.plasma.desktop-layout.js', layout)
+for style in ('Nord', 'NordLightly'):
+    edit(share / 'color-schemes' / ('CachyOS' + style + '.colors'),
+         lambda s: s.replace('Name=CachyOS' + style, 'Name=' + style.replace('Lightly', ' Lightly')))

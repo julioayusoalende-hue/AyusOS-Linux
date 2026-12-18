@@ -78,6 +78,7 @@ org.cachyos.scx-manager|AyusOS Planificador|ayusos-planificador
 DESKTOPS
 brand_launcher "$apps/etc/skel/.config/autostart/cachyos-hello.desktop" 'AyusOS Bienvenida' ayusos-bienvenida
 brand_launcher "$apps/etc/xdg/autostart/arch-update-tray.desktop" 'AyusOS Update (bandeja)' ayusos-update
+bash "$project/branding/packages/labels.sh" "$apps"
 
 profile="$stage/branding/usr/share/ayusos-profile"
 install -d "$profile"
@@ -98,6 +99,8 @@ install -d "$profile"
 wallpapers="$profile/usr/local/share/wallpapers"
 "$project/branding/generate-wallpapers.sh" "$debian" "$wallpapers"
 install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
+install -Dm755 "$project/branding/packages/plasma-labels" "$stage/branding/usr/lib/ayusos/plasma-labels"
+install -Dm644 "$project/branding/packages/zz-ayusos-themes.hook" "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-themes.hook"
 install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
 install -Dm644 "$project/branding/packages/config.ghostty" "$profile/etc/skel/.config/ghostty/config.ghostty"

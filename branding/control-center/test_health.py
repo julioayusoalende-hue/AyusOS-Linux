@@ -74,7 +74,7 @@ class HealthTests(unittest.TestCase):
     def test_repos(self):
         with patch.object(h.repos,'conf',side_effect=[['ayusos','cachyos'],[str(self.root)]]), \
              patch.object(h.repos,'validate'),patch.object(h.repos,'verify',side_effect=['firma válida','firma no verificada']):
-            self.assertIn('cachyos · firma no verificada',h.repositories()['detail'])
+            self.assertIn('Sistema base · firma no verificada',h.repositories()['detail'])
 
     def test_lock(self):
         (self.root/'db.lck').touch()

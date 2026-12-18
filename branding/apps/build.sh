@@ -34,6 +34,7 @@ git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-segurid
 git -C "$build_root/bienvenida" apply "$project/branding/apps/bienvenida-secciones.patch"
 git -C "$build_root/software" apply "$project/branding/apps/software-icono.patch"
 
+bash "$project/branding/apps/labels.sh" "$build_root"
 icons="$project/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps"
 cp "$icons/ayusos-software.png" \
     "$build_root/software/icons/cachyos-pi.png"

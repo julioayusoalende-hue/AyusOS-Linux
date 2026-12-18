@@ -131,6 +131,15 @@ def online(name, server, key):
                 return 'no se pudo descargar '+db.name+suffix
         return verify(db,key)
 
+def display_name(name):
+    if name == 'ayusos':
+        return 'AyusOS'
+    if name == 'cachyos':
+        return 'Sistema base'
+    if name.startswith('cachyos-'):
+        return 'Sistema base · ' + name.removeprefix('cachyos-')
+    return name
+
 def diagnose(network):
     lines=[]
     repair=False
@@ -151,13 +160,13 @@ def diagnose(network):
             db=root/'sync'/(name+'.db')
             if name in ('ayusos','cachyos'):
                 key=BASE/'key.gpg' if name=='ayusos' else Path('/usr/share/pacman/keyrings/cachyos.gpg')
-                lines.append(name+' · '+verify(db,key))
+                lines.append(display_name(name)+' · '+verify(db,key))
                 if network and name=='cachyos':
                     servers=conf('-r',name,'Server')
                     if servers:
-                        lines.append('CachyOS en línea · '+online(name,servers[0],key))
+                        lines.append('Sistema base en línea · '+online(name,servers[0],key))
             else:
-                lines.append(name+' · '+('índice presente' if db.is_file() and db.stat().st_size else 'sin índice'))
+                lines.append(display_name(name)+' · '+('índice presente' if db.is_file() and db.stat().st_size else 'sin índice'))
     except (ValueError,OSError,sp.TimeoutExpired,IndexError) as err:
         lines.append('Error al leer Pacman · '+str(err))
     try:

@@ -105,7 +105,7 @@ def repositories():
             continue
         result=repos.verify(root/'sync'/(name+'.db'),key)
         if result!='firma válida':
-            issues.append(name+' · '+result)
+            issues.append(repos.display_name(name)+" · "+result)
     if issues:
         return row('warn','Revisar configuración o firmas','\n'.join(issues))
     return row('ok','Firmas locales verificadas','Comprueba en línea si necesitas verificar los índices del servidor.')

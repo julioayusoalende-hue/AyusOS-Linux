@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = cachyos-kde-settings
+Target = cachyos-nord-kde-theme-git
+Target = cachyos-emerald-kde-theme-git
+
+[Action]
+Description = Actualizando los temas de Plasma de AyusOS
+When = PostTransaction
+Exec = /usr/lib/ayusos/plasma-labels
+Depends = ayusos-branding

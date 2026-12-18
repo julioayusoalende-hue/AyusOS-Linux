@@ -20,6 +20,6 @@ package_ayusos-apps() {
 
 package_ayusos-branding() {
     pkgdesc='Identidad, fondos y preferencias de AyusOS Rolling Release'
-    depends=(bash coreutils grep sed gtk3 kconfig papirus-icon-theme)
+    depends=(bash python coreutils grep sed gtk3 kconfig papirus-icon-theme)
     cp -a --no-preserve=ownership -- "$AYUSOS_PACKAGE_STAGE/branding/." "$pkgdir/"
 }

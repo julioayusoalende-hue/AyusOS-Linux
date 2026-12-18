@@ -37,3 +37,4 @@ done
 "$root/usr/local/bin/ayusos-release" "${root:-/}"
 "$root/usr/local/bin/ayusos-brand-launchers" "${root:-/}"
 if [[ -z $root ]]; then /usr/lib/ayusos/fix-limine; fi
+"$root/usr/lib/ayusos/plasma-labels" "${root:-/}"
