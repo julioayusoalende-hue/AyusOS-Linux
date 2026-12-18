@@ -10,13 +10,16 @@ grep -Eq '^[[:space:]]+- bootloader[[:space:]]*$' "$settings"
 # Suppress only the success chatter: check_call still propagates real failures.
 bash /usr/local/bin/ayusos-calamares-quiet-umount
 
+python3 /usr/lib/calamares/modules/ayusosstorage/configure.py
 generated=$(mktemp)
 trap 'unlink "$generated"' EXIT
 sed -E \
+    -e 's/^([[:space:]]*)- mount[[:space:]]*$/\1- mount\n\1- ayusosstorage/' \
     -e 's/^branding:.*/branding: ayusos/' \
     -e 's/^([[:space:]]*)- plymouthcfg[[:space:]]*$/\1- ayusosassets\n\1- plymouthcfg/' \
     -e 's/^([[:space:]]*)- shellprocess@cleanup_calamares[[:space:]]*$/\1- ayusosbranding\n\1- shellprocess@cleanup_calamares/' \
     "$settings" > "$generated"
+grep -Eq '^[[:space:]]+- ayusosstorage$' "$generated"
 if [[ $mode == online ]]; then
     grep -Fxq -- '- exec:' "$generated"
     sed -i -e '/^instances:$/a - id: ayusos_preflight\n  module: shellprocess\n  config: shellprocess_ayusos_preflight.conf' \

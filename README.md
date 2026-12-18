@@ -25,10 +25,10 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 ## Probar e instalar
 
-1. En un equipo físico, graba la ISO en un USB con un programa de creación de medios de arranque. En una máquina virtual, conecta la ISO como unidad óptica. Las pruebas automatizadas usan un disco virtual de 32 GB.
+1. En un equipo físico, graba la ISO en un USB con un programa de creación de medios de arranque. En una máquina virtual, conecta la ISO como unidad óptica. Usa un disco de al menos 24 GiB. Las pruebas automatizadas usan 32 GiB. Recomendamos 40 GiB para una máquina virtual.
 2. Arranca la sesión Live. Desde **AyusOS Bienvenida**, abre **Instalar AyusOS** para iniciar Calamares.
 3. Selecciona idioma, teclado, gestor de arranque y particiones. KDE Plasma es el escritorio de esta edición. La instalación descarga paquetes y requiere conexión a Internet.
-4. Revisa el disco y las operaciones en **Resumen** antes de iniciar la instalación. Una vez terminada, reinicia y retira el medio Live.
+4. Si particionas a mano, reserva al menos 16 GiB libres en la raíz (/) además del espacio para el arranque. El espacio libre real se comprueba después del montaje. Revisa el disco y las operaciones en **Resumen** antes de iniciar la instalación. Una vez terminada, reinicia y retira el medio Live.
 
 ## Aplicaciones y ajustes
 

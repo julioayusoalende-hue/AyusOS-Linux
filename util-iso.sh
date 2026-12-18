@@ -276,6 +276,9 @@ run_build() {
 
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    sudo chroot "$built_root" python3 /usr/lib/calamares/modules/ayusosstorage/configure.py --verify || die "Calamares no exige suficiente espacio"
+    sudo awk '$2 == "mount" {getline; if ($2 == "ayusosstorage") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "Falta verificar la raíz tras el montaje"
+    sudo chroot "$built_root" python3 -B - < "$src_dir/tests/storage.py" || die "Error en la validación del espacio"
     if [[ $iso_channel == stable ]]; then
         sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
         [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \

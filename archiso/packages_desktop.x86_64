@@ -15,6 +15,7 @@ brltty
 btrfs-progs
 cachy-chroot
 cachyos-calamares
+python-yaml
 cachyos-cli-installer-new
 cachyos-drm-awaiter
 cachyos-fish-config
