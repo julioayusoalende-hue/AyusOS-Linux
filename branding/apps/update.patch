@@ -1,28 +1,56 @@
 diff --git a/src/lib/notification.sh b/src/lib/notification.sh
-index 35b45e8..4e4263e 100755
+index 35b45e8..df2f696 100755
 --- a/src/lib/notification.sh
 +++ b/src/lib/notification.sh
-@@ -13,16 +13,16 @@
- if [ "${update_number}" -eq 1 ]; then
- 	if [ -z "${last_notif_id}" ]; then
- 		# shellcheck disable=SC2154
--		notify-send -p -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
-+		notify-send -p -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
- 	else
- 		# shellcheck disable=SC2154
--		notify-send -p -r "${last_notif_id}" -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
-+		notify-send -p -r "${last_notif_id}" -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
- 	fi
- else
- 	if [ -z "${last_notif_id}" ]; then
--		notify-send -p -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
-+		notify-send -p -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
- 	else
--		notify-send -p -r "${last_notif_id}" -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
-+		notify-send -p -r "${last_notif_id}" -a "AyusOS Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "AyusOS Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update" | sed "s/Cachy-Update/AyusOS Update/g")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
- 	fi
- fi
+@@ -9,22 +9,33 @@
+ # shellcheck disable=SC1091
+ . gettext.sh
  
+-# shellcheck disable=SC2154
+-if [ "${update_number}" -eq 1 ]; then
+-	if [ -z "${last_notif_id}" ]; then
+-		# shellcheck disable=SC2154
+-		notify-send -p -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+-	else
+-		# shellcheck disable=SC2154
+-		notify-send -p -r "${last_notif_id}" -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "1 update available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+-	fi
+-else
+-	if [ -z "${last_notif_id}" ]; then
+-		notify-send -p -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+-	else
+-		notify-send -p -r "${last_notif_id}" -a "Cachy-Update" -n "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" "Cachy-Update" "$(eval_gettext "\${update_number} updates available")" -A "run=$(eval_gettext "Run Cachy-Update")" -A "close=$(eval_gettext "Close")" > "${tmpdir}/notif_param"
+-	fi
++# Retain gettext for other languages and provide Spanish even without a branded catalog.
++case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-$LANG}}}" in
++    es|es[_:.-]*)
++        if [[ $update_number == 1 ]]; then
++            message="1 actualización disponible"
++        else
++            message="$update_number actualizaciones disponibles"
++        fi
++        run_label="Abrir AyusOS Update"
++        close_label="Cerrar"
++        ;;
++    *)
++        if [[ $update_number == 1 ]]; then
++            message=$(eval_gettext "1 update available")
++        else
++            message=$(eval_gettext '${update_number} updates available')
++        fi
++        run_label=$(eval_gettext "Run Cachy-Update" | sed 's/Cachy-Update/AyusOS Update/g')
++        close_label=$(eval_gettext "Close")
++        ;;
++esac
++replace=()
++if [[ $last_notif_id =~ ^[0-9]+$ ]]; then
++    replace=(-r "$last_notif_id")
+ fi
++notify-send -p "${replace[@]}" -a "AyusOS Update" -i ayusos-update \
++    -A "run=$run_label" -A "close=$close_label" "AyusOS Update" "$message" > "${tmpdir}/notif_param"
+ 
+ # shellcheck disable=SC2154
+ if [ -f "${XDG_DATA_HOME}/applications/${name}.desktop" ]; then
 diff --git a/src/tray/src/tray.rs b/src/tray/src/tray.rs
 index 96597c2..6bbdfe4 100644
 --- a/src/tray/src/tray.rs

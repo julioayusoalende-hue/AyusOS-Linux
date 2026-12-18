@@ -10,7 +10,7 @@ options=(!debug !strip)
 package_ayusos-apps() {
     pkgdesc='Aplicaciones de AyusOS Rolling Release'
     mapfile -t depends < "$AYUSOS_PACKAGE_STAGE/apps.depends"
-    depends+=(ayusos-branding ayusos-control-center)
+    depends+=(ayusos-branding ayusos-control-center libnotify)
     mapfile -t optdepends < "$AYUSOS_PACKAGE_STAGE/apps.optdepends"
     mapfile -t provides < "$AYUSOS_PACKAGE_STAGE/apps.provides"
     mapfile -t replaces < "$AYUSOS_PACKAGE_STAGE/apps.replaces"

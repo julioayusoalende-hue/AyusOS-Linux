@@ -1,0 +1,278 @@
+diff --git a/i18n/cachyos-pi_ca.ts b/i18n/cachyos-pi_ca.ts
+index 0911ed3..49e5ad6 100644
+--- a/i18n/cachyos-pi_ca.ts
++++ b/i18n/cachyos-pi_ca.ts
+@@ -1394,3 +1394,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instal·lador de paquets del CachyOS</translation>
+diff --git a/i18n/cachyos-pi_de.ts b/i18n/cachyos-pi_de.ts
+index dd708f5..8fbc1d3 100644
+--- a/i18n/cachyos-pi_de.ts
++++ b/i18n/cachyos-pi_de.ts
+@@ -1394,4 +1394,4 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
+-        <translation>CachyOS Package Installer</translation>
++        <source>AyusOS Software</source>
++        <translation>AyusOS Software</translation>
+     </message>
+diff --git a/i18n/cachyos-pi_el.ts b/i18n/cachyos-pi_el.ts
+index 4ac541c..2d2bf18 100644
+--- a/i18n/cachyos-pi_el.ts
++++ b/i18n/cachyos-pi_el.ts
+@@ -1394,3 +1394,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Εγκατάσταση πακέτων CachyOS</translation>
+diff --git a/i18n/cachyos-pi_es.ts b/i18n/cachyos-pi_es.ts
+index 20a4bf0..84d682e 100644
+--- a/i18n/cachyos-pi_es.ts
++++ b/i18n/cachyos-pi_es.ts
+@@ -1394,3 +1394,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instalador de paquetes de CachyOS</translation>
+diff --git a/i18n/cachyos-pi_fr.ts b/i18n/cachyos-pi_fr.ts
+index ddb336d..d9e001f 100644
+--- a/i18n/cachyos-pi_fr.ts
++++ b/i18n/cachyos-pi_fr.ts
+@@ -1394,3 +1394,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Installateur de paquets CachyOS</translation>
+diff --git a/i18n/cachyos-pi_id.ts b/i18n/cachyos-pi_id.ts
+index 0c12521..53d2209 100644
+--- a/i18n/cachyos-pi_id.ts
++++ b/i18n/cachyos-pi_id.ts
+@@ -1384,3 +1384,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Pemasang Paket CachyOS</translation>
+diff --git a/i18n/cachyos-pi_it.ts b/i18n/cachyos-pi_it.ts
+index 87d7ab0..3f240a5 100644
+--- a/i18n/cachyos-pi_it.ts
++++ b/i18n/cachyos-pi_it.ts
+@@ -1469,3 +1469,3 @@
+             <location filename="../qml/Main.qml" line="166" />
+-            <source>CachyOS Package Installer</source>
++            <source>AyusOS Software</source>
+             <translation>Installatore di pacchetti CachyOS</translation>
+diff --git a/i18n/cachyos-pi_ja.ts b/i18n/cachyos-pi_ja.ts
+index 3e93166..3a25a6b 100644
+--- a/i18n/cachyos-pi_ja.ts
++++ b/i18n/cachyos-pi_ja.ts
+@@ -1384,3 +1384,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS パッケージインストーラー</translation>
+diff --git a/i18n/cachyos-pi_pt_BR.ts b/i18n/cachyos-pi_pt_BR.ts
+index e382755..0e54c03 100644
+--- a/i18n/cachyos-pi_pt_BR.ts
++++ b/i18n/cachyos-pi_pt_BR.ts
+@@ -1394,3 +1394,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instalador de Pacotes do CachyOS</translation>
+diff --git a/i18n/cachyos-pi_pt_PT.ts b/i18n/cachyos-pi_pt_PT.ts
+index 2712529..1d6ef13 100644
+--- a/i18n/cachyos-pi_pt_PT.ts
++++ b/i18n/cachyos-pi_pt_PT.ts
+@@ -1394,3 +1394,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Instalador de Pacotes do CachyOS</translation>
+diff --git a/i18n/cachyos-pi_ru.ts b/i18n/cachyos-pi_ru.ts
+index f130882..7ace847 100644
+--- a/i18n/cachyos-pi_ru.ts
++++ b/i18n/cachyos-pi_ru.ts
+@@ -1405,3 +1405,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>Установщик пакетов CachyOS</translation>
+diff --git a/i18n/cachyos-pi_tr_TR.ts b/i18n/cachyos-pi_tr_TR.ts
+index e6fb50f..1db218b 100644
+--- a/i18n/cachyos-pi_tr_TR.ts
++++ b/i18n/cachyos-pi_tr_TR.ts
+@@ -1383,3 +1383,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS Paket Yükleyici</translation>
+diff --git a/i18n/cachyos-pi_zh_CN.ts b/i18n/cachyos-pi_zh_CN.ts
+index 1c528e6..68a0ca4 100644
+--- a/i18n/cachyos-pi_zh_CN.ts
++++ b/i18n/cachyos-pi_zh_CN.ts
+@@ -1383,3 +1383,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS 软件包安装器</translation>
+diff --git a/i18n/cachyos-pi_zh_TW.ts b/i18n/cachyos-pi_zh_TW.ts
+index 15dbcfc..f3e4943 100644
+--- a/i18n/cachyos-pi_zh_TW.ts
++++ b/i18n/cachyos-pi_zh_TW.ts
+@@ -1383,3 +1383,3 @@
+         <location filename="../qml/Main.qml" line="166"/>
+-        <source>CachyOS Package Installer</source>
++        <source>AyusOS Software</source>
+         <translation>CachyOS 軟體包安裝器</translation>
+diff --git a/qml/AppImagePage.qml b/qml/AppImagePage.qml
+index 4751aa9..916c865 100644
+--- a/qml/AppImagePage.qml
++++ b/qml/AppImagePage.qml
+@@ -146,3 +146,3 @@ Item {
+         title: qsTr("AppImage")
+-        subtitle: qsTr("Apps you downloaded as a single file. Not checked, not sandboxed and not updated by CachyOS.")
++        subtitle: qsTr("Apps you downloaded as a single file. Not checked, not sandboxed and not updated by AyusOS.")
+         actions: [
+diff --git a/qml/AurPage.qml b/qml/AurPage.qml
+index b2a9542..51bf227 100644
+--- a/qml/AurPage.qml
++++ b/qml/AurPage.qml
+@@ -41,3 +41,3 @@ Item {
+         title: qsTr("AUR")
+-        subtitle: qsTr("Community packages, built on your machine. Not reviewed by CachyOS.")
++        subtitle: qsTr("Community packages, built on your machine. Not reviewed by AyusOS.")
+         actions: [
+diff --git a/qml/FlatpakPage.qml b/qml/FlatpakPage.qml
+index ceb65d9..f881f4c 100644
+--- a/qml/FlatpakPage.qml
++++ b/qml/FlatpakPage.qml
+@@ -56,3 +56,3 @@ Item {
+         title: qsTr("Flatpak")
+-        subtitle: qsTr("Sandboxed apps from Flathub. Not packaged by CachyOS.")
++        subtitle: qsTr("Sandboxed apps from Flathub. Not packaged by AyusOS.")
+ 
+diff --git a/qml/HomePage.qml b/qml/HomePage.qml
+index 667cd9a..188decd 100644
+--- a/qml/HomePage.qml
++++ b/qml/HomePage.qml
+@@ -68,3 +68,3 @@ ScrollPage {
+                 width: heroText.width
+-                text: qsTr("Software for CachyOS")
++                text: qsTr("Software for AyusOS")
+                 color: Look.heroText
+@@ -77,3 +77,3 @@ ScrollPage {
+                 width: heroText.width
+-                text: qsTr("Optimised packages from the CachyOS and Arch repositories, plus the AUR when you want it.")
++                text: qsTr("Optimised packages from the base system and Arch repositories, plus the AUR.")
+                 color: Look.heroSub
+diff --git a/qml/Main.qml b/qml/Main.qml
+index 35e93b7..883ceda 100644
+--- a/qml/Main.qml
++++ b/qml/Main.qml
+@@ -174,3 +174,3 @@ ApplicationWindow {
+     visible: true
+-    title: qsTr("CachyOS Package Installer")
++    title: qsTr("AyusOS Software")
+     color: Look.windowClear
+@@ -260,3 +260,3 @@ ApplicationWindow {
+                     PlainText {
+-                        text: qsTr("CachyOS")
++                        text: qsTr("AyusOS")
+                         font.pixelSize: Look.fontTitle
+diff --git a/qml/SettingsPage.qml b/qml/SettingsPage.qml
+index 53a0b7c..ede5a48 100644
+--- a/qml/SettingsPage.qml
++++ b/qml/SettingsPage.qml
+@@ -240,3 +240,3 @@ ScrollPage {
+             title: qsTr("Arch User Repository (AUR)")
+-            description: qsTr("Build recipes written by the community. They are not reviewed by CachyOS, are built on your machine and can run any code while doing so, so read the PKGBUILD before installing.")
++            description: qsTr("Build recipes written by the community. They are not reviewed by AyusOS, are built on your machine and can run any code while doing so, so read the PKGBUILD before installing.")
+             warning: Backend.paruAvailable ? "" : qsTr("Building AUR packages needs “paru”, which is not installed. You can still search and review packages.")
+@@ -249,3 +249,3 @@ ScrollPage {
+             title: qsTr("Flatpak")
+-            description: qsTr("Sandboxed apps from Flathub and other Flatpak remotes. They are packaged by their developers or the Flathub community, not by CachyOS, and bring their own libraries.")
++            description: qsTr("Sandboxed apps from Flathub and other Flatpak remotes. They are packaged by their developers or the Flathub community, not by AyusOS, and bring their own libraries.")
+             warning: Backend.flatpakEnabled && !Backend.flatpak.loading && !Backend.flatpak.available
+@@ -273,3 +273,3 @@ ScrollPage {
+             title: qsTr("Rank the mirrors by speed")
+-            description: qsTr("Packages are downloaded from the first mirror that answers. Ranking measures the Arch and CachyOS mirrors from your connection and rewrites the mirror lists to prefer the fast ones. Worth doing when downloads are slow or fail.")
++            description: qsTr("Packages are downloaded from the first mirror that answers. Ranking measures the Arch and base system mirrors from your connection and rewrites the mirror lists to prefer the fast ones. Worth doing when downloads are slow or fail.")
+             warning: Backend.canRateMirrors ? "" : qsTr("Ranking needs the “cachyos-rate-mirrors” package, which is not installed.")
+diff --git a/qml/SourceBadge.qml b/qml/SourceBadge.qml
+index 846bd85..945d587 100644
+--- a/qml/SourceBadge.qml
++++ b/qml/SourceBadge.qml
+@@ -8,3 +8,3 @@ Pill {
+         switch (source) {
+-        case "cachyos": return qsTr("CachyOS");
++        case "cachyos": return qsTr("Base repository");
+         case "arch": return qsTr("Arch");
+diff --git a/qml/TransactionDialog.qml b/qml/TransactionDialog.qml
+index aa83b67..5202413 100644
+--- a/qml/TransactionDialog.qml
++++ b/qml/TransactionDialog.qml
+@@ -271,3 +271,3 @@ Dialog {
+                     width: confirm.width
+-                    text: qsTr("The update notices could not be checked. If CachyOS published one, it will only appear in the details of this update.")
++                    text: qsTr("The update notices could not be checked. If the base distribution published one, it will only appear in the details of this update.")
+                 }
+diff --git a/src/main.cpp b/src/main.cpp
+index 8e8f9b6..8caf964 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -46,2 +46,3 @@ int main(int argc, char** argv) {
+     QCoreApplication::setApplicationVersion(QString::fromLatin1(PI_VERSION));
++    QGuiApplication::setApplicationDisplayName(u"AyusOS Software"_s);
+     QGuiApplication::setDesktopFileName(u"cachyos-pi"_s);
+diff --git a/themes/classic.json b/themes/classic.json
+index f0f07ae..65af83a 100644
+--- a/themes/classic.json
++++ b/themes/classic.json
+@@ -2,3 +2,3 @@
+     "name": "Classic",
+-    "hint": "The original teal look",
++    "hint": "The AyusOS green palette",
+     "scrim": "#99000000",
+@@ -13,4 +13,4 @@
+         "textMuted": "#8c9da4",
+-        "accent": "#22d3b7",
+-        "accentHover": "#4be0c9",
++        "accent": "#47da9b",
++        "accentHover": "#72edb5",
+         "accentSoft": "#12332f",
+@@ -33,4 +33,4 @@
+         "textMuted": "#5a6b71",
+-        "accent": "#0a9f88",
+-        "accentHover": "#0b8f7b",
++        "accent": "#178251",
++        "accentHover": "#146a44",
+         "accentSoft": "#d6f3ee",
+@@ -46,5 +46,5 @@
+         "stops": [
+-            "#0b7f6f",
+-            "#10a48d",
+-            "#1c6fb8"
++            "#0d5040",
++            "#118355",
++            "#206b4c"
+         ],
+diff --git a/themes/midnight.json b/themes/midnight.json
+index 13a21e0..55706e8 100644
+--- a/themes/midnight.json
++++ b/themes/midnight.json
+@@ -2,3 +2,3 @@
+     "name": "Midnight",
+-    "hint": "Blue-black with the colours of the CachyOS logo",
++    "hint": "Dark green with the AyusOS colours",
+     "scrim": "#99000000",
+@@ -46,5 +46,5 @@
+         "stops": [
+-            "#0c2a33",
+-            "#0d3b45",
+-            "#0b5f7a"
++            "#11291c",
++            "#165337",
++            "#18764e"
+         ],

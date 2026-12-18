@@ -14,8 +14,12 @@ checkout() {
     git init "$build_root/$name"
     git -C "$build_root/$name" fetch --depth 1 "$repository" "$revision"
     git -C "$build_root/$name" checkout --detach FETCH_HEAD
-    git -C "$build_root/$name" apply --check "$project/branding/apps/$name.patch"
-    git -C "$build_root/$name" apply "$project/branding/apps/$name.patch"
+    local patch="$project/branding/apps/$name.patch"
+    if [[ $name == software && -f $build_root/$name/themes/classic.json ]]; then
+        patch="$project/branding/apps/software-2.1.patch"
+    fi
+    git -C "$build_root/$name" apply --check "$patch"
+    git -C "$build_root/$name" apply "$patch"
 }
 
 manifest=${AYUSOS_UPSTREAM_MANIFEST:-$project/branding/apps/upstream.tsv}

@@ -48,6 +48,9 @@ install -m755 "$builds/update/src/tray/target/release/arch-update-tray" "$apps/u
 install -m755 "$builds/update/src/arch-update.sh" "$apps/usr/bin/arch-update"
 sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-update"
 install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
+# systemd-run executes the notification helper directly, unlike sourced libraries.
+chmod 755 "$apps/usr/share/arch-update/lib/notification.sh"
+install -Dm644 "$project/branding/packages/arch-update.timer" "$apps/usr/lib/systemd/user/arch-update.timer"
 install -m755 "$builds/kernel/build/cachyos-kernel-manager" "$apps/usr/bin/cachyos-kernel-manager"
 install -m755 "$builds/planificador/build/scx-manager" "$apps/usr/bin/scx-manager"
 rm -f -- "$apps/usr/lib/"libscxctl-ui.so*
