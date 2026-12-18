@@ -51,6 +51,8 @@ install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
 # systemd-run executes the notification helper directly, unlike sourced libraries.
 chmod 755 "$apps/usr/share/arch-update/lib/notification.sh"
 install -Dm644 "$project/branding/packages/arch-update.timer" "$apps/usr/lib/systemd/user/arch-update.timer"
+hooks_version=$(pacman -Spdd --print-format %v cachyos/cachyos-hooks)
+bash "$project/branding/packages/reboot.sh" "$apps" "$cache/cachyos-hooks-$hooks_version-any.pkg.tar.zst"
 install -m755 "$builds/kernel/build/cachyos-kernel-manager" "$apps/usr/bin/cachyos-kernel-manager"
 install -m755 "$builds/planificador/build/scx-manager" "$apps/usr/bin/scx-manager"
 rm -f -- "$apps/usr/lib/"libscxctl-ui.so*

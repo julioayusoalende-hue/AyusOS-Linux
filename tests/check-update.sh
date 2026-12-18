@@ -28,3 +28,26 @@ grep -Fxq 'ayusos-update' "$tmpdir/args"
 update_number=8 last_notif_id=25 "$helper"
 grep -Fxq '8 actualizaciones disponibles' "$tmpdir/args"
 grep -Fxq '25' "$tmpdir/args"
+
+hook="$root/etc/pacman.d/hooks/cachyos-reboot-required.hook"
+reboot="$root/usr/share/libalpm/scripts/ayusos-reboot-required"
+grep -Fxq 'Exec = /usr/share/libalpm/scripts/ayusos-reboot-required' "$hook"
+grep -Fxq 'NeedsTargets' "$hook"
+test -x "$reboot"
+printf '#!/bin/sh\necho testuser\n' > "$tmpdir/users"
+cat > "$tmpdir/busctl" <<'STUB'
+#!/usr/bin/env bash
+if [[ " $* " == *" call "* ]]; then
+    printf '%s\n' "$@" >> "$tmpdir/reboot-args"
+fi
+STUB
+chmod +x "$tmpdir/users" "$tmpdir/busctl"
+printf 'systemd\nmesa\n' | "$reboot"
+test "$(grep -Fxc 'AyusOS Update' "$tmpdir/reboot-args")" = 1
+grep -Fxq 'ayusos-update' "$tmpdir/reboot-args"
+grep -Fxq 'Se recomienda reiniciar' "$tmpdir/reboot-args"
+! grep -Fiq cachyos "$tmpdir/reboot-args" || exit 1
+: > "$tmpdir/reboot-args"
+LANGUAGE=en_US "$reboot" <<< mesa
+grep -Fxq 'Reboot recommended!' "$tmpdir/reboot-args"
+grep -Fxq 'AyusOS Update' "$tmpdir/reboot-args"
