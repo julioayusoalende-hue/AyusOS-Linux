@@ -88,6 +88,7 @@ jobs:
           pacman -U --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
           python3 source/tests/check-labels.py
+          pacman -Qkk ayusos-apps
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
               /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager | sort -u)" = ayusos-apps
           grep -Fx 'PRETTY_NAME="AyusOS Rolling Release"' /etc/os-release

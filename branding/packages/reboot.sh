@@ -22,3 +22,11 @@ grep -Fxq 'Exec = /usr/share/libalpm/scripts/ayusos-reboot-required' "$hook"
 grep -Fq 'local header="AyusOS Update"' "$script"
 bash -n "$script"
 chmod 755 "$script"
+
+# The only job of these upstream hooks is to write a different OS identity.
+# Use AyusOS release data instead, without masking unrelated future actions.
+for name in cachyos-branding os-release lsb-release; do
+    original=$(bsdtar -xOf "$archive" "usr/share/libalpm/hooks/$name.hook")
+    [[ $(grep '^Exec =' <<< "$original") =~ ^Exec\ =\ /usr/share/libalpm/scripts/cachyos-branding(\ (os-release|lsb-release))?$ ]]
+    ln -s /dev/null "$apps/etc/pacman.d/hooks/$name.hook"
+done

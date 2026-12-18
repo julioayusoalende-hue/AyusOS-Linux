@@ -101,6 +101,7 @@ wallpapers="$profile/usr/local/share/wallpapers"
 install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
 install -Dm755 "$project/branding/packages/plasma-labels" "$stage/branding/usr/lib/ayusos/plasma-labels"
 install -Dm644 "$project/branding/packages/zz-ayusos-themes.hook" "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-themes.hook"
+install -Dm644 "$project/archiso/airootfs/etc/pacman.d/hooks/zz-ayusos-release.hook" "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-release.hook"
 install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
 install -Dm644 "$project/branding/packages/config.ghostty" "$profile/etc/skel/.config/ghostty/config.ghostty"

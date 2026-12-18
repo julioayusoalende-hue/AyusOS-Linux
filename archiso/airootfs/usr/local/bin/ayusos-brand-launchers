@@ -63,7 +63,7 @@ end
 FISH
 fi
 autostart="$skeleton/autostart/cachyos-hello.desktop"
-if [[ -f "$autostart" ]]; then
+if [[ -f "$autostart" ]] && ! grep -Fxq "Exec=/usr/local/bin/ayusos-app bienvenida" "$autostart"; then
     sed -i -e 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' \
         -e 's/^Name=.*/Name=AyusOS Bienvenida/' -e 's/^Icon=.*/Icon=ayusos-bienvenida/' \
         -e '/^Comment/s/[Cc]achy[Oo][Ss]/AyusOS/g' "$autostart"

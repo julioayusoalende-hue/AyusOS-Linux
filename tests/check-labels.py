@@ -43,3 +43,6 @@ with tempfile.TemporaryDirectory() as temp:
     plugin = json.loads(metadata.read_text())['KPlugin']
     assert plugin['Name'] == plugin['Name[es]'] == 'AyusOS Classic'
     assert all(plugin[k] == original[k] for k in ('Id','Authors'))
+for name in ['cachyos-branding','os-release','lsb-release']:
+    assert (root / f'etc/pacman.d/hooks/{name}.hook').readlink() == Path('/dev/null')
+assert 'Exec=/usr/local/bin/ayusos-app bienvenida' in (root / 'etc/skel/.config/autostart/cachyos-hello.desktop').read_text()

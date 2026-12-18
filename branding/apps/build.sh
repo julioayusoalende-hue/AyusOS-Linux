@@ -40,6 +40,7 @@ cp "$icons/ayusos-software.png" \
     "$build_root/software/icons/cachyos-pi.png"
 cp "$icons/ayusos-software.png" \
     "$build_root/software/icons/cachyos-logo.png"
+cp "$icons/ayusos-kernel.png" "$build_root/software/icons/cachyos-kernel.png"
 meson setup "$build_root/bienvenida/build" "$build_root/bienvenida" --prefix=/usr
 meson compile -C "$build_root/bienvenida/build"
 cmake -S "$build_root/software" -B "$build_root/software/build" -G Ninja \

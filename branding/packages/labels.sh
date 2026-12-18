@@ -18,3 +18,4 @@ sed -Ei "s@(<name[^>]*>)[^<]*CachyOS[^<]*(</name>)@\\1AyusOS Software\\2@
     /<developer /,/<\\/developer>/s@<name>AyusOS Software</name>@<name>AyusOS</name>@
     s@<developer id=\\\"org.cachyos\\\">@<developer id=\\\"org.ayusos\\\">@" usr/share/metainfo/org.cachyos.cachyos-pi.metainfo.xml
 sed -i 's/--app-name=CachyOS /--app-name=AyusOS /' usr/share/cachyos-hello/scripts/terminal-helper usr/lib/cachyos-kernel-manager/terminal-helper
+sed -i 's@^Exec=/usr/bin/cachyos-hello@Exec=/usr/local/bin/ayusos-app bienvenida@' etc/skel/.config/autostart/cachyos-hello.desktop
