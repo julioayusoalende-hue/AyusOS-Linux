@@ -1,0 +1,27 @@
+#!/bin/bash
+# Only migrate the unmodified AyusOS background. Never regenerate a boot menu.
+set -euo pipefail
+root=${1:-/}
+root=${root%/}
+image="$root/usr/share/grub/themes/AyusOS/aurora.png"
+original=6c86d6f327f5da376e83c2dfda001bf88abef6965c6ecfb11f8967341b7f08bf
+test -s "$image"
+replace_default() (
+    local path=$1 tmp
+    [[ -f $path && ! -L $path && $(realpath -e "$path") == "$path" ]] || return 0
+    [[ $(sha256sum < "$path") == "$original  -" ]] || return 0
+    tmp=$(mktemp "${path%/*}/.ayusos-art.XXXXXX")
+    trap 'rm -f -- "$tmp"' EXIT
+    cat "$image" > "$tmp"
+    chmod --reference="$path" "$tmp" || test "$(stat -c %a "$tmp")" = "$(stat -c %a "$path")"
+    cmp "$image" "$tmp"
+    mv -T -- "$tmp" "$path"
+    trap - EXIT
+)
+for esp in "$root/boot" "$root/efi" "$root/boot/efi"; do
+    conf=$esp/limine.conf
+    [[ -f $conf && ! -L $conf ]] || continue
+    grep -Fxq 'wallpaper: boot():/ayusos-arranque.png' "$conf" || continue
+    replace_default "$esp/ayusos-arranque.png"
+done
+replace_default "$root/usr/share/ayusos/arranque.png"

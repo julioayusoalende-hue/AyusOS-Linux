@@ -50,3 +50,23 @@ echo local > "$tmp/etc/xdg/defaults"
 bash protect-profile "$tmp"
 grep -Fxq mine "$tmp/etc/xdg/custom"
 grep -Fxq local "$tmp/etc/xdg/defaults"
+
+art=$tmp/aurora
+mkdir -p "$art"/{boot/efi,efi,usr/share/ayusos,usr/share/grub/themes/AyusOS}
+img=$art/usr/share/grub/themes/AyusOS/aurora.png
+echo aurora > "$img"
+old=../../archiso/airootfs/usr/share/ayusos/arranque.png
+cp "$old" "$art/usr/share/ayusos/arranque.png"
+for esp in "$art"/{boot,efi,boot/efi}; do
+    cp ../limine-branding.conf "$esp/limine.conf"
+    cp "$old" "$esp/ayusos-arranque.png"
+done
+echo custom > "$art/efi/ayusos-arranque.png"
+sed -i 's/ayusos-arranque/personal/' "$art/boot/efi/limine.conf"
+bash refresh-boot-art "$art"
+bash refresh-boot-art "$art"
+cmp "$img" "$art/boot/ayusos-arranque.png"
+cmp "$img" "$art/usr/share/ayusos/arranque.png"
+cmp ../limine-branding.conf "$art/boot/limine.conf"
+grep -Fxq custom "$art/efi/ayusos-arranque.png"
+cmp "$old" "$art/boot/efi/ayusos-arranque.png"

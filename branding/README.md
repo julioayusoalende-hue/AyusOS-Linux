@@ -73,3 +73,8 @@ El inicio automático del live se mantiene.
 Calamares instala el menú en `/boot/grub/themes/AyusOS` al elegir GRUB.
 Las actualizaciones del paquete dejan intactos el gestor de arranque existente,
 su configuración y las entradas de otros sistemas.
+
+Limine y GRUB comparten el mismo PNG de arranque. En sistemas anteriores
+solo se sustituye el fondo original identificado por su SHA-256. En Limine
+también se comprueba la ruta configurada. Se mantienen los fondos personalizados,
+las entradas y los tiempos de espera.

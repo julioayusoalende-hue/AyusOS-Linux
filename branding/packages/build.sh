@@ -117,6 +117,7 @@ bash "$project/tests/themes.sh" "$profile"
 install -Dm755 "$project/branding/packages/migrate-user" "$stage/branding/usr/lib/ayusos/migrate-user"
 install -Dm755 "$project/branding/packages/protect-profile" "$stage/branding/usr/lib/ayusos/protect-profile"
 install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/ayusos/fix-limine"
+install -Dm755 "$project/branding/packages/refresh-boot-art" "$stage/branding/usr/lib/ayusos/refresh-boot-art"
 install -Dm644 "$project/branding/packages/migrate.desktop" "$stage/branding/etc/xdg/autostart/ayusos-migrate.desktop"
 cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
 (cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)

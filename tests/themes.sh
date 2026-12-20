@@ -15,3 +15,6 @@ test "$(magick identify -format '%wx%h' "$theme/aurora.png")" = 1280x720
 test -s "$theme/selected_c.png"
 grep -Fxq 'desktop-image: "aurora.png"' "$theme/theme.txt"
 grep -Fq 'GRUB_THEME: "/boot/grub/themes/AyusOS/theme.txt"' "$src/archiso/airootfs/usr/local/bin/ayusos-configure-calamares"
+if [[ ${2:-} == live ]]; then
+    cmp "$theme/aurora.png" "$share/ayusos/arranque.png"
+fi

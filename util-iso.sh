@@ -223,7 +223,8 @@ run_build() {
         "$work_dir/archiso/pacman.conf"
 
     bash "$src_dir/branding/themes/install.sh" "$live_root" || die "No se pudo generar Aurora"
-    bash "$src_dir/tests/themes.sh" "$live_root" || die "Recursos incompletos de Aurora"
+    install -m644 "$live_root/usr/share/grub/themes/AyusOS/aurora.png" "$live_root/usr/share/ayusos/arranque.png" || die "Falta el fondo de Limine"
+    bash "$src_dir/tests/themes.sh" "$live_root" live || die "Recursos incompletos de Aurora"
     grub-script-check "$work_dir/archiso/grub/grub.cfg" || die "Menú GRUB inválido"
     cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
@@ -281,6 +282,7 @@ run_build() {
 
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    sudo cmp "$built_root/usr/share/ayusos/arranque.png" "$built_root/usr/share/grub/themes/AyusOS/aurora.png" || die "Los fondos de Limine y GRUB difieren"
     sudo chroot "$built_root" python3 /usr/lib/calamares/modules/ayusosstorage/configure.py --verify || die "Calamares no exige suficiente espacio"
     sudo awk '$2 == "mount" {getline; if ($2 == "ayusosstorage") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "Falta verificar la raíz tras el montaje"
     sudo chroot "$built_root" python3 -B - < "$src_dir/tests/storage.py" || die "Error en la validación del espacio"
