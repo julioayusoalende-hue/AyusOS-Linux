@@ -1,0 +1,23 @@
+#!/bin/bash
+# Called as the desktop user, including when pacstrap supplied the previous skel.
+set -eu
+umask 077
+dir=${XDG_CONFIG_HOME:-$HOME/.config}/ghostty
+dst=$dir/config.ghostty
+src=/etc/skel/.config/ghostty/config.ghostty
+previous=0c1df03858a2bea8ee1e0015478874391c88a2974920be87568bdc23ec8fc161
+[[ ! -L $dir && ! -e $dir/config && ! -L $dir/config && ! -L $dst ]] || exit 0
+[[ -s $src ]] && grep -Fxq 'theme = AyusOS' "$src" || exit 0
+mkdir -p "$dir"
+old_default() {
+    [[ -f $dst && ! -L $dst && $(sha256sum < "$dst") == "$previous  -" ]]
+}
+if [[ -e $dst ]]; then old_default || exit 0; fi
+tmp=$(mktemp "$dir/.aurora.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+cat "$src" > "$tmp"
+if old_default; then
+    mv -T "$tmp" "$dst"
+elif [[ ! -e $dst && ! -L $dst ]]; then
+    ln -T "$tmp" "$dst"
+fi

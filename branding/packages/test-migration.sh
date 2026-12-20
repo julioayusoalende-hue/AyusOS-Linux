@@ -7,7 +7,7 @@ export HOME=$tmp/home XDG_CONFIG_HOME=$tmp/home/.config XDG_STATE_HOME=$tmp/home
 mkdir -p "$tmp/skel/"{autostart,ghostty} "$tmp/boot"
 cp config.ghostty "$tmp/skel/ghostty/"
 echo '[Desktop Entry]' > "$tmp/skel/autostart/cachyos-hello.desktop"
-sed -e "s|^skel=.*|skel=$tmp/skel|" -e 's@exec /usr/local/bin/ayusos-app bienvenida@echo welcome >> "$HOME/log"@' migrate-user > "$tmp/user"
+sed -e "/ayusos-ghostty-default/d" -e "s|^skel=.*|skel=$tmp/skel|" -e 's@exec /usr/local/bin/ayusos-app bienvenida@echo welcome >> "$HOME/log"@' migrate-user > "$tmp/user"
 bash "$tmp/user"
 bash "$tmp/user"
 cmp config.ghostty "$XDG_CONFIG_HOME/ghostty/config.ghostty"
@@ -50,3 +50,40 @@ echo local > "$tmp/etc/xdg/defaults"
 bash protect-profile "$tmp"
 grep -Fxq mine "$tmp/etc/xdg/custom"
 grep -Fxq local "$tmp/etc/xdg/defaults"
+
+art=$tmp/aurora
+mkdir -p "$art"/{boot/efi,efi,usr/share/ayusos,usr/share/grub/themes/AyusOS}
+img=$art/usr/share/grub/themes/AyusOS/aurora.png
+echo aurora > "$img"
+old=../../archiso/airootfs/usr/share/ayusos/arranque.png
+cp "$old" "$art/usr/share/ayusos/arranque.png"
+for esp in "$art"/{boot,efi,boot/efi}; do
+    cp ../limine-branding.conf "$esp/limine.conf"
+    cp "$old" "$esp/ayusos-arranque.png"
+done
+echo custom > "$art/efi/ayusos-arranque.png"
+sed -i 's/ayusos-arranque/personal/' "$art/boot/efi/limine.conf"
+bash refresh-boot-art "$art"
+bash refresh-boot-art "$art"
+cmp "$img" "$art/boot/ayusos-arranque.png"
+cmp "$img" "$art/usr/share/ayusos/arranque.png"
+cmp ../limine-branding.conf "$art/boot/limine.conf"
+grep -Fxq custom "$art/efi/ayusos-arranque.png"
+cmp "$old" "$art/boot/efi/ayusos-arranque.png"
+
+# Calamares creates the account before the overlay replaces the old skel.
+sed "s|^src=.*|src=$tmp/skel/ghostty/config.ghostty|" ghostty-default > "$tmp/aurora-user"
+export XDG_CONFIG_HOME=$tmp/new-account
+mkdir -p "$XDG_CONFIG_HOME/ghostty"
+dst=$XDG_CONFIG_HOME/ghostty/config.ghostty
+sed 's/^theme = AyusOS$/theme=/' config.ghostty > "$dst"
+bash "$tmp/aurora-user"
+bash "$tmp/aurora-user"
+cmp config.ghostty "$dst"
+echo 'theme = custom' > "$dst"
+bash "$tmp/aurora-user"
+grep -Fxq 'theme = custom' "$dst"
+unlink "$dst"
+ln -s "$tmp/original" "$dst"
+bash "$tmp/aurora-user"
+test -L "$dst"

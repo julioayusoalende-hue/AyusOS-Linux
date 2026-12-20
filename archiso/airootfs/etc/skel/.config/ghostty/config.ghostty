@@ -9,7 +9,7 @@ font-style =
 
 # --- ESTÉTICA Y DISEÑO DE VENTANA ---
 # Carga uno de los temas nativos instalados ( ghostty +list-themes )
-theme=
+theme = AyusOS
 
 #TEMAS CATPPUCCIN
 #Sakura

@@ -222,6 +222,13 @@ run_build() {
     sed -i "/^\[cachyos\]$/i[ayusos-iso-local]\nSigLevel = Optional\nServer = file://$calamares_repo\n" \
         "$work_dir/archiso/pacman.conf"
 
+    bash "$src_dir/branding/themes/install.sh" "$live_root" || die "No se pudo generar Aurora"
+    install -m644 "$live_root/usr/share/grub/themes/AyusOS/aurora.png" "$live_root/usr/share/ayusos/arranque.png" || die "Falta el fondo de Limine"
+    bash "$src_dir/tests/themes.sh" "$live_root" live || die "Recursos incompletos de Aurora"
+    install -Dm644 /usr/share/grub/unicode.pf2 "$work_dir/archiso/grub/fonts/unicode.pf2" || die "Falta la fuente del menú UEFI"
+    grub-script-check "$work_dir/archiso/grub/grub.cfg" || die "Menú GRUB inválido"
+    cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
+    install -Dm755 "$registry/ghostty-default" "$live_root/usr/local/bin/ayusos-ghostty-default" || die "Falta el perfil de Ghostty"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
     if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
@@ -247,7 +254,8 @@ run_build() {
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/pacman.d/hooks/zz-ayusos-release.hook \
             etc/xdg/{fastfetch,kdeglobals,mimeapps.list} \
-            etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile} \
+            usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf usr/share/ghostty/themes/AyusOS \
+            etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile,aurora.png} \
             usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
             usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \
             usr/lib/libreoffice/share/registry/ayusos-locale.xcd \
@@ -261,7 +269,7 @@ run_build() {
             usr/local/bin/ayusos-trash-defaults \
             usr/local/bin/ayusos-brand-launchers \
             usr/local/bin/ayusos-release \
-            usr/local/bin/ayusos-verify-desktop \
+            usr/local/bin/ayusos-ghostty-default usr/local/bin/ayusos-verify-desktop \
             usr/local/share/ayusos/os-release \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
@@ -276,6 +284,7 @@ run_build() {
 
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
+    sudo cmp "$built_root/usr/share/ayusos/arranque.png" "$built_root/usr/share/grub/themes/AyusOS/aurora.png" || die "Los fondos de Limine y GRUB difieren"
     sudo chroot "$built_root" python3 /usr/lib/calamares/modules/ayusosstorage/configure.py --verify || die "Calamares no exige suficiente espacio"
     sudo awk '$2 == "mount" {getline; if ($2 == "ayusosstorage") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "Falta verificar la raíz tras el montaje"
     sudo chroot "$built_root" python3 -B - < "$src_dir/tests/storage.py" || die "Error en la validación del espacio"

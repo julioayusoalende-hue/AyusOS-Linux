@@ -1,5 +1,6 @@
 #!/bin/bash
 set -eu
+trap 'echo "Desktop check failed at line $LINENO ($BASH_COMMAND)" >&2; sleep 80; exit 1' ERR
 pacman -Q ayusos-apps ayusos-branding
 pacman -Q ayusos-control-center
 ayusos-control-center --check-launchers
@@ -19,5 +20,10 @@ test -s /etc/skel/.config/ghostty/config.ghostty
 cmp "$HOME/.config/ghostty/config.ghostty" /etc/skel/.config/ghostty/config.ghostty
 ! mountpoint -q /run/archiso/bootmnt || exit 1
 /usr/lib/ayusos/audit-branding
+test -s /usr/share/ghostty/themes/AyusOS
+test -s /usr/share/ayusos/aurora.png
+grep -Fxq 'Image=file:///usr/share/ayusos/aurora.png' /usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf
+grep -Fxq 'theme = AyusOS' "$HOME/.config/ghostty/config.ghostty"
+ghostty +validate-config
 echo "Defaults verified"
 sleep 60

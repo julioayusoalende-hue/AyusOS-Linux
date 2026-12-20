@@ -16,6 +16,9 @@ FILES = (
     "etc/xdg/kdeglobals",
     "etc/xdg/mimeapps.list",
     "etc/skel/.config/ghostty/config.ghostty",
+    "usr/share/ghostty/themes/AyusOS",
+    "usr/share/ayusos/aurora.png",
+    "usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf",
     "usr/share/ayusos/plasma-panel.ini",
     "usr/share/color-schemes/AyusOSRolling.colors",
     "usr/share/licenses/ayusos-branding/firefox-green.txt",
@@ -32,6 +35,7 @@ FILES = (
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-release",
     "usr/local/bin/ayusos-verify-desktop",
+    "usr/local/bin/ayusos-ghostty-default",
     "usr/local/share/ayusos/os-release",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
@@ -46,6 +50,7 @@ EXECUTABLES = {
     "usr/local/bin/ayusos-brand-launchers",
     "usr/local/bin/ayusos-release",
     "usr/local/bin/ayusos-verify-desktop",
+    "usr/local/bin/ayusos-ghostty-default",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
     "usr/local/bin/arch-update",
@@ -159,10 +164,7 @@ def run():
             ["pacman", "-Qo", "/usr/bin/cachyos-hello", "/usr/share/applications/cachyos-hello.desktop"]
         )
     libcalamares.utils.check_target_env_call(
-        ["runuser", "-u", storage.value("username"), "--", "sh", "-ec",
-         'dir="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"; mkdir -p "$dir"; '
-         'if [ ! -e "$dir/config" ] && [ ! -e "$dir/config.ghostty" ]; then '
-         '(set -C; cat /etc/skel/.config/ghostty/config.ghostty > "$dir/config.ghostty"); fi']
+        ["runuser", "-u", storage.value("username"), "--", "/usr/local/bin/ayusos-ghostty-default"]
     )
     esp = storage.value("efiSystemPartition")
     if storage.value("packagechooser_bootloader") == "limine" or esp:

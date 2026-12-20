@@ -38,3 +38,4 @@ done
 "$root/usr/local/bin/ayusos-brand-launchers" "${root:-/}"
 if [[ -z $root ]]; then /usr/lib/ayusos/fix-limine; fi
 "$root/usr/lib/ayusos/plasma-labels" "${root:-/}"
+"$root/usr/lib/ayusos/refresh-boot-art" "${root:-/}"

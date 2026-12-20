@@ -58,3 +58,23 @@ AyusOS Oscuro. Para compilar con una copia local de la edición Debian,
 establece `AYUSOS_DEBIAN_SOURCE` en la ruta absoluta de su repositorio Git.
 Los nombres de paquetes, servicios e identificadores que requiere CachyOS
 se conservan para que el sistema pueda seguir actualizándose.
+
+### Aurora
+
+El perfil live y el paquete de identidad generan el mismo fondo de Plasma Login
+en 4K, la paleta AyusOS de Ghostty y el menú gráfico de GRUB. La compilación
+requiere librsvg, ImageMagick y GRUB. Se comprueban con `tests/themes.sh`.
+
+Las cuentas nuevas usan `theme = AyusOS`. En cuentas existentes se conserva
+el archivo personal de Ghostty. El tema queda disponible en su selector.
+Plasma Login lee la imagen desde un fragmento de configuración independiente.
+El inicio automático del live se mantiene.
+
+Calamares instala el menú en `/boot/grub/themes/AyusOS` al elegir GRUB.
+Las actualizaciones del paquete dejan intactos el gestor de arranque existente,
+su configuración y las entradas de otros sistemas.
+
+Limine y GRUB comparten el mismo PNG de arranque. En sistemas anteriores
+solo se sustituye el fondo original identificado por su SHA-256. En Limine
+también se comprueba la ruta configurada. Se mantienen los fondos personalizados,
+las entradas y los tiempos de espera.

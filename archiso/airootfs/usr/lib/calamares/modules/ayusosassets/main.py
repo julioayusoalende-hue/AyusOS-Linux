@@ -14,6 +14,11 @@ def run():
     assets.mkdir(parents=True, exist_ok=True)
     shutil.copyfile("/usr/share/ayusos/arranque.png", assets / "arranque.png")
 
+    if libcalamares.globalstorage.value("packagechooser_bootloader") == "grub":
+        # Keep the theme accessible with a separate /boot or encrypted root.
+        shutil.copytree("/usr/share/grub/themes/AyusOS", root / "boot/grub/themes/AyusOS",
+                        dirs_exist_ok=True)
+
     themes = root / "usr/share/plymouth/themes"
     spinner = themes / "spinner"
     if (spinner / "spinner.plymouth").is_file():
