@@ -89,7 +89,25 @@ function test_installed_limine_editor() {
     fi
     qt_send_command "eject -f $cdrom"
     qt_reboot_vm
-    qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 20 10 || return 1
+    # Plasma hides the login form after inactivity. Wake it without entering text.
+    local attempt ready=false
+    for attempt in {1..40}; do
+        qt_screenshot_ppm "$FUNCNAME"
+        if qt_search_screenshot "$FUNCNAME" "[Aa]yustest\|[Pp]assword"; then
+            ready=true
+            break
+        fi
+        if qt_search_screenshot "$FUNCNAME" "On-Screen Keyboard"; then
+            qt_send_key_combo "backspace"
+            qt_wait_for_seconds 1
+        else
+            qt_wait_for_seconds 5
+        fi
+    done
+    if [[ $ready != true ]]; then
+        qt_test_fail "No login form after booting from disk"
+        return 1
+    fi
     qt_send_string_return "$test_password"
     qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 18 5 || return 1
     qt_send_key_combo "alt-f2"
