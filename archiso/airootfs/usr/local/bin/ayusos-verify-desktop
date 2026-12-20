@@ -22,7 +22,7 @@ cmp "$HOME/.config/ghostty/config.ghostty" /etc/skel/.config/ghostty/config.ghos
 /usr/lib/ayusos/audit-branding
 test -s /usr/share/ghostty/themes/AyusOS
 test -s /usr/share/ayusos/aurora.png
-grep -Fxq 'Image=file:///usr/share/ayusos/aurora.png' /etc/plasmalogin.conf.d/20-ayusos.conf
+grep -Fxq 'Image=file:///usr/share/ayusos/aurora.png' /usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf
 grep -Fxq 'theme = AyusOS' "$HOME/.config/ghostty/config.ghostty"
 ghostty +validate-config
 echo "Defaults verified"

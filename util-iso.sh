@@ -253,7 +253,7 @@ run_build() {
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/pacman.d/hooks/zz-ayusos-release.hook \
             etc/xdg/{fastfetch,kdeglobals,mimeapps.list} \
-            etc/plasmalogin.conf.d/20-ayusos.conf usr/share/ghostty/themes/AyusOS \
+            usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf usr/share/ghostty/themes/AyusOS \
             etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile,aurora.png} \
             usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
             usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \

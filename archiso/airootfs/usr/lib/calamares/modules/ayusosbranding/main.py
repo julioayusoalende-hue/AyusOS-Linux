@@ -18,7 +18,7 @@ FILES = (
     "etc/skel/.config/ghostty/config.ghostty",
     "usr/share/ghostty/themes/AyusOS",
     "usr/share/ayusos/aurora.png",
-    "etc/plasmalogin.conf.d/20-ayusos.conf",
+    "usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf",
     "usr/share/ayusos/plasma-panel.ini",
     "usr/share/color-schemes/AyusOSRolling.colors",
     "usr/share/licenses/ayusos-branding/firefox-green.txt",

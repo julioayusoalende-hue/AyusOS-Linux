@@ -8,7 +8,7 @@ logo=../../archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.png
 grub=$root/usr/share/grub/themes/AyusOS
 install -Dm644 theme.txt "$grub/theme.txt"
 install -Dm644 AyusOS "$root/usr/share/ghostty/themes/AyusOS"
-install -Dm644 login.conf "$root/etc/plasmalogin.conf.d/20-ayusos.conf"
+install -Dm644 login.conf "$root/usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf"
 mkdir -p "$root/usr/share/ayusos"
 # Keep the middle of the canvas clear for the greeter and boot menu.
 render() {
