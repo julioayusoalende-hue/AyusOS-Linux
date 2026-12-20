@@ -225,6 +225,7 @@ run_build() {
     bash "$src_dir/branding/themes/install.sh" "$live_root" || die "No se pudo generar Aurora"
     install -m644 "$live_root/usr/share/grub/themes/AyusOS/aurora.png" "$live_root/usr/share/ayusos/arranque.png" || die "Falta el fondo de Limine"
     bash "$src_dir/tests/themes.sh" "$live_root" live || die "Recursos incompletos de Aurora"
+    install -Dm644 /usr/share/grub/unicode.pf2 "$work_dir/archiso/grub/fonts/unicode.pf2" || die "Falta la fuente del menú UEFI"
     grub-script-check "$work_dir/archiso/grub/grub.cfg" || die "Menú GRUB inválido"
     cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
     install -Dm755 "$registry/ghostty-default" "$live_root/usr/local/bin/ayusos-ghostty-default" || die "Falta el perfil de Ghostty"
