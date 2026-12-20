@@ -85,6 +85,9 @@ jobs:
         run: |
           # The GitHub Actions container cannot create network namespaces for pacman hooks.
           sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
+          # The minimal Arch container excludes documentation. Test the full desktop payload.
+          sed -Ei '\@^[[:space:]]*NoExtract[[:space:]]*=.*usr/share/(doc|man)@d' /etc/pacman.conf
+          install -d -m755 /usr/share/doc /usr/share/man
           pacman -U --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
           python3 source/tests/check-labels.py
