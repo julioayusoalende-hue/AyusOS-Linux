@@ -50,6 +50,7 @@ sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-upda
 install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
 # systemd-run executes the notification helper directly, unlike sourced libraries.
 chmod 755 "$apps/usr/share/arch-update/lib/notification.sh"
+install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$apps/usr/share/icons/hicolor/scalable/apps/ayusos-update-pending.svg"
 install -Dm644 "$project/branding/packages/arch-update.timer" "$apps/usr/lib/systemd/user/arch-update.timer"
 hooks_version=$(pacman -Spdd --print-format %v cachyos/cachyos-hooks)
 bash "$project/branding/packages/reboot.sh" "$apps" "$cache/cachyos-hooks-$hooks_version-any.pkg.tar.zst"

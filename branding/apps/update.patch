@@ -73,3 +73,12 @@ index 96597c2..6bbdfe4 100644
                  activate: Box::new(move |_| {
                      tray_helpers::launch_arch_update(&desktop_file);
                  }),
+diff --git a/src/lib/common.sh b/src/lib/common.sh
+--- a/src/lib/common.sh
++++ b/src/lib/common.sh
+@@ -213,4 +213,4 @@
+ icon_updates-available() {
+ 	# shellcheck disable=SC2154
+-	echo "cachy-update_updates-available-${tray_icon_style}${colorblind_mode}" > "${statedir}/tray_icon"
++	echo "ayusos-update-pending" > "${statedir}/tray_icon"
+ }
