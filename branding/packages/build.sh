@@ -50,7 +50,7 @@ sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-upda
 install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
 # systemd-run executes the notification helper directly, unlike sourced libraries.
 chmod 755 "$apps/usr/share/arch-update/lib/notification.sh"
-install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$apps/usr/share/icons/hicolor/scalable/apps/ayusos-update-pending.svg"
+install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$apps/usr/share/icons/hicolor/scalable/apps/ayusospending.svg"
 install -Dm644 "$project/branding/packages/arch-update.timer" "$apps/usr/lib/systemd/user/arch-update.timer"
 hooks_version=$(pacman -Spdd --print-format %v cachyos/cachyos-hooks)
 bash "$project/branding/packages/reboot.sh" "$apps" "$cache/cachyos-hooks-$hooks_version-any.pkg.tar.zst"
@@ -97,6 +97,10 @@ install -d "$profile"
         usr/local/share/ayusos/os-release usr/share/icons/hicolor/256x256/apps/ayusos.png \
         usr/local/share/icons/{AyusOS,hicolor/scalable/apps} "$profile/"
 )
+# Resolve directly in the active theme, including state cached by the previous tray.
+tray_theme="$profile/usr/local/share/icons/AyusOS/128x128/apps"
+install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$tray_theme/ayusospending.svg"
+ln -s ayusospending.svg "$tray_theme/ayusos-update-pending.svg"
 wallpapers="$profile/usr/local/share/wallpapers"
 "$project/branding/generate-wallpapers.sh" "$debian" "$wallpapers"
 install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
