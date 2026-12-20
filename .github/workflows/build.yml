@@ -39,6 +39,7 @@ jobs:
         - /srv/gha/liveiso:/liveiso
     name: Build
     outputs:
+      iso_sha: ${{ steps.image.outputs.sha }}
       builddate: ${{ steps.date.outputs.builddate }}
       local_iso: ${{ steps.local.outputs.local_iso }}
     steps:
@@ -96,11 +97,13 @@ jobs:
             AYUSOS_ISO_CHANNEL="$AYUSOS_ISO_CHANNEL" AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
 
       - name: Comprobar el repositorio firmado dentro de la ISO
+        id: image
         shell: bash
         run: |
           set -euo pipefail
           images=(out/desktop/*.iso)
           test "${#images[@]}" -eq 1
+          echo "sha=$(sha256sum "${images[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           filesystem=$(mktemp)
           trap 'rm -f -- "$filesystem"' EXIT
           bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$filesystem"
@@ -233,11 +236,18 @@ jobs:
           name: ayusos-rolling-2.0-desktop-${{ needs.build.outputs.builddate }}
           path: machines/cachyos-dailylive
 
-      - name: Run quicktest
+      - name: Installed desktop verified ${{ needs.build.outputs.iso_sha }}
         id: quicktest
         run: |
+          set -eu
+          set -- machines/cachyos-dailylive/*.iso
+          test "$#" -eq 1
+          printf '%s  %s\n' "$ISO_SHA" "$1" | sha256sum --strict -c
+          export AYUSOS_VM_PROOF="$(mktemp)"
           ./quicktest/quicktest test_install_calamares cachyos dailylive
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
         env:
+          ISO_SHA: ${{ needs.build.outputs.iso_sha }}
           QT_NOTIFY: "false"
           QT_OPEN_RESULTS: "false"
           QT_QUICKGET_SKIP: "true"

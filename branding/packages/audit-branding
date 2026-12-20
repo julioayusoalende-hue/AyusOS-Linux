@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""Read system presentation fields only. Keep upstream IDs and attribution intact."""
+import json
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else "/")
+share = root / "usr/share"
+issues = set()
+upstream = re.compile(r"cachy(?:os|[- ]update)", re.I)
+fields = re.compile(r"^(Name|Comment|GenericName|Keywords|Icon)(?:\[[^]]+\])?=")
+
+
+def inspect(path, value):
+    if upstream.search(value):
+        issues.add(str(path))
+
+
+def desktop(path):
+    for line in path.read_text().splitlines():
+        if fields.match(line):
+            inspect(path, line)
+
+
+if 'PRETTY_NAME="AyusOS Rolling Release"' not in (root / "etc/os-release").read_text().splitlines():
+    issues.add("etc/os-release")
+for name in ("cachyos-hello", "cachyos-pi", "org.cachyos.KernelManager",
+             "org.cachyos.scx-manager", "arch-update", "arch-update-tray"):
+    desktop(share / "applications" / (name + ".desktop"))
+    override = root / "usr/local/share/applications" / (name + ".desktop")
+    if override.exists():
+        desktop(override)
+desktop(root / "etc/xdg/autostart/arch-update-tray.desktop")
+for name in ("polkit-1/actions/org.cachyos.KernelManager.pkexec.policy",
+             "polkit-1/actions/org.cachyos.cachyos-pi.policy",
+             "metainfo/org.cachyos.cachyos-pi.metainfo.xml"):
+    path = share / name
+    tree = ET.parse(path)
+    nodes = tree.iter() if name.endswith(".policy") else tree.getroot()
+    for node in nodes:
+        if node.tag in ("vendor", "vendor_url", "icon_name", "name", "summary", "message", "description", "url"):
+            inspect(path, "".join(node.itertext()))
+for group in ("plasma/look-and-feel", "plasma/desktoptheme", "wallpapers"):
+    for path in (share / group).glob("*/metadata.*"):
+        if path.suffix == ".desktop":
+            desktop(path)
+        elif path.suffix == ".json":
+            for key, value in json.loads(path.read_text()).get("KPlugin", {}).items():
+                if key.split("[")[0] in ("Name", "Description"):
+                    inspect(path, value)
+for path in (share / "color-schemes").glob("CachyOS*.colors"):
+    desktop(path)
+if issues:
+    sys.exit("AyusOS · Revisar identidad en\n" + "\n".join(sorted(issues)))

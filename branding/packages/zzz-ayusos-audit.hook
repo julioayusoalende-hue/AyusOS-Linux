@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Verificando la identidad de AyusOS
+When = PostTransaction
+Depends = ayusos-apps
+Depends = ayusos-branding
+Exec = /usr/lib/ayusos/audit-branding

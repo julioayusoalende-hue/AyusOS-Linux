@@ -46,3 +46,17 @@ with tempfile.TemporaryDirectory() as temp:
 for name in ['cachyos-branding','os-release','lsb-release']:
     assert (root / f'etc/pacman.d/hooks/{name}.hook').readlink() == Path('/dev/null')
 assert 'Exec=/usr/local/bin/ayusos-app bienvenida' in (root / 'etc/skel/.config/autostart/cachyos-hello.desktop').read_text()
+
+audit = root / 'usr/lib/ayusos/audit-branding'
+subprocess.run([audit, root], check=True)
+with tempfile.TemporaryDirectory() as temp:
+    sandbox = Path(temp)
+    (sandbox / 'usr').mkdir()
+    (sandbox / 'usr/share').symlink_to(share.resolve())
+    (sandbox / 'etc').symlink_to((root / 'etc').resolve())
+    override = sandbox / 'usr/local/share/applications/cachyos-hello.desktop'
+    override.parent.mkdir(parents=True)
+    override.write_text('[Desktop Entry]\nName=AyusOS\nName[es]=CachyOS\n')
+    result = subprocess.run([audit, sandbox], capture_output=True, text=True)
+    if result.returncode != 1 or str(override) not in result.stderr:
+        raise RuntimeError('No se detectó la regresión del lanzador en español')

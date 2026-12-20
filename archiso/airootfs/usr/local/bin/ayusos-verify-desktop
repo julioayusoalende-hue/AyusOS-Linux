@@ -17,5 +17,7 @@ done
 pacman-conf --repo ayusos Server
 test -s /etc/skel/.config/ghostty/config.ghostty
 cmp "$HOME/.config/ghostty/config.ghostty" /etc/skel/.config/ghostty/config.ghostty
+! mountpoint -q /run/archiso/bootmnt || exit 1
+if [[ -x /usr/lib/ayusos/audit-branding ]]; then /usr/lib/ayusos/audit-branding; fi
 echo "Defaults verified"
 sleep 60

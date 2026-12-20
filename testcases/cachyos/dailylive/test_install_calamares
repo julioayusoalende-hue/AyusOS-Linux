@@ -35,7 +35,8 @@ function qt_wait_else() {
 
     "$fallback" "$test_name"
 
-    qt_test_fail "Coulnd't find text «$text» in screenshot «$QT_SCREENSHOT_COUNT» after $retries retries"
+    qt_test_fail "Timeout waiting for $text"
+    return 1
 }
 
 function test_post_boot_grub() {
@@ -88,18 +89,18 @@ function test_installed_limine_editor() {
     fi
     qt_send_command "eject -f $cdrom"
     qt_reboot_vm
-    qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 20 10
+    qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 20 10 || return 1
     qt_send_string_return "$test_password"
-    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 18 5
+    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 18 5 || return 1
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "ghostty -e /usr/local/bin/ayusos-verify-desktop"
-    qt_wait_for_text "$FUNCNAME" "Defaults verified" 12 5
+    qt_wait_for_text "$FUNCNAME" "Defaults verified" 12 5 || return 1
     qt_send_key_combo "alt-f4"
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "/usr/local/bin/ayusos-app bienvenida"
-    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 12 5
+    qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 12 5 || return 1
     qt_send_key_combo "alt-f4"
     test_limine_editor_window "test_limine_editor_installed"
 }
@@ -276,12 +277,6 @@ function test_calamares_failed() {
     qt_screenshot_ppm "$FUNCNAME"
 }
 
-function test_calamares_finished() {
-    qt_wait_else "$FUNCNAME" "test_calamares_failed" "$text_calamares_finished" 30 60
-    qt_send_key_combo "spc"
-    qt_screenshot_ppm "$FUNCNAME"
-}
-
 function test_power_off_vm() {
     qt_poweroff_vm
 }
@@ -340,14 +335,12 @@ function test_install_calamares() {
     test_calamares_users
     test_calamares_summary
     test_calamares_install
-    if [[ ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then
-        qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60
-        test_installed_limine_editor
-    else
-        test_calamares_finished
+    qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60 || return 1
+    test_installed_limine_editor || return 1
+    if [[ -n ${AYUSOS_VM_PROOF:-} ]]; then
+        printf '%s/%s\n' "$TEST_BOOTLOADER" "$TEST_FILESYSTEM" > "$AYUSOS_VM_PROOF"
     fi
     test_power_off_vm
 }
 
 test_description
-

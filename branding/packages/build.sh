@@ -105,6 +105,8 @@ wallpapers="$profile/usr/local/share/wallpapers"
 "$project/branding/generate-wallpapers.sh" "$debian" "$wallpapers"
 install -Dm755 "$project/branding/packages/apply.sh" "$stage/branding/usr/lib/ayusos/apply-branding"
 install -Dm755 "$project/branding/packages/plasma-labels" "$stage/branding/usr/lib/ayusos/plasma-labels"
+install -Dm755 "$project/branding/packages/audit-branding" "$stage/branding/usr/lib/ayusos/audit-branding"
+install -Dm644 "$project/branding/packages/zzz-ayusos-audit.hook" "$stage/branding/usr/share/libalpm/hooks/zzz-ayusos-audit.hook"
 install -Dm644 "$project/branding/packages/zz-ayusos-themes.hook" "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-themes.hook"
 install -Dm644 "$project/archiso/airootfs/etc/pacman.d/hooks/zz-ayusos-release.hook" "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-release.hook"
 install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
