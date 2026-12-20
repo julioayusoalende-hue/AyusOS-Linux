@@ -222,6 +222,10 @@ run_build() {
     sed -i "/^\[cachyos\]$/i[ayusos-iso-local]\nSigLevel = Optional\nServer = file://$calamares_repo\n" \
         "$work_dir/archiso/pacman.conf"
 
+    bash "$src_dir/branding/themes/install.sh" "$live_root" || die "No se pudo generar Aurora"
+    bash "$src_dir/tests/themes.sh" "$live_root" || die "Recursos incompletos de Aurora"
+    grub-script-check "$work_dir/archiso/grub/grub.cfg" || die "Menú GRUB inválido"
+    cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
     if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
@@ -247,7 +251,8 @@ run_build() {
             etc/pacman.d/hooks/95-ayusos-brand-launchers.hook \
             etc/pacman.d/hooks/zz-ayusos-release.hook \
             etc/xdg/{fastfetch,kdeglobals,mimeapps.list} \
-            etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile} \
+            etc/plasmalogin.conf.d/20-ayusos.conf usr/share/ghostty/themes/AyusOS \
+            etc/skel/.config/ghostty usr/share/ayusos/{plasma-panel.ini,plasma-profile,aurora.png} \
             usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop usr/share/color-schemes/AyusOSRolling.colors \
             usr/lib/firefox/{defaults/pref,distribution/extensions} usr/share/licenses/ayusos-branding/firefox-green.txt \
             usr/lib/libreoffice/share/registry/ayusos-locale.xcd \

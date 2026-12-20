@@ -87,7 +87,7 @@ done
 
 grub=/etc/calamares/modules/grubcfg.conf
 if [[ -f "$grub" ]]; then
-    sed -i -E 's@^([[:space:]]*)GRUB_THEME:.*@\1GRUB_BACKGROUND: "/usr/share/ayusos/arranque.png"@' "$grub"
+    sed -i -E 's@^([[:space:]]*)GRUB_THEME:.*@\1GRUB_THEME: "/boot/grub/themes/AyusOS/theme.txt"@' "$grub"
 fi
 plymouth=/etc/calamares/modules/plymouthcfg.conf
 if [[ -f "$plymouth" ]]; then

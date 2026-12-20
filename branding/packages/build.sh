@@ -98,6 +98,7 @@ install -d "$profile"
         usr/local/share/icons/{AyusOS,hicolor/scalable/apps} "$profile/"
 )
 # Resolve directly in the active theme, including state cached by the previous tray.
+bash "$project/branding/themes/install.sh" "$profile"
 tray_theme="$profile/usr/local/share/icons/AyusOS/128x128/apps"
 install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$tray_theme/ayusospending.svg"
 ln -s ayusospending.svg "$tray_theme/ayusos-update-pending.svg"
@@ -112,6 +113,7 @@ install -Dm644 "$project/archiso/airootfs/etc/pacman.d/hooks/zz-ayusos-release.h
 install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
     "$stage/branding/usr/share/libalpm/hooks/zz-ayusos-profile.hook"
 install -Dm644 "$project/branding/packages/config.ghostty" "$profile/etc/skel/.config/ghostty/config.ghostty"
+bash "$project/tests/themes.sh" "$profile"
 install -Dm755 "$project/branding/packages/migrate-user" "$stage/branding/usr/lib/ayusos/migrate-user"
 install -Dm755 "$project/branding/packages/protect-profile" "$stage/branding/usr/lib/ayusos/protect-profile"
 install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/ayusos/fix-limine"
