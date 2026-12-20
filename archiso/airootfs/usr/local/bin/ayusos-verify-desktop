@@ -1,5 +1,6 @@
 #!/bin/bash
 set -eu
+trap 'echo "Desktop check failed at line $LINENO ($BASH_COMMAND)" >&2; sleep 80; exit 1' ERR
 pacman -Q ayusos-apps ayusos-branding
 pacman -Q ayusos-control-center
 ayusos-control-center --check-launchers

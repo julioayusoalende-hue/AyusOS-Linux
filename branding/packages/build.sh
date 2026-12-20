@@ -115,6 +115,7 @@ install -Dm644 "$project/branding/packages/zz-ayusos-profile.hook" \
 install -Dm644 "$project/branding/packages/config.ghostty" "$profile/etc/skel/.config/ghostty/config.ghostty"
 bash "$project/tests/themes.sh" "$profile"
 install -Dm755 "$project/branding/packages/migrate-user" "$stage/branding/usr/lib/ayusos/migrate-user"
+install -Dm755 "$project/branding/packages/ghostty-default" "$profile/usr/local/bin/ayusos-ghostty-default"
 install -Dm755 "$project/branding/packages/protect-profile" "$stage/branding/usr/lib/ayusos/protect-profile"
 install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/ayusos/fix-limine"
 install -Dm755 "$project/branding/packages/refresh-boot-art" "$stage/branding/usr/lib/ayusos/refresh-boot-art"

@@ -227,6 +227,7 @@ run_build() {
     bash "$src_dir/tests/themes.sh" "$live_root" live || die "Recursos incompletos de Aurora"
     grub-script-check "$work_dir/archiso/grub/grub.cfg" || die "Menú GRUB inválido"
     cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
+    install -Dm755 "$registry/ghostty-default" "$live_root/usr/local/bin/ayusos-ghostty-default" || die "Falta el perfil de Ghostty"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
     if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
@@ -267,7 +268,7 @@ run_build() {
             usr/local/bin/ayusos-trash-defaults \
             usr/local/bin/ayusos-brand-launchers \
             usr/local/bin/ayusos-release \
-            usr/local/bin/ayusos-verify-desktop \
+            usr/local/bin/ayusos-ghostty-default usr/local/bin/ayusos-verify-desktop \
             usr/local/share/ayusos/os-release \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
