@@ -230,16 +230,9 @@ run_build() {
     cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
     install -Dm755 "$registry/ghostty-default" "$live_root/usr/local/bin/ayusos-ghostty-default" || die "Falta el perfil de Ghostty"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
-    local debian_source="${AYUSOS_DEBIAN_SOURCE:-$work_dir/ayusos-debian}"
-    if [[ -z ${AYUSOS_DEBIAN_SOURCE:-} ]]; then
-        git init -q "$debian_source"
-        git -C "$debian_source" fetch --quiet --depth 1 \
-            https://github.com/julioayusoalende-hue/AyusOS-Linux.git \
-            94bec80306cbecdc314402a42f0ffea12a572806
-    fi
-    "$src_dir/branding/generate-wallpapers.sh" "$debian_source" "$live_root/usr/local/share/wallpapers"
+    "$src_dir/branding/generate-wallpapers.sh" "$live_root/usr/local/share/wallpapers"
     local default_wallpaper="$live_root/usr/local/share/wallpapers/Next"
-    magick "$default_wallpaper/contents/images/3840x2160.jpg" -resize '1280x720>' -strip \
+    magick "$default_wallpaper/contents/images_dark/3840x2160.jpg" -resize '1280x720>' -strip \
         "$live_root/usr/share/ayusos/plasma-preview.jpg"
     local tour="$live_root/etc/calamares/branding/ayusos/tour"
     install -Dm644 "$live_root/usr/share/ayusos/plasma-preview.jpg" "$tour/plasma.jpg"

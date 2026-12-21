@@ -35,5 +35,5 @@ panel.addWidget("org.kde.plasma.showdesktop");
 for (var desktop of desktopsForActivity(currentActivity())) {
     desktop.wallpaperPlugin = "org.kde.image";
     desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    desktop.writeConfig("Image", "file:///usr/local/share/wallpapers/Next/contents/images/3840x2160.jpg");
+    desktop.writeConfig("Image", "file:///usr/local/share/wallpapers/Next");
 }

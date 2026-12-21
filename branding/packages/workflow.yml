@@ -122,6 +122,7 @@ jobs:
           pairs=(source/branding/wallpapers/*/)
           test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq "$((${#pairs[@]} + 1))"
           test "$(magick identify -format '%wx%h' "$wallpapers/Next/contents/images/3840x2160.jpg")" = 3840x2160
+          test "$(magick identify -format '%wx%h' "$wallpapers/Next/contents/images_dark/3840x2160.jpg")" = 3840x2160
           for pair_dir in "${pairs[@]}"; do
               pair=${pair_dir%/}
               pair=${pair##*/}
