@@ -266,6 +266,7 @@ run_build() {
             usr/local/share/ayusos/os-release \
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
+            usr/local/share/wallpapers/Next \
             etc/xdg/autostart/ayusos-wallpaper.desktop \
             usr/local/bin/arch-update \
             usr/local/lib/arch-update/arch-update-tray \
@@ -319,6 +320,8 @@ run_build() {
         <(find "$live_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         <(sudo find "$built_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         || die "La ISO no contiene exactamente la colección de fondos de AyusOS"
+    sudo test ! -e "$built_root/etc/pacman.d/hooks/zzzz98-ayusos-wallpaper.hook" || die "Quedó activo el hook de compilación del fondo"
+    sudo cmp "$live_root/usr/local/bin/ayusos-wallpaper" "$built_root/usr/local/bin/ayusos-wallpaper" || die "El selector de fondo de la ISO está desactualizado"
     local spec pair
     for spec in claro:images oscuro:images_dark; do
         sudo cmp -s -- "$src_dir/branding/cumbre-de-jade/${spec%:*}.jpg" \
