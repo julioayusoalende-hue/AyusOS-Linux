@@ -79,6 +79,8 @@ jobs:
 
       - name: Esperar el paquete firmado del Centro de control
         run: bash tests/check-center-repo.sh
+        env:
+          AYUSOS_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
       - name: Create build user
         id: user-archiso
@@ -191,6 +193,8 @@ jobs:
 
       - name: Esperar el paquete firmado del Centro de control
         run: bash tests/check-center-repo.sh
+        env:
+          AYUSOS_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
       - name: Create build user
         id: user

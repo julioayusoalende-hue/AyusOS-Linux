@@ -16,7 +16,7 @@ STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'ay
 THEME = 'org.ayusos.rolling.desktop'
 COLORS = Path('/usr/share/color-schemes/AyusOSRolling.colors')
 PANEL = Path('/usr/share/ayusos/plasma-panel.ini')
-IMAGE = Path('/usr/local/share/wallpapers/Next/contents/images/3840x2160.jpg')
+IMAGE = Path('/usr/local/share/wallpapers/Next')
 LAYOUT = 'plasma-org.kde.plasma.desktop-appletsrc'
 SHELL = 'plasmashellrc'
 UNIT = 'plasma-plasmashell.service'
@@ -247,7 +247,8 @@ def apply(parts,previous=None):
     return str(backup)
 
 def missing():
-    files=[COLORS, IMAGE, Path('/usr/share/plasma/look-and-feel')/THEME/'metadata.json',
+    files=[COLORS, IMAGE/'metadata.json', IMAGE/'contents/images/3840x2160.jpg',
+           IMAGE/'contents/images_dark/3840x2160.jpg', Path('/usr/share/plasma/look-and-feel')/THEME/'metadata.json',
            Path('/usr/local/share/icons/AyusOS/index.theme')]
     return [p.name for p in files if not p.is_file()]
 

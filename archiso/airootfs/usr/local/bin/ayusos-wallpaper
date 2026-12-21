@@ -2,9 +2,30 @@
 set -eu
 
 state=${XDG_STATE_HOME:-"$HOME/.local/state"}/ayusos
-[ ! -e "$state/wallpaper-applied" ] || exit 0
+package=/usr/local/share/wallpapers/Next
+if [ -e "$state/wallpaper-applied" ]; then
+    # Upgrade only desktops still pointing to the former fixed default.
+    layout=${XDG_CONFIG_HOME:-"$HOME/.config"}/plasma-org.kde.plasma.desktop-appletsrc
+    grep -Fq "Image=file://$package/contents/images/3840x2160.jpg" "$layout" 2>/dev/null || exit 0
+    for attempt in $(seq 1 30); do
+        if gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+            --method org.kde.PlasmaShell.evaluateScript "
+            var list = desktops();
+            for (var i = 0; i < list.length; i++) {
+                var desk = list[i];
+                if (desk.wallpaperPlugin !== 'org.kde.image') continue;
+                desk.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
+                if (desk.readConfig('Image') === 'file://$package/contents/images/3840x2160.jpg') {
+                    desk.writeConfig('Image', 'file://$package');
+                    desk.writeConfig('PreviewImage', 'null');
+                }
+            }" >/dev/null; then exit 0; fi
+        sleep 2
+    done
+    exit 1
+fi
 for attempt in $(seq 1 30); do
-    if plasma-apply-wallpaperimage /usr/local/share/wallpapers/Next/contents/images/3840x2160.jpg; then
+    if plasma-apply-wallpaperimage "$package"; then
         mkdir -p "$state"
         touch "$state/wallpaper-applied"
         exit 0

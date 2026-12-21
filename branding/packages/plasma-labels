@@ -40,7 +40,7 @@ def layout(text):
     return text.replace('writeConfig("icon", "cachyos")', 'writeConfig("icon", "ayusos-inicio")').replace(
         'writeConfig("icon", "/usr/share/icons/cachyos.svg")', 'writeConfig("icon", "ayusos-inicio")').replace(
         '/usr/share/wallpapers/cachyos-wallpapers/Skyscraper.png',
-        '/usr/local/share/wallpapers/Next/contents/images/3840x2160.jpg')
+        '/usr/local/share/wallpapers/Next')
 
 for folder, label in themes.items():
     directory = share / folder

@@ -9,6 +9,18 @@ base=${base%/*}/x86_64
 gpg --batch --dearmor < branding/packages/ayusos.asc > "$tmp/key.gpg"
 version=$(sed -n 's/^pkgver=//p' branding/control-center/PKGBUILD)
 release=$(sed -n 's/^pkgrel=//p' branding/control-center/PKGBUILD)
+# A PR tests an unpublished packaging revision. Check the signed dependency
+# against the merge base, and require the candidate revision for every release.
+if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then
+    [[ ${AYUSOS_BASE_SHA:-} =~ ^[0-9a-f]{40}$ ]]
+    curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" --max-time 25 \
+        "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/$AYUSOS_BASE_SHA/branding/control-center/PKGBUILD" -o "$tmp/base"
+    base_version=$(sed -n 's/^pkgver=//p' "$tmp/base")
+    base_release=$(sed -n 's/^pkgrel=//p' "$tmp/base")
+    [[ -n $base_release && $base_version == "$version" ]]
+    [[ $(vercmp "$version-$release" "$base_version-$base_release") -ge 0 ]]
+    release=$base_release
+fi
 check_index() {
     local f
     for f in ayusos.db ayusos.db.sig; do

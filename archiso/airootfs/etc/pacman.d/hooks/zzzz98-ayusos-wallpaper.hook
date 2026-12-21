@@ -1,0 +1,11 @@
+# remove from airootfs
+# The signed repository may still have the previous wallpaper during ISO tests.
+[Trigger]
+Operation = Install
+Type = Package
+Target = ayusos-branding
+
+[Action]
+Description = Aplicando el fondo de la revisión de AyusOS en compilación
+When = PostTransaction
+Exec = /bin/sh -ec "cd /usr/local/share/ayusos-installed-overlay && cp -a --parents usr/local/share/wallpapers/Next usr/local/bin/ayusos-wallpaper usr/share/ayusos/plasma-profile usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop /"

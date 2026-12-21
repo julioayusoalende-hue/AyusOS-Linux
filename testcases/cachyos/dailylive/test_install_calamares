@@ -123,6 +123,23 @@ function test_installed_limine_editor() {
     test_limine_editor_window "test_limine_editor_installed"
 }
 
+function ayusos_wallpaper_matches() {
+    # Compare both outer strips, clear of the centered Welcome window and panel.
+    local screenshot=$1 size reference
+    local assets="${GITHUB_WORKSPACE:-$PWD}/branding/cumbre-de-jade"
+    size=$(magick identify -format '%wx%h' "$screenshot") || return 1
+    for reference in "$assets"/{oscuro,claro}.jpg; do
+        if [[ $(magick "$screenshot" \
+            \( "$reference" -resize "${size}^" -gravity center -extent "$size" \) \
+            -gravity northwest -compose difference -composite -resize '100x100!' \
+            -gravity center -chop 84x0 -gravity northwest -crop 16x85+0+0 \
+            -format '%[fx:mean<0.045]' info:) == 1 ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 function test_launch_calamares() {
     qt_wait_for_text "$FUNCNAME" "$text_console_prompt_welcome" 5 45
     local screenshot screenshot_count
@@ -131,9 +148,7 @@ function test_launch_calamares() {
         qt_screenshot_ppm "$FUNCNAME"
         printf -v screenshot_count '%04d' "$QT_SCREENSHOT_COUNT"
         screenshot="$QT_RESULTS/screenshot_${screenshot_count}_${FUNCNAME}.ppm"
-        # The top left corner is part of the desktop outside the Welcome window.
-        if [[ $(magick "$screenshot" -crop 64x64+0+0 +repage -resize '1x1!' \
-            -format '%[fx:g>r+0.03 && g>b+0.015 && g<0.7]' info:) == 1 ]]; then
+        if ayusos_wallpaper_matches "$screenshot"; then
             wallpaper_present=true
             break
         fi
@@ -141,7 +156,7 @@ function test_launch_calamares() {
     done
     magick "$screenshot" "$QT_RESULTS/ayusos-live.png"
     if ! "$wallpaper_present"; then
-        qt_test_fail "The AyusOS Live desktop did not display the green wallpaper"
+        qt_test_fail "The AyusOS Live desktop did not display Cumbre de Jade"
         return 1
     fi
     # Exercise Hello's focused install button, without dismissing any dialog.

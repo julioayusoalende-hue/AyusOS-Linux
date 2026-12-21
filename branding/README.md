@@ -52,10 +52,9 @@ el instalador y los lanzadores de Bienvenida, Software, Update, Gestor de
 núcleos y Planificador. Hereda Papirus Dark y usa sus variantes teal para las carpetas. El perfil
 también ajusta los valores iniciales de Plasma y GTK.
 
-La compilación usa ImageMagick para generar los 13 fondos de AyusOS Debian
-en verde y registrarlos en el selector de Plasma. El fondo inicial es
-AyusOS Oscuro. Para compilar con una copia local de la edición Debian,
-establece `AYUSOS_DEBIAN_SOURCE` en la ruta absoluta de su repositorio Git.
+El fondo inicial de Plasma es **AyusOS · Cumbre de Jade**. El paquete Next
+incluye el amanecer en `images` y la noche en `images_dark`, ambos en 3840×2160.
+La ISO y el paquete de identidad comparten los mismos originales.
 Los nombres de paquetes, servicios e identificadores que requiere CachyOS
 se conservan para que el sistema pueda seguir actualizándose.
 
