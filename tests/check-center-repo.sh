@@ -12,7 +12,9 @@ release=$(sed -n 's/^pkgrel=//p' branding/control-center/PKGBUILD)
 # A PR tests an unpublished packaging revision. Check the signed dependency
 # against the merge base, and require the candidate revision for every release.
 if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then
-    git -c safe.directory="$PWD" show HEAD^1:branding/control-center/PKGBUILD > "$tmp/base"
+    [[ ${AYUSOS_BASE_SHA:-} =~ ^[0-9a-f]{40}$ ]]
+    curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" --max-time 25 \
+        "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/$AYUSOS_BASE_SHA/branding/control-center/PKGBUILD" -o "$tmp/base"
     base_version=$(sed -n 's/^pkgver=//p' "$tmp/base")
     base_release=$(sed -n 's/^pkgrel=//p' "$tmp/base")
     [[ -n $base_release && $base_version == "$version" ]]

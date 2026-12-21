@@ -79,6 +79,8 @@ jobs:
 
       - name: Esperar el paquete firmado del Centro de control
         run: bash tests/check-center-repo.sh
+        env:
+          AYUSOS_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
       - name: Create build user
         id: user-archiso
@@ -183,7 +185,6 @@ jobs:
         with:
           repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
           ref: ${{ inputs.source_revision || '' }}
-          fetch-depth: 2
 
       - name: Install dependencies
         id: dependencies
@@ -192,6 +193,8 @@ jobs:
 
       - name: Esperar el paquete firmado del Centro de control
         run: bash tests/check-center-repo.sh
+        env:
+          AYUSOS_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
       - name: Create build user
         id: user
