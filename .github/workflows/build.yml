@@ -183,6 +183,7 @@ jobs:
         with:
           repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
           ref: ${{ inputs.source_revision || '' }}
+          fetch-depth: 2
 
       - name: Install dependencies
         id: dependencies

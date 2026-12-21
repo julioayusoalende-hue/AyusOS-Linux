@@ -320,6 +320,11 @@ run_build() {
         <(sudo find "$built_root/usr/local/share/wallpapers" -type f -printf '%P\n' | sort) \
         || die "La ISO no contiene exactamente la colección de fondos de AyusOS"
     local spec pair
+    for spec in claro:images oscuro:images_dark; do
+        sudo cmp -s -- "$src_dir/branding/cumbre-de-jade/${spec%:*}.jpg" \
+            "$built_root/usr/local/share/wallpapers/Next/contents/${spec#*:}/3840x2160.jpg" \
+            || die "El fondo predeterminado de la ISO no coincide con Cumbre de Jade"
+    done
     for pair in madrid-gran-via blason-ayuso templario tempestad; do
         for spec in claro:images oscuro:images_dark; do
             sudo cmp -s -- "$src_dir/branding/wallpapers/$pair/${spec%:*}.jpg" \
