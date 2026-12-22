@@ -15,6 +15,9 @@ checkout() {
     git -C "$build_root/$name" fetch --depth 1 "$repository" "$revision"
     git -C "$build_root/$name" checkout --detach FETCH_HEAD
     local patch="$project/branding/apps/$name.patch"
+    if [[ $name == update ]] && grep -Fq '"Arch-Update".into()' "$build_root/$name/src/tray/src/tray.rs"; then
+        patch="$project/branding/apps/update-4.7.patch"
+    fi
     if [[ $name == software && -f $build_root/$name/themes/classic.json ]]; then
         patch="$project/branding/apps/software-2.1.patch"
     fi
