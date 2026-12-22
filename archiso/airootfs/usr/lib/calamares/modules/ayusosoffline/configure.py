@@ -48,6 +48,7 @@ def configure(base):
     loaders['items'] = [i for i in loaders['items'] if i['id']=='grub']
     if len(loaders['items']) != 1:
         raise ValueError('GRUB no disponible.')
+    loaders['items'][0]['screenshot'] = '/usr/share/ayusos/arranque.png'
     write('modules/packagechooser_bootloader.conf',loaders)
     part = load('modules/partition.conf')
     for section in [part] + part['bootloaderOverrides']:
@@ -61,7 +62,10 @@ def configure(base):
     init['i18n'] = {'name':'AyusOS · Preparar las claves de la ISO'}
     write('modules/shellprocess_initialize_pacman.conf',init)
     before = load('modules/shellprocess-before-online.conf')
-    before['script'] = [s for s in before['script'] if s['command'].startswith('cp ')]
+    before['script'] = [s for s in before['script'] if s['command'].startswith(
+        ('cp ', 'mkdir -p ${ROOT}/usr/share/pacman/keyrings ', "grep -Fxq 'Include = /etc/pacman.d/ayusos.conf'"))]
+    if not any('ayusos.gpg' in s['command'] for s in before['script']):
+        raise ValueError('Falta el llavero de AyusOS en el destino.')
     before['i18n'] = {'name':'AyusOS · Preparar el sistema sin conexión'}
     write('modules/shellprocess-before-online.conf',before)
     write('settings.conf',settings)

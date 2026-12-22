@@ -178,12 +178,29 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        bootloader: [limine, grub, systemd-boot, refind]
-        filesystem: [btrfs, xfs, ext4, f2fs, zfs]
-        offline: [false]
         include:
           - {bootloader: grub, filesystem: btrfs, offline: true}
           - {bootloader: grub, filesystem: ext4, offline: true}
+          - {bootloader: limine, filesystem: btrfs, offline: false}
+          - {bootloader: limine, filesystem: f2fs, offline: false}
+          - {bootloader: limine, filesystem: ext4, offline: false}
+          - {bootloader: limine, filesystem: xfs, offline: false}
+          - {bootloader: limine, filesystem: zfs, offline: false}
+          - {bootloader: refind, filesystem: btrfs, offline: false}
+          - {bootloader: refind, filesystem: f2fs, offline: false}
+          - {bootloader: refind, filesystem: ext4, offline: false}
+          - {bootloader: refind, filesystem: xfs, offline: false}
+          - {bootloader: refind, filesystem: zfs, offline: false}
+          - {bootloader: grub, filesystem: btrfs, offline: false}
+          - {bootloader: grub, filesystem: f2fs, offline: false}
+          - {bootloader: grub, filesystem: ext4, offline: false}
+          - {bootloader: grub, filesystem: xfs, offline: false}
+          - {bootloader: grub, filesystem: zfs, offline: false}
+          - {bootloader: systemd-boot, filesystem: btrfs, offline: false}
+          - {bootloader: systemd-boot, filesystem: f2fs, offline: false}
+          - {bootloader: systemd-boot, filesystem: ext4, offline: false}
+          - {bootloader: systemd-boot, filesystem: xfs, offline: false}
+          - {bootloader: systemd-boot, filesystem: zfs, offline: false}
     steps:
       - name: Clone CachyOS-Live-ISO
         id: clone
@@ -241,6 +258,27 @@ jobs:
       - name: Download ISO
         id: download
         if: steps.local-iso.outputs.found != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ayusos-rolling-2.0-desktop-${{ needs.build.outputs.builddate }}
+          path: machines/cachyos-dailylive
+
+      - name: Check downloaded image before starting the VM
+        id: transfer
+        if: steps.local-iso.outputs.found != 'true'
+        env:
+          ISO_SHA: ${{ needs.build.outputs.iso_sha }}
+        run: |
+          set -eu
+          set -- machines/cachyos-dailylive/*.iso
+          test "$#" -eq 1
+          if ! printf '%s  %s\n' "$ISO_SHA" "$1" | sha256sum --strict -c; then
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+            rm -f -- "$1"
+          fi
+
+      - name: Retry truncated download once
+        if: steps.transfer.outputs.retry == 'true'
         uses: actions/download-artifact@v4
         with:
           name: ayusos-rolling-2.0-desktop-${{ needs.build.outputs.builddate }}

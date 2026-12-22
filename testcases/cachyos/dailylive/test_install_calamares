@@ -223,7 +223,9 @@ function test_calamares_keyboard() {
 }
 
 function test_calamares_bootloader() {
-    qt_wait_for_text "$FUNCNAME" "$text_calamares_bootloader" 10 5
+    local expected=$text_calamares_bootloader
+    if [[ ${AYUSOS_OFFLINE:-false} == true ]]; then expected=GRUB; fi
+    qt_wait_for_text "$FUNCNAME" "$expected" 10 5 || return 1
     qt_send_key_combo "shift-tab"
     qt_send_key_combo "shift-tab"
     qt_send_key_combo "shift-tab"
