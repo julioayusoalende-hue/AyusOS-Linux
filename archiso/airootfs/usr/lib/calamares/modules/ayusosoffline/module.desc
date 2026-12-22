@@ -1,0 +1,6 @@
+---
+type: job
+name: ayusosoffline
+interface: python
+script: main.py
+noconfig: true

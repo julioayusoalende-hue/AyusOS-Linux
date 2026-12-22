@@ -40,6 +40,12 @@ public:
     bool busy() const { return running; }
     Q_INVOKABLE void request(QString op, QString arg){
         if(running) return;
+        if(op=="assistant"){
+            if(!state.value("assistant").toBool()) return;
+            if(!QProcess::startDetached("/usr/bin/btrfs-assistant",QStringList{}))
+                finish("No se pudo abrir el asistente de Btrfs.");
+            return;
+        }
         if(op=="restore"){
             if(!state.value("restore").toBool()) return;
             bool launched=QProcess::startDetached("/usr/bin/limine-snapper-restore",QStringList{});

@@ -26,6 +26,16 @@ def boot_id(line):
     m = re.search(r'(?:^|\s)rootflags=(?:[^\s]*,)?subvol=[^\s,]*/([1-9][0-9]*)/snapshot(?:,|\s|$)',line)
     return m[1] if m else ''
 
+def protection():
+    hooks = Path('/usr/share/libalpm/hooks')
+    overrides = Path('/etc/pacman.d/hooks')
+    for name, provider in [('05-snap-pac-pre.hook','snap-pac'),('04-ayusos-snapper.hook','AyusOS')]:
+        if os.path.lexists(overrides/name):
+            return 'Hay una configuración local de Pacman. Revisa las instantáneas antes de actualizar.'
+        if (hooks/name).is_file():
+            return 'Antes de actualizar · ' + provider + ' · Comprueba la última copia en Ver lista.'
+    return 'Sin integración automática de Pacman. Crea una copia manual antes de actualizar.'
+
 def status():
     fs = run('/usr/bin/findmnt','-n','-o','FSTYPE','--target','/')
     active = boot_id(Path('/proc/cmdline').read_text())
@@ -42,16 +52,16 @@ def status():
     elif not CONFIG.is_file() and os.access(CONFIG.parent,os.X_OK):
         note = 'Snapper no tiene un perfil root para la raíz del sistema.'
     else:
-        return dict(ready=True,restore=False,note='Raíz Btrfs · perfil root de Snapper')
+        return dict(ready=True,restore=False,protection=protection(),assistant=os.access('/usr/bin/btrfs-assistant',os.X_OK),note='Raíz Btrfs · perfil root de Snapper')
     return dict(ready=False,restore=restore,note=note)
 
 def parse_rows(data):
     rows=[]
     for row in csv.reader(io.StringIO(data)):
-        if len(row)!=3 or not row[0].isascii() or not row[0].isdigit():
+        if len(row)!=4 or not row[0].isascii() or not row[0].isdigit():
             raise ValueError('Respuesta de Snapper no reconocida.')
         if int(row[0]):
-            rows.append(dict(number=row[0],date=row[1],description=row[2] or 'Sin descripción'))
+            rows.append(dict(number=row[0],date=row[1],description=row[2] or 'Sin descripción',before=row[3]=='pre' or row[2]=='AyusOS · Antes de actualizar'))
     return sorted(rows,key=lambda x:int(x['number']),reverse=True)
 
 def check_root():
@@ -60,7 +70,7 @@ def check_root():
 
 def catalog():
     return parse_rows(run(SNAP,'--no-dbus','--iso','--csvout','--no-headers','-c','root',
-                          'list','--disable-used-space','--columns','number,date,description'))
+                          'list','--disable-used-space','--columns','number,date,description,type'))
 
 def label(value):
     if not 1<=len(value.strip())<=80 or not value.isprintable():

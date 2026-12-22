@@ -1,0 +1,23 @@
+#!/bin/bash
+# Pacman runs this before 05-snap-pac-pre. Never replace a profile or snapshot tree.
+set -euo pipefail
+export LC_ALL=C
+[[ -x /usr/bin/snapper ]] || exit 0
+[[ $(findmnt -no FSTYPE --target /) == btrfs ]] || exit 0
+[[ ! -e /run/archiso && -z ${SNAP_PAC_SKIP:-} ]] || exit 0
+[[ $(stat -Lc '%d:%i' /) == "$(stat -Lc '%d:%i' /proc/1/root)" ]] || exit 0
+[[ $(findmnt -no FSROOT --target /) != */snapshot ]] || exit 0
+if [[ ! -e /etc/snapper/configs/root ]]; then
+    [[ ! -L /etc/snapper/configs/root && ! -e /.snapshots && ! -L /.snapshots ]] || exit 0
+    [[ ! -e /var/lib/ayusos/snapper-initialized ]] || exit 0
+    snapper --no-dbus -c root create-config /
+    snapper --no-dbus -c root set-config TIMELINE_CREATE=no NUMBER_CLEANUP=yes NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=4
+    systemctl enable --now snapper-cleanup.timer
+    install -d /var/lib/ayusos
+    touch /var/lib/ayusos/snapper-initialized
+fi
+# Respect snap-pac and its opt-outs, including a masked hook.
+[[ ! -e /usr/share/libalpm/hooks/05-snap-pac-pre.hook && ! -L /etc/pacman.d/hooks/05-snap-pac-pre.hook ]] || exit 0
+grep -Fxq 'SUBVOLUME="/"' /etc/snapper/configs/root || exit 0
+snapper --no-dbus -c root create --read-only --cleanup-algorithm number --print-number \
+    --description "AyusOS · Antes de actualizar"

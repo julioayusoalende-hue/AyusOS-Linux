@@ -62,6 +62,8 @@ jobs:
         run: bash tests/preflight.sh
       - name: Comprobar migraciones y preferencias
         run: bash branding/packages/test-migration.sh
+      - name: Check pre-upgrade protection
+        run: bash tests/snapshots.sh
       - name: Add CachyOS keyring
         id: keyring
         run: |
@@ -74,7 +76,7 @@ jobs:
       - name: Install dependencies
         id: dependencies
         run: |
-          sudo pacman -Syu --noconfirm archiso cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
+          sudo pacman -Syu --noconfirm archiso python-yaml cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
           sudo pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu
 
       - name: Esperar el paquete firmado del Centro de control
@@ -164,7 +166,7 @@ jobs:
           path: /srv/gha/liveiso/${{ github.run_id }}/*
 
   quicktest:
-    name: Testing (${{ matrix.bootloader }} / ${{ matrix.filesystem }})
+    name: ${{ matrix.offline && 'Offline' || 'Testing' }} (${{ matrix.bootloader }} / ${{ matrix.filesystem }})
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
     needs: build
     container:
@@ -178,6 +180,10 @@ jobs:
       matrix:
         bootloader: [limine, grub, systemd-boot, refind]
         filesystem: [btrfs, xfs, ext4, f2fs, zfs]
+        offline: [false]
+        include:
+          - {bootloader: grub, filesystem: btrfs, offline: true}
+          - {bootloader: grub, filesystem: ext4, offline: true}
     steps:
       - name: Clone CachyOS-Live-ISO
         id: clone
@@ -260,6 +266,7 @@ jobs:
           QUICKEMU_DISPLAY: "none"
           QUICKEMU_VM_DIR: "./machines"
           AYUSOS_ISO_CHANNEL: ${{ inputs.release_channel || (contains(fromJSON('["release/rolling-1.5.1","feature/ayusos-cachyos-kde","ci/rolling-integracion"]'), github.ref_name) && 'stable' || 'testing') }}
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
           TEST_BOOTLOADER: "${{ matrix.bootloader }}"
           TEST_FILESYSTEM: "${{ matrix.filesystem }}"
 
@@ -268,5 +275,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cachyos-desktop-linux-results-${{needs.build.outputs.builddate}}-${{ matrix.bootloader }}-${{ matrix.filesystem }}
+          name: ${{ matrix.offline && 'offline-' || '' }}cachyos-desktop-linux-results-${{needs.build.outputs.builddate}}-${{ matrix.bootloader }}-${{ matrix.filesystem }}
           path: results/*

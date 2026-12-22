@@ -32,5 +32,5 @@ for mirror in "${mirrors[@]}"; do
     echo "AyusOS: sincronización fallida, probando otro servidor" >&2
     rm -rf -- "$tmp/db"
 done
-echo 'Ningún servidor ha permitido verificar los repositorios. No se ha iniciado el particionado. Comprueba la red y la hora.' >&2
+echo 'Ningún servidor ha permitido verificar los repositorios. No se ha iniciado el particionado. Comprueba la red y la hora o abre «Instalar AyusOS sin conexión» desde el menú de aplicaciones.' >&2
 exit 1

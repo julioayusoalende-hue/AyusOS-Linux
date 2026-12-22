@@ -15,8 +15,10 @@ class Tests(unittest.TestCase):
             self.assertFalse(s.status()['restore'])
 
     def test_catalog(self):
-        rows=s.parse_rows('0,,current\n2,fecha,"antes, ahora"\n10,hoy,\n')
+        rows=s.parse_rows('0,,current,single\n2,fecha,"antes, ahora",pre\n10,hoy,,post\n')
         self.assertEqual([x['number'] for x in rows],['10','2'])
+        self.assertTrue(rows[1]['before'])
+        self.assertFalse(rows[0]['before'])
         self.assertEqual(rows[1]['description'],'antes, ahora')
 
     def test_bad_rows(self):

@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Preparando la protección de la raíz Btrfs antes de actualizar AyusOS
+When = PreTransaction
+Exec = /usr/lib/ayusos/prepare-snapper
+AbortOnFail
