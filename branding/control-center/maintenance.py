@@ -98,6 +98,11 @@ def execute(args):
 
 if __name__=='__main__':
     try:
-        print(json.dumps(execute(sys.argv[1:])))
+        args=sys.argv[1:]
+        if args == ['scheduled'] and os.geteuid()==0:
+            scan=execute(['scan'])
+            print(json.dumps(execute(['clean',scan['token']]) if scan['token'] else scan['note']))
+        else:
+            print(json.dumps(execute(args)))
     except (ValueError,OSError,sp.TimeoutExpired) as exc:
         sys.exit(str(exc))

@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Remove
+Type = Package
+Target = linux*
+
+[Action]
+Description = AyusOS Doctor · Comprobar que queda un núcleo instalado
+When = PreTransaction
+Exec = /usr/lib/ayusos-control-center/doctor.py protect
+NeedsTargets
+AbortOnFail

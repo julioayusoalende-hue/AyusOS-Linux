@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
 pkgver=1.0.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -17,7 +17,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
-source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp)
+source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp doctor.py desktop_backup.py test_doctor.py ayusos-maintenance.service ayusos-maintenance.timer 03-ayusos-kernel.hook)
 
 build() {
     gpg --dearmor < ayusos.pub > key.gpg
@@ -30,6 +30,7 @@ check() {
     python3 -B test_maintenance.py
     python3 -B test_appearance.py
     python3 -B test_health.py
+    python3 -B test_doctor.py
     for gui in Qt6Gui Qt5Gui; do
         if [[ $gui == Qt5Gui ]] && ! pkg-config --exists Qt5Gui; then continue; fi
         g++ -std=c++17 -fPIC test_fonts.cpp $(pkg-config --cflags --libs "$gui") -o test_fonts
@@ -40,7 +41,9 @@ check() {
 }
 
 package() {
-    install -Dm755 repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
+    install -Dm755 doctor.py desktop_backup.py repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
+    install -Dm644 03-ayusos-kernel.hook -t "$pkgdir/usr/share/libalpm/hooks/"
+    install -Dm644 ayusos-maintenance.service ayusos-maintenance.timer -t "$pkgdir/usr/lib/systemd/system/"
     install -Dm644 key.gpg ayusos.conf profile.ini launchers.ini -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm755 ayusos-control-center "$pkgdir/usr/bin/ayusos-control-center"
     install -Dm644 control.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.ayusos.controlcenter.svg"
@@ -48,7 +51,7 @@ package() {
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
 sha256sums=('1ba53e6e70283f8c37588cbf27362d8eff40653ed03b1c7b291eab68028e5a8e'
-            '60cbf44a30211c545b4ba4d54946811990c6632b7e6b7cb1514867f91342fb45'
+            '7d9ed88cc29f6036b2c2d6b28863ad527d8a41b77a6174d2ff4ef86186324e64'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'
@@ -62,14 +65,20 @@ sha256sums=('1ba53e6e70283f8c37588cbf27362d8eff40653ed03b1c7b291eab68028e5a8e'
             'd5925e4aded2750907817f5e2633cc91777b2a2540192492130b5a994fde3b64'
             '2df39fd74a6e7751a8b2c0a50d64512123ecd5d3cfd38a2122516154153a5ad8'
             'bf45199abd909d892c7ed6b3b7226513a5d4edfdc2f96350e8bfe05424947cc7'
-            '03825e8f5945cd6c6d1acc78af8b75478981865570de6b886dcc12c8194b8a0b'
+            '0d2ee472e3ba5d9507be175776e3278b72e35c7bceb3ef43a12e36b67efa743b'
             '108e54dd795134fe200c1e3b7bf598aad2c82cbe9c2cb8e53bbfb46415b4bb85'
             'a60746b11a65d2547e443c9aedc7dfd2334ff71933a0407bc24643c0190176cd'
             'fdd337b344b1b3b9e74eb14b56c6cb38a2c5a5aeb441fb0c50f1660237d84db1'
             'e2b79ac0839ab1f9b9a3a89da97931198085a72d61928514890ece97a29ced36'
             'ed95bb49d892a03cc5f5a769cf32d56f8b15cc9f9d97e573805db5d2ebd35bfe'
             '5c4ea59589237763f7d7ac70b2ffe6ac3a37247da3bdfda2198d96fa654ae90c'
-            '7b8d889ccd5d2d448b5e59fa2b587b6acd5d01f922d4159f1178b9a0d122aab6'
-            'c5ae086f18852d9c8893155c20fb1923108e294d51971c32dff320357b147955'
-            '7a41e744b5937bcb4dc3bbba99f2369e1000866071b4918c5eb77f4753db3892'
-            '4e585f86c4a0926cb775b3f670a419f74d0fb2b5302bcd72f97a961ee2fe8c3e')
+            'a240002c8f8111d9de29d64fbfbe4d0b18b8cf5db0b466403af7aabd793f0806'
+            'f0337e37f185b5052f258251a958898402035341fd0686d458e136744392bf92'
+            '56ac0f4ef8c51967cd685f621cae82ef439fd16114e2248edac723975440b769'
+            '4e585f86c4a0926cb775b3f670a419f74d0fb2b5302bcd72f97a961ee2fe8c3e'
+            '377d9dbc12b229a85c4865a96d2c43c2e99fabe5c1d84a126c96a70e3097b047'
+            'deae9d3817937311b4b6bf0617ba2a9add1f1b3201467feb9433f9c554dd28bf'
+            '2b3c6203d38715f90942162c87e1cea5780b48fbddbc526f20f2f0b429adb4b6'
+            '285be5c8ccf5644d6eedcd3429cc088e3bbc11d9a53b937fbf27df9e78acc8e9'
+            '8c4ba0419b405da6a507ea0d7af9dd04c9780920d8ed39c7d6f997846bf81ecd'
+            '4616d9d1128abf8ac5aad8f06c331d731c7a88aa38c12267765ccc5869233227')

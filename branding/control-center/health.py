@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repos
+import doctor
 
 LIVE = Path('/run/archiso/bootmnt')
 EFI = Path('/sys/firmware/efi')
@@ -110,10 +111,32 @@ def repositories():
         return row('warn','Revisar configuración o firmas','\n'.join(issues))
     return row('ok','Firmas locales verificadas','Comprueba en línea si necesitas verificar los índices del servidor.')
 
+def components():
+    missing = doctor.missing()
+    return row('warn' if missing else 'ok', 'Componentes pendientes · '+str(len(missing)),
+               ', '.join(missing) or 'Perfil de AyusOS completo.')
+
+
+def integrity():
+    damaged = doctor.damaged()
+    return row('warn' if damaged else 'ok', 'Paquetes de AyusOS que revisar · '+str(len(damaged)),
+               ', '.join(damaged) or 'Sin anomalías en los componentes instalados.')
+
+
+def kernel_status():
+    found = doctor.kernels()
+    note = 'En uso · '+os.uname().release+'\n'
+    note += '\n'.join(f'{name} · {version}' for name,version in found.items())
+    note += '\nElige el núcleo alternativo al arrancar para verificarlo.'
+    return row('info' if LIVE.exists() else 'warn' if len(found)<2 else 'ok',
+               'Núcleos instalados · '+str(len(found)), note)
+
+
 def scan():
     checks=[('Espacio',disk),('Sistema',units),('Sesión',lambda:units(True)),
             ('Dependencias',dependencies),('Paquetes',orphans),('Arranque',boot),
-            ('Repositorios',repositories)]
+            ('Repositorios',repositories),('Integridad',integrity),
+            ('Migración',components),('Núcleos',kernel_status)]
     rows=[]
     for title,fn in checks:
         try:
@@ -122,7 +145,7 @@ def scan():
             result=row('unknown','Sin verificar','La consulta falló, tardó demasiado o faltan permisos.')
         rows.append(dict(title=title,**result))
     now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
-    report=['AyusOS Control Center 1.0.0 · '+now]
+    report=['AyusOS Doctor · '+now]
     labels=dict(ok='Correcto',info='Información',warn='Revisar',unknown='Sin verificar')
     report.extend(f"[{labels[r['level']]}] {r['title']} · {r['summary']}" for r in rows)
     return dict(rows=rows,report='\n'.join(report)+'\n')

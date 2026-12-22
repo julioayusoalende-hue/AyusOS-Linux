@@ -43,7 +43,7 @@ C.ApplicationWindow {
 
     Shortcut { sequence: "Ctrl+D"; onActivated: diagnosis.open() }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
-    onClosing: function(event) { if (appearance.busy || maintenance.busy || snapshots.busy || backend.busy) event.accepted = false }
+    onClosing: function(event) { if (health.busy || appearance.busy || maintenance.busy || snapshots.busy || backend.busy) event.accepted = false }
     C.Dialog {
         id: diagnosis
         anchors.centerIn: parent
@@ -51,7 +51,7 @@ C.ApplicationWindow {
         height: Math.min(690,win.height-22)
         modal: true
         padding: 16
-        title: "Estado del sistema"
+        title: "AyusOS Doctor · Estado del sistema"
         onOpened: health.scan()
         contentItem: ColumnLayout {
             spacing: 10
@@ -120,6 +120,7 @@ C.ApplicationWindow {
                 C.Button { text: "Analizar"; enabled: !health.busy; onClicked: health.scan() }
                 C.Button { text: "Guardar informe…"; enabled: health.rows.length>0; onClicked: health.save() }
                 C.Button { text: "Repositorios y firmas"; onClicked: repos.open() }
+                C.Button { text: "Acciones de Doctor…"; visible: health.canSync; enabled: !health.busy; onClicked: actions.open() }
                 C.Button { text: "Resincronizar…"; visible: health.canSync; enabled: !health.busy; onClicked: confirmSync.open() }
                 C.Button { text: "Cerrar"; onClicked: diagnosis.close() }
             }
@@ -136,7 +137,79 @@ C.ApplicationWindow {
             wrapMode: Text.Wrap
             text: "Ghostty ejecutará sudo pacman -Syyu. Se descargarán de nuevo todos los índices y se propondrá actualizar el sistema completo. Guarda tu trabajo y crea una instantánea antes de continuar. Si una firma falla, detén la operación y revisa el reloj, las claves y los servidores. No hay reversión automática."
         }
-        onAccepted: health.syncPackages()
+        onAccepted: health.perform("sync","")
+    }
+    C.Dialog {
+        id: actions
+        anchors.centerIn: parent
+        width: Math.min(540,win.width-40)
+        modal: true
+        title: "AyusOS Doctor · Acciones"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: ColumnLayout {
+            spacing: 12
+            C.ComboBox {
+                id: actionChoice
+                Layout.fillWidth: true
+                model: ["Comprobar antes de actualizar","Reparar paquetes de AyusOS","Completar la migración","Instalar un núcleo de respaldo"]
+            }
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: [
+                    "Comprueba la conexión, la firma del índice, el espacio y la base de Pacman. No modifica archivos.",
+                    "Propone reinstalar los componentes de AyusOS con anomalías y recuperar los ausentes. Revisa los cambios locales antes de aceptar.",
+                    "Añade componentes que falten, incluidos Snapper y Btrfs Assistant en Btrfs. Puede volver a instalar herramientas que retiraste.",
+                    "Si solo tienes un núcleo, propone añadir Linux LTS o el núcleo normal si ya usas LTS. No elimina el núcleo actual. Comprueba el arranque alternativo después de reiniciar."
+                ][actionChoice.currentIndex] + (actionChoice.currentIndex ? " Se abrirá Ghostty para revisar la actualización completa antes de confirmar en Pacman." : "")
+            }
+        }
+        onAccepted: health.perform(["check","repair","migrate","kernel"][actionChoice.currentIndex],"")
+    }
+    C.Dialog {
+        id: copies
+        anchors.centerIn: parent
+        width: Math.min(540,win.width-40)
+        modal: true
+        title: "Copias del escritorio"
+        standardButtons: C.Dialog.Close
+        contentItem: ColumnLayout {
+            spacing: 10
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: "Guarda en este equipo el panel, los atajos y las preferencias de Plasma, KWin y Dolphin. No incluye los archivos de fondos ni de temas externos."
+            }
+            C.Button { text: "Crear copia"; enabled: !health.busy; onClicked: health.perform("save","") }
+            C.ComboBox { id: copyChoice; Layout.fillWidth: true; model: health.backups; displayText: count ? currentText : "Aún no hay copias" }
+            C.Button { text: "Restaurar selección…"; enabled: !health.busy && copyChoice.currentIndex>=0; onClicked: { confirmRestore.selected=copyChoice.currentText; confirmRestore.open() } }
+            C.Label { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText; text: health.note }
+        }
+    }
+    C.Dialog {
+        id: confirmRestore
+        property string selected
+        anchors.centerIn: parent
+        width: Math.min(480,win.width-40)
+        modal: true
+        title: "¿Restaurar las preferencias?"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label { wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "Se recuperarán los archivos incluidos en "+confirmRestore.selected+". Se guardará una copia previa. Cierra las aplicaciones antes de continuar y vuelve a iniciar sesión al terminar." }
+        onAccepted: health.perform("restore",selected)
+    }
+    C.Dialog {
+        id: schedule
+        anchors.centerIn: parent
+        width: Math.min(480,win.width-40)
+        modal: true
+        title: "Mantenimiento semanal"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            wrapMode: Text.Wrap
+            text: health.scheduled ? "¿Desactivar la limpieza semanal de Pacman?" :
+                "¿Activar la limpieza de la caché cada domingo entre las 12:00 y las 12:30? Si el equipo está apagado se ejecutará al arrancar. Se conservan las tres últimas versiones y la instalada. No se eliminan aplicaciones."
+        }
+        onAccepted: health.perform(health.scheduled ? "disable" : "enable","")
     }
     C.Dialog {
         id: looks
@@ -149,6 +222,7 @@ C.ApplicationWindow {
         closePolicy: appearance.busy ? C.Popup.NoAutoClose : C.Popup.CloseOnEscape
         onOpened: appearance.request("status",false,false,false)
         contentItem: ColumnLayout {
+            C.Button { text: "Copias del escritorio…"; onClicked: copies.open() }
             spacing: 12
             C.ScrollView {
                 Layout.fillWidth: true
@@ -300,10 +374,12 @@ C.ApplicationWindow {
                     }
                 }
             }
-            RowLayout {
+            C.Label { Layout.fillWidth: true; textFormat: Text.PlainText; text: health.note; visible: health.note.length>0; wrapMode: Text.Wrap }
+            Flow {
                 Layout.fillWidth: true
+                spacing: 6
+                C.Button { visible: health.canSync; text: health.scheduled ? "Desactivar limpieza semanal…" : "Programar limpieza…"; enabled: !health.busy && !maintenance.busy; onClicked: schedule.open() }
                 C.Button { text: "Analizar de nuevo"; enabled: !maintenance.busy; onClicked: maintenance.request(false) }
-                Item { Layout.fillWidth: true }
                 C.Button {
                     text: "Limpiar caché…"
                     enabled: !maintenance.busy && cleaning.files.length>0
@@ -546,7 +622,7 @@ C.ApplicationWindow {
             uniformCellWidths: true
             columnSpacing: 6
             Repeater {
-                model: ["Diagnóstico","Apariencia","Mantenimiento","Instantáneas","Repositorios"]
+                model: ["AyusOS Doctor","Apariencia","Mantenimiento","Instantáneas","Repositorios"]
                 C.AbstractButton {
                     id: moduleButton
                     required property int index

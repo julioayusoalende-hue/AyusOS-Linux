@@ -1,0 +1,10 @@
+[Unit]
+Description=Limpieza semanal de la caché de AyusOS
+
+[Timer]
+OnCalendar=Sun *-*-* 12:00:00
+RandomizedDelaySec=30min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target
