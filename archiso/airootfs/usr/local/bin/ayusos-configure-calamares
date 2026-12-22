@@ -2,6 +2,13 @@
 set -euo pipefail
 
 mode=${1:-online}
+[[ $mode == online ]] || exit 1
+# Only Btrfs targets need Snapper. Include systemd-boot, which upstream skips.
+strap=/usr/lib/calamares/modules/pacstrap/main.py
+if ! grep -Fq '# AyusOS Btrfs' "$strap"; then
+    sed -i '/^    elif is_root_on_btrfs:$/a\        if bootloader == "systemd-boot":  # AyusOS Btrfs\n            base_packages += ["snapper", "btrfs-assistant"]' "$strap"
+    grep -Fq '# AyusOS Btrfs' "$strap"
+fi
 settings="/usr/share/calamares/settings_${mode}.conf"
 destination=/etc/calamares/settings.conf
 grep -Eq '^[[:space:]]+- bootloader[[:space:]]*$' "$settings"

@@ -215,7 +215,11 @@ run_build() {
         "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
     sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
         "${work_dir}/archiso/packages.x86_64"
-    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center qt5-wayland >> "${work_dir}/archiso/packages.x86_64"
+    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center qt5-wayland python-yaml kdialog >> "${work_dir}/archiso/packages.x86_64"
+    # Resolve the offline profile before adding the build-only ABI repository.
+    sudo bash "$src_dir/branding/offline/build.sh" "$live_root" "$work_dir/archiso/pacman.conf" \
+        || die "No se pudo verificar el perfil local de instalación"
+    install -Dm644 "$src_dir/branding/offline/ayusos-offline.desktop" "$live_root/usr/share/applications/ayusos-offline.desktop"
     local calamares_repo="$work_dir/calamares-repo"
     bash "$src_dir/branding/calamares-build-repo.sh" "$calamares_repo" \
         || die "No se pudo preparar la versión de KPMcore compatible con Calamares"

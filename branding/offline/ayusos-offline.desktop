@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install AyusOS offline
+Name[es]=Instalar AyusOS sin conexión
+Comment=KDE Plasma · GRUB · Btrfs / ext4
+Icon=ayusos-inicio
+Exec=/usr/local/bin/ayusos-offline
+Categories=System;
+Keywords=Calamares;AyusOS;offline;

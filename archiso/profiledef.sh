@@ -29,6 +29,7 @@ file_permissions=(
   ["/usr/local/bin/ayusos-brand-launchers"]="0:0:755"
  ["/usr/local/bin/ayusos-release"]="0:0:755"
   ["/usr/local/bin/ayusos-configure-calamares"]="0:0:755"
+  ["/usr/local/bin/ayusos-offline"]="0:0:755"
   ["/usr/local/bin/ayusos-app"]="0:0:755"
   ["/usr/local/bin/ayusos-wallpaper"]="0:0:755"
   ["/usr/local/bin/ayusos-trash-defaults"]="0:0:755"

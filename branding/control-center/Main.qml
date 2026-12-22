@@ -359,6 +359,12 @@ C.ApplicationWindow {
                     }
                 }
                 C.ProgressBar { visible: snapshots.busy; Layout.fillWidth: true; indeterminate: true }
+                C.Label {
+                    visible: recovery.ready
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: snapshots.data.protection || ""
+                }
                 K.Heading { text: "Puntos de recuperación"; level: 3 }
                 C.Label {
                     Layout.fillWidth: true
@@ -404,7 +410,7 @@ C.ApplicationWindow {
                         contentItem: RowLayout {
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                C.Label { text: "#"+modelData.number+"   "+modelData.description; textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true }
+                                C.Label { text: (modelData.before ? "Antes de actualizar · " : "")+"#"+modelData.number+"   "+modelData.description; textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true }
                                 C.Label { text: modelData.date; textFormat: Text.PlainText }
                             }
                             C.Label { text: "Extraer copia…" }
@@ -417,10 +423,17 @@ C.ApplicationWindow {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     text: snapshots.data.restore ? "Comprueba la versión arrancada y guarda tus cambios antes de continuar." :
-                        "En el menú de Limine, abre Snapshots y arranca la versión que quieras recuperar. Desde esa sesión podrás iniciar el asistente de Limine. Solo aparecen las instantáneas preparadas para arrancar."
+                        "Guarda tus archivos antes de restaurar. Si usas Limine, arranca la instantánea desde Snapshots y vuelve aquí. Con Btrfs Assistant selecciona la instantánea en Snapper y revisa el destino antes de confirmar."
+                }
+                C.Button {
+                    text: "Abrir Btrfs Assistant…"
+                    visible: snapshots.data.assistant === true
+                    enabled: !snapshots.busy
+                    onClicked: snapshots.request("assistant","")
                 }
                 C.Button {
                     text: "Abrir asistente de Limine…"
+                    visible: snapshots.data.restore === true
                     enabled: snapshots.data.restore === true && !snapshots.busy
                     onClicked: confirmSnapshot.ask("restore","")
                 }

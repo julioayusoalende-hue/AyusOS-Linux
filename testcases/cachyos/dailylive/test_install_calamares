@@ -159,6 +159,13 @@ function test_launch_calamares() {
         qt_test_fail "The AyusOS Live desktop did not display Cumbre de Jade"
         return 1
     fi
+    if [[ ${AYUSOS_OFFLINE:-false} == true ]]; then
+        qt_send_key_combo "alt-f2"
+        qt_wait_for_seconds 2
+        qt_send_string_return "/usr/local/bin/ayusos-offline"
+        qt_wait_for_seconds 20
+        return 0
+    fi
     # Exercise Hello's focused install button, without dismissing any dialog.
     if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_FILESYSTEM == ext4 ]]; then
         qt_send_key_combo "spc"
@@ -216,7 +223,9 @@ function test_calamares_keyboard() {
 }
 
 function test_calamares_bootloader() {
-    qt_wait_for_text "$FUNCNAME" "$text_calamares_bootloader" 10 5
+    local expected=$text_calamares_bootloader
+    if [[ ${AYUSOS_OFFLINE:-false} == true ]]; then expected=GRUB; fi
+    qt_wait_for_text "$FUNCNAME" "$expected" 10 5 || return 1
     qt_send_key_combo "shift-tab"
     qt_send_key_combo "shift-tab"
     qt_send_key_combo "shift-tab"
@@ -241,6 +250,7 @@ function test_calamares_partitions() {
     qt_send_key_combo "tab"
     qt_send_key_combo "spc"
 
+    if [[ ${AYUSOS_OFFLINE:-false} == true && $TEST_FILESYSTEM == ext4 ]]; then filesystem_index=1; fi
     for ((i=0; i < filesystem_index; i++)); do
         qt_send_key_combo "down"
     done
@@ -332,6 +342,7 @@ function test_input_validation() {
 
     local bootloader="${TEST_BOOTLOADER:-limine}"
     local -g bootloader_index="${bootloaders[$bootloader]}"
+    if [[ ${AYUSOS_OFFLINE:-false} == true ]]; then bootloader_index=0; fi
 
     if [ -z "$bootloader_index" ]; then
         qt_echo "🚨 Unknown bootloader passed: $bootloader"
@@ -363,8 +374,10 @@ function test_install_calamares() {
     test_calamares_keyboard
     test_calamares_bootloader
     test_calamares_partitions
-    test_calamares_desktop
-    test_calamares_packages
+    if [[ ${AYUSOS_OFFLINE:-false} != true ]]; then
+        test_calamares_desktop
+        test_calamares_packages
+    fi
     test_calamares_users
     test_calamares_summary
     test_calamares_install

@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+if (( EUID != 0 )); then
+    if ! pkexec-wrapper unshare --mount --net --propagation private dbus-run-session -- /usr/local/bin/ayusos-offline --isolated; then
+        kdialog --error "No se pudo iniciar o completar la instalación local de AyusOS."
+        exit 1
+    fi
+    exit 0
+fi
+[[ ! /proc/self/ns/mnt -ef /proc/1/ns/mnt && ! /proc/self/ns/net -ef /proc/1/ns/net ]] || exit 1
+[[ ${1:-} == --isolated ]] || exit 1
+export CALAMARES_SKIP_GEOIP=1
+module=/usr/lib/calamares/modules/ayusosoffline
+tmp=$(mktemp -d /run/ayusos-offline.XXXXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+cp -a /etc/calamares/. "$tmp/"
+mount --bind "$tmp" /etc/calamares
+trap 'umount /etc/calamares && rm -rf -- "$tmp"' EXIT
+pacman-key --init
+pacman-key --populate archlinux cachyos ayusos
+python3 "$module/configure.py"
+calamares -D6
