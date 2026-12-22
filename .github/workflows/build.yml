@@ -30,6 +30,30 @@ concurrency:
 # On self-hosted runners the ISO is handed to the test jobs through
 # /srv/gha/liveiso/<run id> on the host instead of a 3 GB artifact download.
 jobs:
+  control-center:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
+          ref: ${{ inputs.source_revision || '' }}
+          persist-credentials: false
+      - name: Compilar y comprobar el Centro de Control candidato
+        shell: bash
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python desktop-file-utils ttf-dejavu
+          useradd -m tester
+          cp -a branding/control-center /home/tester/center
+          chown -R tester:tester /home/tester/center
+          cd /home/tester/center
+          runuser -u tester -- makepkg --check --noconfirm
+          bsdtar -xf ./ayusos-control-center-*.pkg.tar.zst
+          test -x usr/lib/ayusos-control-center/doctor.py
+          test -x usr/lib/ayusos-control-center/desktop_backup.py
+          cmp ayusos-maintenance.timer usr/lib/systemd/system/ayusos-maintenance.timer
+          cmp 03-ayusos-kernel.hook usr/share/libalpm/hooks/03-ayusos-kernel.hook
   build:
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
     container:

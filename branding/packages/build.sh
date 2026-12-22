@@ -46,6 +46,8 @@ install -m755 "$builds/software/build/cachyos-pi-scan" "$apps/usr/bin/cachyos-pi
 install -m755 "$builds/software/build/cachyos-pi-helper" "$apps/usr/lib/cachyos-pi/cachyos-pi-helper"
 install -m755 "$builds/update/src/tray/target/release/arch-update-tray" "$apps/usr/lib/arch-update/arch-update-tray"
 install -m755 "$builds/update/src/arch-update.sh" "$apps/usr/bin/arch-update"
+sed -i '/^\s*source ".*full_upgrade[.]sh"$/i\    /usr/lib/ayusos-control-center/doctor.py check || exit 1' "$apps/usr/bin/arch-update"
+[[ $(grep -Fc "/doctor.py check" "$apps/usr/bin/arch-update") -ge 1 ]]
 sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-update"
 install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
 # systemd-run executes the notification helper directly, unlike sourced libraries.

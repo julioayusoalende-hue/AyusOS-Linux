@@ -1,0 +1,16 @@
+[Unit]
+Description=Mantenimiento de la caché de AyusOS
+ConditionPathExists=!/run/archiso/bootmnt
+ConditionPathExists=!/var/lib/pacman/db.lck
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ayusos-control-center/maintenance.py scheduled
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ReadWritePaths=/var/cache/pacman/pkg

@@ -62,7 +62,7 @@ class HealthTests(unittest.TestCase):
                 process(out='private.service failed'),process(1,err='/home/private'),process(out='private')]), \
                 patch.object(h,'repositories',return_value=h.row('ok','ok')):
             data=h.scan()
-            self.assertEqual(len(data['rows']),7)
+            self.assertEqual(len(data['rows']),10)
             self.assertEqual(data['rows'][1]['level'],'unknown')
             self.assertNotIn('private',data['report'])
             self.assertIn('private',str(data['rows']))

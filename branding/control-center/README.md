@@ -85,3 +85,17 @@ Para revisar tamaños en una máquina de desarrollo, ejecuta `bash check-ui.sh /
 - Verificación de índices firmados de AyusOS y CachyOS desde el anfitrión. La VM se mantuvo sin red. No se realizó una actualización completa mediante Pacman, un arranque desde instantánea ni una recuperación de la raíz. La prueba del buscador abrió Limine Editor sin modificar el arranque. No se ejecutaron individualmente todos los accesos externos.
 - En 0.7.0-4 se recuperó la copia que fallaba por colisión de identificadores. Se aplicaron de nuevo tema, panel y fondo. Tras reiniciar, Pacman encontró los 27 archivos intactos, la fuente seguía a 11 puntos y Deshacer recuperó los ajustes anteriores. Se comprobaron los registros y el panel de la sesión. No se validaron configuraciones con varias pantallas.
 - Al iniciar Limine Editor 0.1.10 se observó un aviso del complemento Wayland de Qt. La ventana se abrió correctamente. La advertencia de formato de fuente desapareció tras aplicar el perfil compatible. El perfil se aplica solo a petición del usuario.
+
+## AyusOS Doctor
+
+Abre AyusOS Doctor con Ctrl+D. El diagnóstico local comprueba las dependencias, las firmas locales y los archivos de los componentes principales con Pacman. Las discrepancias pueden ser personalizaciones legítimas. El informe exportable omite rutas y listas de archivos. En un sistema instalado, «Acciones de Doctor» permite revisar la propuesta de actualización, reparar componentes o completar una migración. Si falta el repositorio, abre primero «Repositorios y firmas». Revisa la transacción completa antes de aceptarla.
+
+AyusOS Update comprueba la conexión y la firma del índice oficial antes de la actualización interactiva. Exige 2 GiB libres en la raíz y 256 MiB en /boot como mínimos preliminares. Pacman sigue verificando firmas y calculando el espacio de la transacción. Los avisos periódicos se mantienen independientes. La orden directa pacman -Syu conserva su comportamiento habitual.
+
+Si solo se detecta un núcleo, Doctor ofrece añadir la variante LTS o la normal. Elige la entrada alternativa al reiniciar para comprobar que funciona con tu hardware. La protección evita retirar todos los núcleos detectados con nombre de paquete linux* en una sola operación. Instala y comprueba el sustituto antes de retirar el anterior.
+
+## Mantenimiento y preferencias
+
+En Mantenimiento puedes activar o desactivar la limpieza semanal del sistema. Está desactivada de fábrica. El temporizador persistente se ejecuta los domingos entre las 12:00 y las 12:30 y conserva las tres últimas versiones por arquitectura y la instalada. Consulta el registro con journalctl -u ayusos-maintenance.service.
+
+En Apariencia, «Copias del escritorio» guarda archivos de configuración locales en $XDG_DATA_HOME/ayusos/backups, normalmente ~/.local/share/ayusos/backups. Protege estas copias como datos privados. Cierra las aplicaciones antes de restaurar. La operación crea otra copia previa, sustituye solo los archivos de la selección y omite las preferencias ausentes de la copia. Vuelve a iniciar sesión para cargar los ajustes. Las imágenes y temas externos deben seguir instalados.
