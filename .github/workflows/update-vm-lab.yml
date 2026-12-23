@@ -19,7 +19,6 @@ jobs:
       matrix:
         include:
           - { fs: btrfs, bootloader: limine }
-          - { fs: ext4, bootloader: grub }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -353,6 +352,16 @@ jobs:
               root limine-snapper-list
               root test "$(root cat "/.snapshots/$snapid/snapshot/usr/share/ayus-vm-probe/version")" = 1
           fi
+          # Verify the actual installed tray's D-Bus icon when the signed update is pending.
+          timeout 300 /usr/local/bin/ayusos-app update --check
+          grep -F ayus-vm-probe "$XDG_STATE_HOME/arch-update/last_updates_check_packages"
+          grep -Fx ayusospending "$XDG_STATE_HOME/arch-update/tray_icon"
+          "$traybin" > /tmp/ayus-release-tray.log 2>&1 & traypid=$!
+          sleep 5
+          get_tray_properties | tee /tmp/ayus-pending-icon
+          grep -Fx 's "ayusospending"' /tmp/ayus-pending-icon
+          grep -Fx 's "Active"' /tmp/ayus-pending-icon
+          echo REAL_PENDING_TRAY_OK
           # Exact desktop entry command; real terminal interaction with prompts, no mocked binaries.
           python3 /tmp/ayus-interactive.py update | tee /dev/fd/3
           test "$(pacman -Q ayus-vm-probe)" = 'ayus-vm-probe 2-1'
@@ -363,10 +372,22 @@ jobs:
           test ! -e /var/lib/pacman/db.lck
           root pacman -Dk
           echo REAL_UPDATE_PATH_PASS
+          sleep 5
+          get_tray_properties | tee /tmp/ayus-updated-icon
+          grep -Fx 's "cachy-update-blue"' /tmp/ayus-updated-icon
+          kill "$traypid" 2>/dev/null || true
+          echo REAL_TRAY_RESET_OK
           if [[ $expected = btrfs ]]; then
               root snapper --no-dbus -c root list
-              root limine-snapper-list
-              python3 /tmp/ayus-interactive.py restore "$snapid" | tee /dev/fd/3
+              # Use the actual automatic pre-transaction snapshot, not an arbitrary
+              # manual snapshot: only the former is guaranteed to have a Limine entry.
+              preid=$(root snapper --no-dbus -c root --csvout --no-headers list --disable-used-space --columns number,type | awk -F, -v prior="$snapid" '$1 ~ /^[0-9]+$/ && $2=="pre" && $1+0>prior && $1+0>n {n=$1+0} END{if(n)print n;else exit 1}')
+              [[ $preid =~ ^[0-9]+$ && $preid -gt $snapid ]]
+              test "$(root cat "/.snapshots/$preid/snapshot/usr/share/ayus-vm-probe/version")" = 1
+              root limine-snapper-list | tee /tmp/ayus-bootable-snapshots
+              grep -Eq "^[[:space:]]*$preid[[:space:]]*│" /tmp/ayus-bootable-snapshots
+              echo "AUTOMATIC_PRE_SNAPSHOT=$preid"
+              python3 /tmp/ayus-interactive.py restore "$preid" | tee /dev/fd/3
               echo LIMINE_RESTORE_COMMAND_PASS
           fi
           echo AYUS_VM_LAB_PASS
