@@ -1,0 +1,272 @@
+name: AyusOS Update VM lab
+on:
+  push:
+    branches: [ci/ayus-update-validation-48a3eb9]
+    paths: ['.github/workflows/update-vm-lab.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    name: Installed Rolling (${{ matrix.fs }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    strategy:
+      fail-fast: false
+      matrix:
+        fs: [btrfs, ext4]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9
+          persist-credentials: false
+      - name: Require actual KVM and setup isolated dependencies
+        run: |
+          set -eux
+          test -c /dev/kvm
+          df -h
+          pacman -Syu --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop python gnupg curl
+          useradd builder -m
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          chmod -R a+rw .
+          sudo -u builder git clone https://aur.archlinux.org/quickemu.git
+          cd quickemu
+          sudo -H -E -u builder makepkg --syncdeps --noconfirm
+          pacman -U --noconfirm quickemu*.pkg.tar.zst
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          path: quicktest
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: update-test-packages
+          run-id: 51423809107
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Prepare temporary signed repository (never publish)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p lab results
+          find candidate -name '*.pkg.tar.zst' -exec cp '{}' lab/ \;
+          cd lab
+          printf '%s  %s\n' \
+            3e75c572c6fbf5fd248910ad605cefb50469343962c5ab9cfb8fdcd8cbfb356d ayusos-apps-2026.12.23.83.1-1-x86_64.pkg.tar.zst \
+            8aafe19a027e96b8e2d72c777c37e86ae07ba74b9b804e977db6dc05f57dc6b7 ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst | sha256sum -c
+          export GNUPGHOME="$(mktemp -d)"
+          chmod 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'AyusOS ephemeral VM lab' ed25519 sign 1d
+          fpr=$(gpg --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
+          printf '%s\n' "$fpr" > fingerprint
+          gpg --armor --export "$fpr" > lab.asc
+          for p in *.pkg.tar.zst; do gpg --batch --yes --local-user "$fpr" --detach-sign "$p"; done
+          repo-add -s -k "$fpr" ayus-lab.db.tar.gz ./*.pkg.tar.zst
+          gpgconf --kill all || true
+          rm -rf "$GNUPGHOME"
+      - name: Download the released Rolling 2.0 ISO, verify and keep unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p machines/cachyos-dailylive
+          file=machines/cachyos-dailylive/ayusos-rolling-2.0-x86_64.iso
+          curl -fL --retry 3 --connect-timeout 30 --max-time 1500 -o "$file" https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso
+          printf '%s  %s\n' 7402a1871b25e1d73f919cbca8e776e765fc8f2fb4d43059b7cf2262eaaa9754 "$file" | sha256sum -c
+      - name: Boot installed system and exercise candidate
+        shell: bash
+        env:
+          TEST_BOOTLOADER: grub
+          TEST_FILESYSTEM: ${{ matrix.fs }}
+          AYUSOS_ISO_CHANNEL: stable
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: magick
+          QT_TESTCASES_DIR: ./testcases
+          QUICKEMU_DISPLAY: none
+          QUICKEMU_VM_DIR: ./machines
+        run: |
+          set -euo pipefail
+          rootdir=$PWD
+          export LAB_RESULTS="$rootdir/lab-result"
+          mkdir -p "$LAB_RESULTS"
+          cat > lab/guest.sh <<'GUEST'
+          #!/bin/bash
+          set -euo pipefail
+          expected=$1
+          export LC_ALL=C.UTF-8
+          logfile=$(mktemp)
+          exec 3>&1
+          exec >"$logfile" 2>&1
+          finish() {
+              rc=$?
+              trap - EXIT
+              echo "AYUS_LAB_EXIT=$rc"
+              curl -fsS --retry 2 -X POST --data-binary @"$logfile" "http://10.0.2.2:8765/result/$rc" || true
+              echo "AYUS_LAB_EXIT=$rc" >&3
+              exit "$rc"
+          }
+          trap finish EXIT
+          set -x
+          # This is the disposable Calamares test account, not a production credential.
+          root() { printf '%s\n' 'ILoveCandy' | sudo -S "$@"; }
+          test "$(findmnt -no FSTYPE --target /)" = "$expected"
+          test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+          test ! -e /run/archiso/bootmnt
+          grep -i ayus /etc/os-release
+          cat /proc/cmdline
+          pacman -Q ayusos-apps ayusos-control-center
+          systemctl --user stop arch-update.timer || true
+          systemctl --user stop arch-update.service || true
+          base=http://10.0.2.2:8765
+          curl -fsS "$base/lab.asc" -o /tmp/ayus-lab.asc
+          fpr=$(curl -fsS "$base/fingerprint")
+          root pacman-key --add /tmp/ayus-lab.asc
+          root pacman-key --lsign-key "$fpr"
+          # Add a prioritized, ephemeral signed repository only to the VM.
+          awk -v server="$base" '/^\[[^]]+\]$/ && $0!="[options]" && !done {print "[ayus-lab]\nSigLevel = Required DatabaseRequired\nServer = " server "\n"; done=1} {print} END{if(!done)exit 1}' /etc/pacman.conf > /tmp/ayus-lab-pacman.conf
+          root cp /etc/pacman.conf /etc/pacman.conf.before-lab
+          root cp /tmp/ayus-lab-pacman.conf /etc/pacman.conf
+          root pacman -Syu --noconfirm ayus-lab/ayusos-apps ayus-lab/ayusos-control-center
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.83.1-1'
+          test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
+          pacman -Qkk ayusos-apps ayusos-control-center
+          echo CANDIDATE_INSTALLED
+          # Verify signed package and reject a tampered copy using the actual Pacman keyring.
+          p=ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst
+          curl -fsS "$base/$p" -o "/tmp/$p"
+          curl -fsS "$base/$p.sig" -o "/tmp/$p.sig"
+          root pacman-key --verify "/tmp/$p.sig" "/tmp/$p"
+          printf x >> "/tmp/$p"
+          if root pacman-key --verify "/tmp/$p.sig" "/tmp/$p"; then exit 31; fi
+          echo SIGNATURE_TAMPER_REJECTED
+          # Run the installed timer/service and the application's real network check.
+          systemctl --user daemon-reload
+          systemctl --user start arch-update.timer
+          systemctl --user is-active arch-update.timer
+          systemctl --user start arch-update.service
+          systemctl --user show arch-update.service -p Result -p ExecMainStatus
+          test "$(systemctl --user show arch-update.service -p ExecMainStatus --value)" = 0
+          systemctl --user stop arch-update.timer
+          timeout 300 arch-update --list
+          echo SYSTEMD_UPDATE_OK
+          # Recheck normally and then isolate the network namespace. The installed
+          # code must return an explicit failure, not overwrite the valid state with green.
+          export XDG_CONFIG_HOME=$(mktemp -d)
+          export XDG_STATE_HOME=$(mktemp -d)
+          mkdir -p "$XDG_CONFIG_HOME/arch-update"
+          printf 'NoColor\nNoNotification\n' > "$XDG_CONFIG_HOME/arch-update/arch-update.conf"
+          timeout 300 arch-update --check
+          state="$XDG_STATE_HOME/arch-update"
+          cp "$state/last_updates_check_packages" /tmp/ayus-lab-last-packages
+          rc=0
+          root unshare --net --setuid "$(id -u)" --setgid "$(id -g)" env HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_STATE_HOME="$XDG_STATE_HOME" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" LC_ALL=C.UTF-8 timeout 300 arch-update --check || rc=$?
+          test "$rc" = 5
+          cmp /tmp/ayus-lab-last-packages "$state/last_updates_check_packages"
+          grep -Fx dialog-warning "$state/tray_icon"
+          echo NETWORK_FAILURE_VISIBLE
+          timeout 300 arch-update --check
+          timeout 120 arch-update --revisiones
+          test -f "$state/pendientes.json"
+          # Exercise filesystem-specific snapshot status and the real utility.
+          python3 /usr/lib/ayusos-control-center/snapshots.py status > /tmp/snapshot.json
+          cat /tmp/snapshot.json
+          if [[ $expected = btrfs ]]; then
+              python3 -c 'import json; assert json.load(open("/tmp/snapshot.json"))["ready"]'
+              root /usr/lib/ayusos-control-center/snapshots.py create 'VM lab'
+              root /usr/lib/ayusos-control-center/snapshots.py list | grep 'VM lab'
+          else
+              python3 -c 'import json; assert not json.load(open("/tmp/snapshot.json"))["ready"]'
+          fi
+          echo SNAPSHOT_STATUS_OK
+          # Never remove an existing Pacman lock. Create our own lock in the
+          # throwaway VM only, verify that the helper refuses and leaves it.
+          test ! -e /var/lib/pacman/db.lck
+          root bash -c 'set -o noclobber; : > /var/lib/pacman/db.lck'
+          if root /usr/lib/ayusos-control-center/maintenance.py scan; then exit 32; fi
+          test -f /var/lib/pacman/db.lck
+          root rm /var/lib/pacman/db.lck
+          root /usr/lib/ayusos-control-center/maintenance.py scan
+          systemctl is-enabled ayusos-maintenance.timer && exit 33 || true
+          echo MAINTENANCE_LOCK_OK
+          echo AYUS_VM_LAB_PASS
+          GUEST
+          cat > lab/server.py <<'PY'
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from pathlib import Path
+          import os
+          result = Path(os.environ["LAB_RESULTS"])
+          class Handler(SimpleHTTPRequestHandler):
+              def do_POST(self):
+                  if not self.path.startswith("/result/"):
+                      self.send_error(404); return
+                  rc = self.path.rsplit("/", 1)[1]
+                  if not rc.isdigit():
+                      self.send_error(400); return
+                  n = int(self.headers["Content-Length"])
+                  if not 0 <= n <= 20_000_000:
+                      self.send_error(413); return
+                  (result/"guest.log").write_bytes(self.rfile.read(n))
+                  (result/"exit.tmp").write_text(rc+"\n")
+                  (result/"exit.tmp").replace(result/"exit")
+                  self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+          ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+          PY
+          (cd lab && python3 server.py) >"$LAB_RESULTS/http.log" 2>&1 &
+          serverpid=$!
+          trap 'kill "$serverpid" 2>/dev/null || true' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8765/fingerprint
+          # Reuse the released ISO's Calamares automation, adding only post-install
+          # laboratory execution. The checked-out source is not published or changed.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("testcases/cachyos/dailylive/test_install_calamares")
+          s=p.read_text()
+          start=s.index("function test_installed_limine_editor()")
+          end=s.index("\nfunction test_launch_calamares()",start)
+          replacement=r'''function test_installed_limine_editor() {
+              local cdrom
+              cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+)([[:space:]]+[(][^)]*[)])?:.*ayusos[^ ]*\.iso.*/\1/p' | head -n 1)
+              [[ -n "$cdrom" ]] || return 1
+              qt_send_command "eject -f $cdrom"
+              qt_reboot_vm
+              qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 40 5 || return 1
+              qt_send_string_return "$test_password"
+              qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 30 5 || return 1
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash -c 'curl -fsS http://10.0.2.2:8765/guest.sh -o /tmp/ayus-vm-lab.sh && bash /tmp/ayus-vm-lab.sh $TEST_FILESYSTEM'"
+              for attempt in $(seq 1 180); do
+                  if [[ -f "$LAB_RESULTS/exit" ]]; then
+                      cat "$LAB_RESULTS/guest.log"
+                      [[ $(cat "$LAB_RESULTS/exit") = 0 ]] && grep -Fxq AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
+                      return $?
+                  fi
+                  if (( attempt % 15 == 0 )); then qt_screenshot_ppm "$FUNCNAME"; fi
+                  qt_wait_for_seconds 10
+              done
+              qt_test_fail "No guest validation result"; return 1
+          }
+          '''
+          s=s[:start]+replacement+s[end:]
+          start=s.index('    if [[ ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then',s.index("function test_install_calamares()"))
+          end=s.index("    test_power_off_vm",start)
+          s=s[:start]+'''    qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60 || return 1
+              test_installed_limine_editor || return 1
+          '''+s[end:]
+          p.write_text(s)
+          PY
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          test "$(cat "$LAB_RESULTS/exit")" = 0
+          grep -Fx AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-vm-${{ matrix.fs }}-results
+          path: |
+            results/
+            lab-result/
+          retention-days: 7
