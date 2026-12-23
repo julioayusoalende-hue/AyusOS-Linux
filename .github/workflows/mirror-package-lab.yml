@@ -1,0 +1,250 @@
+name: AyusOS full package lab (no publish)
+on:
+  push:
+    branches: [feature/ayus-update-auto-mirrors]
+    paths: ['.github/workflows/mirror-package-lab.yml']
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    outputs:
+      publish: ${{ steps.inputs.outputs.publish }}
+      source_sha: ${{ steps.inputs.outputs.source_sha }}
+      limine_version: ${{ steps.inputs.outputs.limine_version }}
+    steps:
+      - name: Preparar herramientas y validar el repositorio de origen
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
+
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 29fb9fe45eb95ddaf33671643489278b8997118f
+          path: source
+          persist-credentials: false
+
+      - name: Detectar cambios de aplicaciones y dependencias de AyusOS
+        id: inputs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
+          bash source/branding/apps/resolve-upstream.sh > upstream.tsv
+          limine_tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              https://api.github.com/repos/julioayusoalende-hue/limine-editor/releases/latest \
+              | sed -nE 's/.*"tag_name": *"(v[0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' | head -1)
+          [[ $limine_tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf 'limine_version=%s\n' "${limine_tag#v}" >> "$GITHUB_OUTPUT"
+          snapper=$(git ls-remote --exit-code https://aur.archlinux.org/limine-snapper-sync.git HEAD | cut -f1 | sort -u)
+          [[ $snapper =~ ^[a-f0-9]{40}$ ]]
+          echo "snapper=$snapper" >> "$GITHUB_OUTPUT"
+          source_sha=$(git -C source rev-parse HEAD)
+          printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
+          mkdir candidate
+          {
+              printf '%s\n' "$source_sha"
+              echo "limine-snapper-sync $snapper"
+              cat upstream.tsv
+              pacman -Spdd --print-format "%n %v" cachyos/cachyos-hooks
+              printf 'limine-editor %s\n' "$limine_tag"
+              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
+              printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
+          } > candidate/input.lock
+          previous='https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64/input.lock'
+          if curl -fsSL "$previous" -o previous.lock && cmp -s previous.lock candidate/input.lock; then
+              echo 'publish=false' >> "$GITHUB_OUTPUT"
+          else
+              echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilar los cambios de AyusOS y generar los paquetes
+        if: steps.inputs.outputs.publish == 'true'
+        shell: bash
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder source candidate
+          install -d -o builder -g builder /tmp/ayusos-apps /tmp/ayusos-debian
+          manifest="$GITHUB_WORKSPACE/upstream.tsv"
+          mapfile -t upstream_packages < <(awk -F'|' '{ print "cachyos/" $2 }' "$manifest")
+          pacman -Swdd --noconfirm "${upstream_packages[@]}" cachyos/cachyos-hooks
+          runuser -u builder -- git -C /tmp/ayusos-debian init -q
+          runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
+              https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
+          runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
+          runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
+              AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).999.1" \
+              SNAPPER_REVISION="${{ steps.inputs.outputs.snapper }}" \
+              LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
+              bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
+
+      - uses: actions/checkout@v6
+        if: steps.inputs.outputs.publish == 'true'
+        with:
+          repository: julioayusoalende-hue/AyusOS-Rolling
+          ref: beab3509fbab465b1dd127b6ec07f585512e92c0
+          path: controls
+          persist-credentials: false
+
+      - name: Instalar y verificar los paquetes candidatos
+        if: steps.inputs.outputs.publish == 'true'
+        shell: bash
+        run: |
+          # The GitHub Actions container cannot create network namespaces for pacman hooks.
+          sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
+          # The minimal Arch container excludes documentation. Test the full desktop payload.
+          sed -Ei '\@^[[:space:]]*NoExtract[[:space:]]*=.*usr/share/(doc|man)@d' /etc/pacman.conf
+          install -d -m755 /usr/share/doc /usr/share/man
+          bash source/branding/packages/test-migration.sh
+          bash source/tests/snapshots.sh
+          bash source/tests/upgrade.sh candidate/ayusos-branding-*.pkg.tar.zst
+          mapfile -t legacy < <(awk -F'|' '{ print "cachyos/" $2 }' upstream.tsv)
+          pacman -S --needed --noconfirm "${legacy[@]}"
+          localrepo=$(mktemp -d)
+          chmod 755 "$localrepo"
+          cp candidate/*.pkg.tar.zst "$localrepo/"
+          repo-add "$localrepo/ayusos.db.tar.gz" "$localrepo/"*.pkg.tar.zst
+          # Only local, pre-signing artifacts in this disposable container.
+          sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
+          pacman --config "$localrepo/test.conf" -Syu --noconfirm
+          pacman -Q ayusos-apps ayusos-branding ayusos-control-center
+          pacman -Qkk ayusos-control-center
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ayusos-control-center --self-test
+          for channel in stable testing; do
+              echo "$channel" > /etc/ayusos-iso-channel
+              test "$(cachyos-hello --ayusos-iso-channel)" = "$channel"
+          done
+          unlink /etc/ayusos-iso-channel
+          cmp source/branding/packages/config.ghostty /etc/skel/.config/ghostty/config.ghostty
+          test -x /usr/lib/ayusos/migrate-user
+          test -s /etc/xdg/autostart/ayusos-migrate.desktop
+          pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
+          bash source/tests/ayus-update.sh
+          bash source/tests/update-integrated.sh
+          bash source/tests/check-update.sh
+          bash source/tests/check-tray.sh
+          bash controls/scripts/test-doctor.sh
+          # Validate deployed files after pacman's profile hook, before signing.
+          bash source/tests/themes.sh /
+          cmp source/branding/themes/theme.txt /usr/share/grub/themes/AyusOS/theme.txt
+          cmp source/branding/themes/login.conf /usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf
+          test -s /usr/share/libalpm/hooks/zzz-ayusos-audit.hook
+          cmp source/branding/packages/prepare-snapper /usr/lib/ayusos/prepare-snapper
+          test -x /usr/lib/ayusos/prepare-snapper
+          cmp source/branding/packages/04-ayusos-snapper.hook /usr/share/libalpm/hooks/04-ayusos-snapper.hook
+          python3 source/tests/check-labels.py
+          pacman -Qkk ayusos-apps
+          test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
+              /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager | sort -u)" = ayusos-apps
+          grep -Fx 'PRETTY_NAME="AyusOS Rolling Release"' /etc/os-release
+          for file in /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
+              /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager; do
+              dependencies=$(ldd "$file")
+              if grep -F 'not found' <<< "$dependencies"; then exit 1; fi
+          done
+          for icon in bienvenida software update kernel planificador; do
+              test -s "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-$icon.png"
+          done
+
+          test "$(pacman -Qoq /usr/bin/limine-editor)" = limine-editor
+          test -s /usr/share/applications/io.github.julioayusoalende_hue.limine-editor.desktop
+          test -s /etc/xdg/fastfetch/ayusos.txt
+          export XDG_CONFIG_HOME
+          XDG_CONFIG_HOME=$(mktemp -d)
+          fastfetch --logo none --pipe true > "$XDG_CONFIG_HOME/system.txt"
+          grep -Fq 'Distribución' "$XDG_CONFIG_HOME/system.txt"
+          grep -Fq 'AyusOS Rolling Release' "$XDG_CONFIG_HOME/system.txt"
+          grep -Fq 'Raíz creada' "$XDG_CONFIG_HOME/system.txt"
+          mkdir "$XDG_CONFIG_HOME/fastfetch"
+          printf '%s\n' '{"modules":[{"type":"custom","format":"Configuración personal"}]}' \
+              > "$XDG_CONFIG_HOME/fastfetch/config.jsonc"
+          fastfetch --logo none --pipe true > "$XDG_CONFIG_HOME/personal.txt"
+          grep -Fxq 'Configuración personal' "$XDG_CONFIG_HOME/personal.txt"
+          test -s /usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
+          wallpapers=/usr/local/share/wallpapers
+          for spec in claro:images oscuro:images_dark; do
+              cmp "source/branding/cumbre-de-jade/${spec%:*}.jpg" "$wallpapers/Next/contents/${spec#*:}/3840x2160.jpg"
+              for id in blason-ayuso templario tempestad; do
+                  cmp "source/branding/wallpapers/$id/${spec%:*}.jpg" "$wallpapers/org.ayusos.wallpaper.$id/contents/${spec#*:}/2560x1440.jpg"
+              done
+          done
+          pairs=(source/branding/wallpapers/*/)
+          test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq "$((${#pairs[@]} + 1))"
+          test "$(magick identify -format '%wx%h' "$wallpapers/Next/contents/images/3840x2160.jpg")" = 3840x2160
+          for pair_dir in "${pairs[@]}"; do
+              pair=${pair_dir%/}
+              pair=${pair##*/}
+              for variant in images images_dark; do
+                  image="$wallpapers/org.ayusos.wallpaper.$pair/contents/$variant/2560x1440.jpg"
+                  test "$(magick identify -format '%wx%h' "$image")" = 2560x1440
+              done
+          done
+
+      - name: Verify the shipped automation files and the real packaged Pacman hook
+        if: steps.inputs.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cmp source/branding/packages/reconcile-mirrors.py /usr/lib/ayusos/reconcile-mirrors.py
+          cmp source/branding/packages/zz-ayusos-mirror-revisions.hook /usr/share/libalpm/hooks/zz-ayusos-mirror-revisions.hook
+          test "$(pacman -Qoq /usr/lib/ayusos/reconcile-mirrors.py)" = ayusos-apps
+          test "$(pacman -Qoq /usr/share/libalpm/hooks/zz-ayusos-mirror-revisions.hook)" = ayusos-apps
+          # Actual package transaction on a disposable container; no production repository.
+          test ! -e /etc/pacman.d/cachyos-v4-mirrorlist
+          fixture=$(mktemp -d)
+          chown builder:builder "$fixture"
+          cat > "$fixture/PKGBUILD" <<'PKG'
+          pkgname=cachyos-v4-mirrorlist
+          pkgver=1
+          pkgrel=1
+          pkgdesc='Disposable mirrorlist test fixture'
+          arch=(any)
+          license=(MIT)
+          backup=('etc/pacman.d/cachyos-v4-mirrorlist')
+          source=(mirrorlist)
+          sha256sums=('SKIP')
+          package() {
+              install -Dm644 mirrorlist "$pkgdir/etc/pacman.d/cachyos-v4-mirrorlist"
+          }
+          PKG
+          printf '%s\n' 'Server = https://old.example/repo/$arch_v4/$repo' > "$fixture/mirrorlist"
+          chown builder:builder "$fixture/"*
+          (cd "$fixture" && runuser -u builder -- makepkg --noconfirm --cleanbuild --force)
+          pacman -U --noconfirm "$fixture/cachyos-v4-mirrorlist-1-1-any.pkg.tar.zst"
+          cat > /etc/pacman.d/cachyos-v4-mirrorlist <<'LOCAL'
+          Server = https://preferred.example/repo/$arch_v4/$repo
+          Server = https://old.example/repo/$arch_v4/$repo
+          # Server = https://disabled.example/repo/$arch_v4/$repo
+          LOCAL
+          sha256sum /etc/pacman.conf /etc/pacman.d/mirrorlist > "$fixture/unrelated.sha256"
+          sed -i 's/^pkgver=1$/pkgver=2/' "$fixture/PKGBUILD"
+          cat > "$fixture/mirrorlist" <<'V2'
+          Server = https://new.example/repo/$arch_v4/$repo
+          Server = https://old.example/repo/$arch_v4/$repo
+          Server = https://disabled.example/repo/$arch_v4/$repo
+          V2
+          chown builder:builder "$fixture/PKGBUILD" "$fixture/mirrorlist"
+          (cd "$fixture" && runuser -u builder -- makepkg --noconfirm --cleanbuild --force)
+          pacman -U --noconfirm "$fixture/cachyos-v4-mirrorlist-2-1-any.pkg.tar.zst"
+          test ! -e /etc/pacman.d/cachyos-v4-mirrorlist.pacnew
+          grep -Fx 'Server = https://new.example/repo/$arch_v4/$repo' /etc/pacman.d/cachyos-v4-mirrorlist
+          grep -Fx '# Server = https://disabled.example/repo/$arch_v4/$repo' /etc/pacman.d/cachyos-v4-mirrorlist
+          test "$(head -1 /etc/pacman.d/cachyos-v4-mirrorlist)" = 'Server = https://preferred.example/repo/$arch_v4/$repo'
+          sha256sum -c "$fixture/unrelated.sha256"
+          test "$(find /var/lib/ayusos/mirror-revisions -type f | wc -l)" = 2
+          echo PACKAGED_MIRROR_HOOK_PASS
+          sha256sum candidate/*.pkg.tar.zst > candidate/SHA256SUMS-LAB
+
+      - uses: actions/upload-artifact@v4
+        if: steps.inputs.outputs.publish == 'true'
+        with:
+          name: ayusos-paquetes-LAB-NO-PUBLICAR
+          path: candidate
+
