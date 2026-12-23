@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = *
+
+[Action]
+Description = Revisando las listas de servidores de AyusOS
+When = PostTransaction
+Exec = /usr/lib/ayusos/reconcile-mirrors.py

@@ -85,7 +85,8 @@ def scan(state, files, root=Path('/'), show=False):
             print('No hay cambios pendientes de revisión.')
     if show:
         print('Copias archivadas en',archive)
-        print('Para comparar o fusionar archivos, ejecuta sudo pacdiff.')
+        print('Las revisiones automáticas de mirrors, si existen, se conservan en /var/lib/ayusos/mirror-revisions (administrador).')
+        print('Para comparar o fusionar conflictos pendientes, ejecuta sudo pacdiff.')
     if count or changed:
         history = state/'historial'
         if history.exists() and history.stat().st_size >= 262144:
