@@ -29,6 +29,49 @@ C.ApplicationWindow {
             scroll.contentItem.contentY = 0
         }
     }
+    C.Dialog {
+        id: reviews
+        anchors.centerIn: parent
+        width: Math.min(610,win.width-24)
+        height: Math.min(440,win.height-24)
+        modal: true
+        title: "Revisiones de AyusOS Update"
+        standardButtons: C.Dialog.Close
+        property var paths: []
+        onOpened: { paths = backend.pendingUpdates(); failure.visible = false }
+        Timer {
+            interval: 2000
+            running: reviews.visible
+            repeat: true
+            onTriggered: {
+                const next = backend.pendingUpdates()
+                if (JSON.stringify(next) !== JSON.stringify(reviews.paths)) reviews.paths = next
+            }
+        }
+        contentItem: ColumnLayout {
+            spacing: 10
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: reviews.paths.length ? "Último informe · La configuración actual se conserva. Pulsa Comprobar para actualizar la lista." : "No hay cambios pendientes en el último informe."
+            }
+            C.ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                C.TextArea {
+                    readOnly: true
+                    textFormat: TextEdit.PlainText
+                    wrapMode: TextEdit.WrapAnywhere
+                    text: reviews.paths.join("\n")
+                }
+            }
+            C.Label { id: failure; visible: false; text: "No se pudo abrir la terminal." }
+            RowLayout {
+                C.Button { text: "Comprobar"; onClicked: failure.visible = !backend.updateTool(false) }
+                C.Button { text: "Actualización avanzada"; onClicked: failure.visible = !backend.updateTool(true) }
+            }
+        }
+    }
     function testFilters() {
         category = 3
         if (filtered.length !== 3) return
@@ -618,11 +661,11 @@ C.ApplicationWindow {
         }
         GridLayout {
             Layout.fillWidth: true
-            columns: win.width < 700 ? 3 : 5
+            columns: win.width < 700 ? 3 : 6
             uniformCellWidths: true
             columnSpacing: 6
             Repeater {
-                model: ["AyusOS Doctor","Apariencia","Mantenimiento","Instantáneas","Repositorios"]
+                model: ["AyusOS Doctor","Apariencia","Mantenimiento","Instantáneas","Repositorios","Revisiones"]
                 C.AbstractButton {
                     id: moduleButton
                     required property int index
@@ -637,7 +680,7 @@ C.ApplicationWindow {
                         Item { Layout.fillWidth: true }
                         Image {
                             visible: win.width >= 880
-                            source: "image://theme/" + ["utilities-system-monitor","preferences-desktop-theme","edit-clear-history","document-open-recent","security-high"][moduleButton.index]
+                            source: "image://theme/" + ["utilities-system-monitor","preferences-desktop-theme","edit-clear-history","document-open-recent","security-high","document-preview"][moduleButton.index]
                             sourceSize: Qt.size(22,22)
                             Layout.preferredWidth: 20
                             Layout.preferredHeight: 20
@@ -645,7 +688,7 @@ C.ApplicationWindow {
                         C.Label { text: moduleButton.text; elide: Text.ElideRight; Layout.minimumWidth: 0 }
                         Item { Layout.fillWidth: true }
                     }
-                    onClicked: [diagnosis,looks,cleaning,recovery,repos][index].open()
+                    onClicked: [diagnosis,looks,cleaning,recovery,repos,reviews][index].open()
                     C.ToolTip.visible: hovered || visualFocus
                     C.ToolTip.text: text
                     background: Rectangle {

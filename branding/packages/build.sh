@@ -50,6 +50,9 @@ sed -i '/^\s*source ".*full_upgrade[.]sh"$/i\    /usr/lib/ayusos-control-center/
 [[ $(grep -Fc "/doctor.py check" "$apps/usr/bin/arch-update") -ge 1 ]]
 sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-update"
 install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
+install -m644 "$builds/update/src/lib/review.py" "$apps/usr/share/arch-update/lib/"
+install -d "$apps/usr/share/locale/es/LC_MESSAGES"
+msgfmt -o "$apps/usr/share/locale/es/LC_MESSAGES/Arch-Update.mo" "$builds/update/po/es.po"
 # systemd-run executes the notification helper directly, unlike sourced libraries.
 chmod 755 "$apps/usr/share/arch-update/lib/notification.sh"
 install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$apps/usr/share/icons/hicolor/scalable/apps/ayusospending.svg"

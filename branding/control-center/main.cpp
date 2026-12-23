@@ -1,3 +1,6 @@
+#include <QJsonArray>
+#include <QStandardPaths>
+#include <QFile>
 #include "Health.h"
 #include "Appearance.h"
 #include "Maintenance.h"
@@ -70,6 +73,20 @@ class Center : public QObject {
     QString status = "Comprobando…";
     QProcess check;
 public:
+    Q_INVOKABLE QStringList pendingUpdates() const {
+        QFile file(QStandardPaths::writableLocation(QStandardPaths::StateLocation)
+                   + "/arch-update/pendientes.json");
+        if (!file.open(QIODevice::ReadOnly)) return {"Aún no hay informe. Pulsa Comprobar."};
+        auto doc = QJsonDocument::fromJson(file.read(1024*1024));
+        if (!doc.isArray()) return {"No se pudo leer el informe. Pulsa Comprobar."};
+        QStringList paths;
+        for (auto entry : doc.array()) paths << entry.toString();
+        return paths;
+    }
+    Q_INVOKABLE bool updateTool(bool advanced) const {
+        return QProcess::startDetached("/usr/bin/ghostty",{"-e",wrapper,"update",
+            advanced ? "--avanzado" : "--revisiones"});
+    }
     QString report() const { return details; }
     bool busy() const { return running; }
     bool repairable() const { return fix; }

@@ -72,6 +72,11 @@ class HealthTests(unittest.TestCase):
             self.assertEqual(h.disk()['level'],'warn')
 
     def test_repos(self):
+        key = self.root/'key.gpg'
+        key.write_bytes(b'test')
+        locations = patch.multiple(h.repos, BASE=self.root, KEY=key)
+        locations.start()
+        self.addCleanup(locations.stop)
         with patch.object(h.repos,'conf',side_effect=[['ayusos','cachyos'],[str(self.root)]]), \
              patch.object(h.repos,'validate'),patch.object(h.repos,'verify',side_effect=['firma válida','firma no verificada']):
             self.assertIn('Sistema base · firma no verificada',h.repositories()['detail'])

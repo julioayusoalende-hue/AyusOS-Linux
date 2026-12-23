@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
 pkgver=1.0.0
-pkgrel=5
+pkgrel=6
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -50,8 +50,8 @@ package() {
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('1ba53e6e70283f8c37588cbf27362d8eff40653ed03b1c7b291eab68028e5a8e'
-            '7d9ed88cc29f6036b2c2d6b28863ad527d8a41b77a6174d2ff4ef86186324e64'
+sha256sums=('d27a03f0ed88fe4631b33a0cb93838be6cd532cb39fcd84865c8f18136adb675'
+            '0c98ffa71f13dc682a314b286b50a208bd0844608083f73fa9eac26a7bb92444'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'
@@ -74,7 +74,7 @@ sha256sums=('1ba53e6e70283f8c37588cbf27362d8eff40653ed03b1c7b291eab68028e5a8e'
             '5c4ea59589237763f7d7ac70b2ffe6ac3a37247da3bdfda2198d96fa654ae90c'
             'a240002c8f8111d9de29d64fbfbe4d0b18b8cf5db0b466403af7aabd793f0806'
             'f0337e37f185b5052f258251a958898402035341fd0686d458e136744392bf92'
-            '56ac0f4ef8c51967cd685f621cae82ef439fd16114e2248edac723975440b769'
+            '55605ac24da02faf5da0359339b9f0f3dab143957db555eaf5cd1c8384a7ab5d'
             '4e585f86c4a0926cb775b3f670a419f74d0fb2b5302bcd72f97a961ee2fe8c3e'
             '377d9dbc12b229a85c4865a96d2c43c2e99fabe5c1d84a126c96a70e3097b047'
             'deae9d3817937311b4b6bf0617ba2a9add1f1b3201467feb9433f9c554dd28bf'
