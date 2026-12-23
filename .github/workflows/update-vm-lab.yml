@@ -160,12 +160,16 @@ jobs:
           systemctl --user show arch-update.service -p Result -p ExecMainStatus
           test "$(systemctl --user show arch-update.service -p ExecMainStatus --value)" = 0
           systemctl --user stop arch-update.timer
-          timeout 300 arch-update --list
+          list_rc=0
+          timeout 300 arch-update --list || list_rc=$?
+          # Upstream list_packages.sh explicitly exits 7 for no updates.
+          [[ $list_rc = 0 || $list_rc = 7 ]]
           echo SYSTEMD_UPDATE_OK
           # Recheck normally and then isolate the network namespace. The installed
           # code must return an explicit failure, not overwrite the valid state with green.
-          export XDG_CONFIG_HOME=$(mktemp -d)
-          export XDG_STATE_HOME=$(mktemp -d)
+          export XDG_CONFIG_HOME=/tmp/ayus-vm-lab-config
+          export XDG_STATE_HOME=/tmp/ayus-vm-lab-state
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
           mkdir -p "$XDG_CONFIG_HOME/arch-update"
           printf 'NoColor\nNoNotification\n' > "$XDG_CONFIG_HOME/arch-update/arch-update.conf"
           timeout 300 arch-update --check
@@ -176,10 +180,37 @@ jobs:
           test "$rc" = 5
           cmp /tmp/ayus-lab-last-packages "$state/last_updates_check_packages"
           grep -Fx dialog-warning "$state/tray_icon"
-          echo NETWORK_FAILURE_VISIBLE
+          echo NETWORK_FAILURE_STATE_OK
+          # Optional live Plasma/D-Bus evidence, independent of the file assertion.
+          traybin=$(pacman -Ql ayusos-apps | awk '$2 ~ /\/(arch|cachy)-update-tray$/ {print $2; exit}')
+          traypid=0
+          if [[ -x $traybin ]]; then
+              "$traybin" > /tmp/ayus-vm-tray.log 2>&1 & traypid=$!
+              sleep 5
+          fi
+          get_tray_properties() {
+              local bus
+              bus=$(busctl --user --no-legend list | awk -v pid="$traypid" '$2 == pid && $1 ~ /^:/ {print $1; exit}')
+              [[ -n $bus ]] || return 1
+              busctl --user get-property "$bus" /StatusNotifierItem org.kde.StatusNotifierItem IconName &&
+              busctl --user get-property "$bus" /StatusNotifierItem org.kde.StatusNotifierItem Status
+          }
+          if ((traypid)) && get_tray_properties; then echo PLASMA_TRAY_WARNING_QUERY; else echo PLASMA_TRAY_QUERY_UNAVAILABLE; fi
           timeout 300 arch-update --check
-          timeout 120 arch-update --revisiones
+          test "$(cat "$state/tray_icon")" != dialog-warning
+          echo NETWORK_RECOVERY_OK
+          if ((traypid)); then
+              sleep 5
+              if get_tray_properties; then echo PLASMA_TRAY_RECOVERY_QUERY; fi
+              kill "$traypid" 2>/dev/null || true
+          fi
+          # A real tracked Pacman configuration with a different .pacnew, only in this VM.
+          root bash -c 'if [[ ! -e /etc/pacman.conf.pacnew ]]; then cp /etc/pacman.conf /etc/pacman.conf.pacnew; printf "\\n# Ayus VM lab review fixture\\n" >> /etc/pacman.conf.pacnew; fi'
+          timeout 120 arch-update --revisiones </dev/null
           test -f "$state/pendientes.json"
+          python3 -c 'import json,sys; assert "/etc/pacman.conf.pacnew" in json.load(open(sys.argv[1]))' "$state/pendientes.json"
+          test -f /etc/pacman.conf.pacnew
+          echo REAL_PENDING_REVIEW_OK
           # Exercise filesystem-specific snapshot status and the real utility.
           python3 /usr/lib/ayusos-control-center/snapshots.py status > /tmp/snapshot.json
           cat /tmp/snapshot.json
@@ -252,7 +283,31 @@ jobs:
                   if [[ -f "$LAB_RESULTS/exit" ]]; then
                       cat "$LAB_RESULTS/guest.log"
                       [[ $(cat "$LAB_RESULTS/exit") = 0 ]] && grep -Fxq AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
-                      return $?
+                      local rc=$?
+                      if [[ $rc = 0 ]]; then
+                          # Capture installed Control Center UI with the real pending report.
+                          qt_send_key_combo "alt-f2"
+                          qt_wait_for_seconds 2
+                          qt_send_string_return "env XDG_STATE_HOME=/tmp/ayus-vm-lab-state ayusos-control-center"
+                          qt_wait_for_seconds 8
+                          qt_screenshot_ppm "installed-center"
+                          # Traverse keyboard focus to the Reviews button; keep evidence
+                          # separate from the core test if the GUI focus differs.
+                          for tabstep in $(seq 1 8); do
+                              qt_send_key_combo "tab"
+                              qt_wait_for_seconds 1
+                              qt_screenshot_ppm "center-focus-$tabstep"
+                          done
+                          qt_send_key_combo "spc"
+                          qt_wait_for_seconds 3
+                          qt_screenshot_ppm "installed-center-reviews"
+                          if qt_search_screenshot "installed-center-reviews" "pacman.conf.pacnew"; then
+                              echo CENTER_PENDING_REVIEW_VISUAL_OK
+                          else
+                              echo CENTER_PENDING_REVIEW_VISUAL_NOT_CONFIRMED
+                          fi
+                      fi
+                      return "$rc"
                   fi
                   if (( attempt % 15 == 0 )); then qt_screenshot_ppm "$FUNCNAME"; fi
                   qt_wait_for_seconds 10
