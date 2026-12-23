@@ -1,0 +1,88 @@
+name: AyusOS mirror reconciliation lab
+on:
+  push:
+    branches: [feature/ayus-update-auto-mirrors]
+    paths: ['branding/packages/**', 'tests/ayus-update.sh', '.github/workflows/mirror-auto-lab.yml']
+permissions:
+  contents: read
+jobs:
+  pacman-hook:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Unit tests and actual Pacman transactions (disposable runner)
+        shell: bash
+        run: |
+          set -euxo pipefail
+          pacman -Syu --noconfirm --needed python pacman-contrib
+          python3 -B branding/packages/test_reconcile_mirrors.py -v
+          install -Dm755 branding/packages/reconcile-mirrors.py /usr/lib/ayusos/reconcile-mirrors.py
+          install -Dm644 branding/packages/zz-ayusos-mirror-revisions.hook /usr/share/libalpm/hooks/zz-ayusos-mirror-revisions.hook
+          test ! -e /etc/pacman.d/cachyos-v4-mirrorlist
+          useradd -m tester
+          fixture=$(mktemp -d)
+          chown tester:tester "$fixture"
+          cd "$fixture"
+          build_fixture() {
+            local version=$1
+            cat > PKGBUILD <<PKG
+          pkgname=cachyos-v4-mirrorlist
+          pkgver=$version
+          pkgrel=1
+          pkgdesc='Disposable mirrorlist test fixture'
+          arch=(any)
+          license=(MIT)
+          backup=('etc/pacman.d/cachyos-v4-mirrorlist')
+          package() {
+              install -Dm644 mirrorlist "\$pkgdir/etc/pacman.d/cachyos-v4-mirrorlist"
+          }
+          PKG
+            cat >> PKGBUILD <<'SRC'
+          source=(mirrorlist)
+          sha256sums=('SKIP')
+          SRC
+            chown tester:tester PKGBUILD mirrorlist
+            runuser -u tester -- makepkg --noconfirm --cleanbuild --force
+            pacman -U --noconfirm "cachyos-v4-mirrorlist-$version-1-any.pkg.tar.zst"
+          }
+          cat > mirrorlist <<'V1'
+          Server = https://old.example/repo/$arch_v4/$repo
+          V1
+          build_fixture 1
+          cat > /etc/pacman.d/cachyos-v4-mirrorlist <<'LOCAL'
+          Server = https://preferred.example/repo/$arch_v4/$repo
+          Server = https://old.example/repo/$arch_v4/$repo
+          # Server = https://disabled.example/repo/$arch_v4/$repo
+          LOCAL
+          cp /etc/pacman.d/cachyos-v4-mirrorlist before
+          sha256sum /etc/pacman.conf /etc/pacman.d/mirrorlist > unrelated.sha256
+          printf 'untouched\n' > /etc/pacman.d/ayus-unrelated.pacnew
+          cat > mirrorlist <<'V2'
+          Server = https://new.example/repo/$arch_v4/$repo
+          Server = https://old.example/repo/$arch_v4/$repo
+          Server = https://disabled.example/repo/$arch_v4/$repo
+          V2
+          build_fixture 2
+          test ! -e /etc/pacman.d/cachyos-v4-mirrorlist.pacnew
+          grep -Fx 'Server = https://new.example/repo/$arch_v4/$repo' /etc/pacman.d/cachyos-v4-mirrorlist
+          grep -Fx '# Server = https://disabled.example/repo/$arch_v4/$repo' /etc/pacman.d/cachyos-v4-mirrorlist
+          test "$(head -1 /etc/pacman.d/cachyos-v4-mirrorlist)" = 'Server = https://preferred.example/repo/$arch_v4/$repo'
+          test "$(find /var/lib/ayusos/mirror-revisions -type f | wc -l)" = 2
+          sha256sum -c unrelated.sha256
+          grep -Fx untouched /etc/pacman.d/ayus-unrelated.pacnew
+          echo REAL_PACMAN_MERGE_PASS
+          cp /etc/pacman.d/cachyos-v4-mirrorlist after
+          cat > mirrorlist <<'V3'
+          # Server = https://preferred.example/repo/$arch_v4/$repo
+          Server = https://new.example/repo/$arch_v4/$repo
+          V3
+          build_fixture 3
+          test -f /etc/pacman.d/cachyos-v4-mirrorlist.pacnew
+          cmp after /etc/pacman.d/cachyos-v4-mirrorlist
+          sha256sum -c unrelated.sha256
+          echo REAL_PACMAN_CONFLICT_PRESERVED
