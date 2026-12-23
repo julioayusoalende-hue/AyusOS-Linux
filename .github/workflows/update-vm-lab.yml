@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   installed:
-    name: Installed Rolling (${{ matrix.fs }})
+    name: Release gate (${{ matrix.bootloader }} / ${{ matrix.fs }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     container:
@@ -17,7 +17,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fs: [btrfs, ext4]
+        include:
+          - { fs: btrfs, bootloader: limine }
+          - { fs: ext4, bootloader: grub }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -57,6 +59,27 @@ jobs:
           printf '%s  %s\n' \
             3e75c572c6fbf5fd248910ad605cefb50469343962c5ab9cfb8fdcd8cbfb356d ayusos-apps-2026.12.23.83.1-1-x86_64.pkg.tar.zst \
             8aafe19a027e96b8e2d72c777c37e86ae07ba74b9b804e977db6dc05f57dc6b7 ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst | sha256sum -c
+          # A signed inert package, two versions, confined to this throwaway repo.
+          probe=$(mktemp -d)
+          chown builder:builder "$probe"
+          for v in 1 2; do
+            cat > "$probe/PKGBUILD" <<PKG
+          pkgname=ayus-vm-probe
+          pkgver=$v
+          pkgrel=1
+          pkgdesc='Disposable AyusOS release-gate fixture'
+          arch=(any)
+          license=(MIT)
+          package() {
+            install -d "\$pkgdir/usr/share/ayus-vm-probe"
+            printf '%s\\n' "$v" > "\$pkgdir/usr/share/ayus-vm-probe/version"
+          }
+          PKG
+            chown builder:builder "$probe/PKGBUILD"
+            (cd "$probe" && sudo -H -u builder makepkg --noconfirm --cleanbuild --force)
+            cp "$probe/ayus-vm-probe-$v-1-any.pkg.tar.zst" .
+          done
+          rm -rf "$probe"
           export GNUPGHOME="$(mktemp -d)"
           chmod 700 "$GNUPGHOME"
           gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'AyusOS ephemeral VM lab' ed25519 sign 1d
@@ -64,6 +87,8 @@ jobs:
           printf '%s\n' "$fpr" > fingerprint
           gpg --armor --export "$fpr" > lab.asc
           for p in *.pkg.tar.zst; do gpg --batch --yes --local-user "$fpr" --detach-sign "$p"; done
+          mkdir probe-v1
+          mv ayus-vm-probe-1-1-any.pkg.tar.zst* probe-v1/
           repo-add -s -k "$fpr" ayus-lab.db.tar.gz ./*.pkg.tar.zst
           gpgconf --kill all || true
           rm -rf "$GNUPGHOME"
@@ -87,7 +112,7 @@ jobs:
       - name: Boot installed system and exercise candidate
         shell: bash
         env:
-          TEST_BOOTLOADER: grub
+          TEST_BOOTLOADER: ${{ matrix.bootloader }}
           TEST_FILESYSTEM: ${{ matrix.fs }}
           AYUSOS_ISO_CHANNEL: stable
           QT_NOTIFY: "false"
@@ -102,6 +127,79 @@ jobs:
           rootdir=$PWD
           export LAB_RESULTS="$rootdir/lab-result"
           mkdir -p "$LAB_RESULTS"
+          cat > lab/interactive.py <<'DRIVER'
+          import os, pty, re, select, sys, time, errno, signal, fcntl, termios, struct
+          mode = sys.argv[1]
+          target = sys.argv[2] if mode == 'restore' else None
+          cmd = ['/usr/local/bin/ayusos-app', 'update'] if mode == 'update' else ['/usr/bin/sudo', '/usr/bin/limine-snapper-restore']
+          pid, fd = pty.fork()
+          if pid == 0:
+              os.execv(cmd[0], cmd)
+          fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH",40,120,0,0))
+          ansi = re.compile(rb'\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))')
+          buf = b''
+          actions = set()
+          deadline = time.monotonic() + 700
+          def reply(name, value):
+              global buf
+              if name in actions:
+                  raise RuntimeError('Repeated prompt: '+name)
+              actions.add(name)
+              print('\nLAB prompt acknowledged: '+name, flush=True)
+              os.write(fd, value + b'\n')
+              buf = b''
+          try:
+              while time.monotonic() < deadline:
+                  ready, _, _ = select.select([fd], [], [], 1)
+                  if not ready:
+                      continue
+                  try:
+                      chunk = os.read(fd, 65536)
+                  except OSError as err:
+                      if err.errno == errno.EIO: break
+                      raise
+                  if not chunk: break
+                  sys.stdout.buffer.write(chunk); sys.stdout.buffer.flush()
+                  buf = (buf+chunk)[-40000:]
+                  plain = ansi.sub(b'',buf).decode('utf-8','replace')
+                  # Only this disposable VM's test user. Password is never printed by this driver.
+                  if re.search(r'(?i)password for ayustest:\s*$',plain):
+                      reply('sudo-'+str(sum(a.startswith('sudo-') for a in actions)),b'ILoveCandy')
+                  elif mode == 'update':
+                      if re.search(r'Proceed with update\?\s*\[Y/n\]\s*$', plain, re.I):
+                          if 'ayus-vm-probe' not in plain or '1-1' not in plain or '2-1' not in plain: raise RuntimeError('Fixture not in proposed update')
+                          reply('update-confirm', b'y')
+                      elif re.search(r'revisado las noticias y quieres continuar\?\s*\[s/N\]\s*$',plain,re.I):
+                          if 'Arch News' not in plain: raise RuntimeError('News not displayed')
+                          reply('news-review',b's')
+                      elif re.search(r'Proceed with installation\?\s*\[Y/n\]\s*$',plain,re.I):
+                          if 'ayus-vm-probe' not in plain: raise RuntimeError('Fixture absent from Pacman transaction')
+                          reply('pacman-confirm', b'y')
+                      elif re.search(r'Press ["“]?enter["”]? to quit\s*$', plain,re.I):
+                          reply('quit',b'')
+                  else:
+                      if re.search(r'(?:Choice|Your input):\s*$',plain,re.I) and re.search(r'(select snapshot|snapshot id|which snapshot|select.*restore)',plain,re.I):
+                          if not re.search(r'(?m)^\s*(?:[>►*]\s*)?'+re.escape(target)+r'(?=\s|[│|:])',plain): raise RuntimeError('Requested snapshot not in restore menu')
+                          reply('select-snapshot',target.encode())
+                      elif re.search(r'(?i)(?:Choice|Your input)(?: \[r/l/c\])?:\s*$',plain) and re.search(r'(?i)restore (?:of )?snapshot '+re.escape(target)+r'\b',plain):
+                          reply('restore-confirm',b'r' if '[r]' in plain else b'yes')
+                      elif re.search(r'(?i)description for (?:the )?[^\n]*backup',plain) and re.search(r'(?i)(?:Your input:|backup subvolume[^\n]*:)\s*$',plain):
+                          reply('backup-description',b'AyusOS release gate backup')
+                      elif re.search(r'(?i)(?:Choice|Your input):\s*$',plain) and re.search(r'(?i)restore is complete.*reboot',plain,re.S):
+                          reply('reboot-later',b'n')
+              else:
+                  raise RuntimeError('Interactive command timed out; '+str(actions))
+              _, status = os.waitpid(pid,0)
+              rc=os.waitstatus_to_exitcode(status)
+              print('\nLAB interactive result',mode,rc,sorted(actions),flush=True)
+              if rc != 0: sys.exit(rc or 1)
+              required={'update-confirm','news-review','pacman-confirm','quit'} if mode=='update' else {'select-snapshot','backup-description'}
+              if not required <= actions: raise RuntimeError('Missing expected interactive confirmations: '+str(required-actions))
+          except BaseException:
+              try: os.kill(pid,signal.SIGTERM)
+              except ProcessLookupError: pass
+              raise
+          DRIVER
           cat > lab/guest.sh <<'GUEST'
           #!/bin/bash
           set -euo pipefail
@@ -232,8 +330,94 @@ jobs:
           root /usr/lib/ayusos-control-center/maintenance.py scan
           systemctl is-enabled ayusos-maintenance.timer && exit 33 || true
           echo MAINTENANCE_LOCK_OK
+          # Install v1 from the signed fixture; v2 is available in the lab index.
+          unset XDG_CONFIG_HOME XDG_STATE_HOME
+          export XDG_CONFIG_HOME=/tmp/ayus-release-config XDG_STATE_HOME=/tmp/ayus-release-state
+          mkdir -p "$XDG_CONFIG_HOME/arch-update" "$XDG_STATE_HOME"
+          printf 'NoColor\nNoNotification\nNoAUR\nNoFlatpak\nNewsTimeout = 30\nUpdateCheckTimeout = 120\n' > "$XDG_CONFIG_HOME/arch-update/arch-update.conf"
+          curl -fsS "$base/interactive.py" -o /tmp/ayus-interactive.py
+          p=ayus-vm-probe-1-1-any.pkg.tar.zst
+          curl -fsS "$base/probe-v1/$p" -o "/tmp/$p"
+          curl -fsS "$base/probe-v1/$p.sig" -o "/tmp/$p.sig"
+          root pacman-key --verify "/tmp/$p.sig" "/tmp/$p"
+          root pacman -U --noconfirm "/tmp/$p"
+          test "$(pacman -Q ayus-vm-probe)" = 'ayus-vm-probe 1-1'
+          test "$(cat /usr/share/ayus-vm-probe/version)" = 1
+          cat /proc/sys/kernel/random/boot_id > "$HOME/ayus-release-boot-before"
+          if [[ $expected = btrfs ]]; then
+              command -v limine-snapper-restore
+              snapid=$(root snapper --no-dbus -c root create --read-only --print-number --description 'Ayus release gate before update')
+              [[ $snapid =~ ^[0-9]+$ ]]
+              echo "$snapid" > "$HOME/ayus-release-snapshot"
+              root limine-snapper-sync
+              root limine-snapper-list
+              root test "$(root cat "/.snapshots/$snapid/snapshot/usr/share/ayus-vm-probe/version")" = 1
+          fi
+          # Exact desktop entry command; real terminal interaction with prompts, no mocked binaries.
+          python3 /tmp/ayus-interactive.py update | tee /dev/fd/3
+          test "$(pacman -Q ayus-vm-probe)" = 'ayus-vm-probe 2-1'
+          test "$(cat /usr/share/ayus-vm-probe/version)" = 2
+          test -s "$XDG_STATE_HOME/arch-update/ayus_news_reviewed"
+          test -s "$XDG_STATE_HOME/arch-update/last_update_run"
+          grep -F 'El proceso de actualización ha terminado sin errores.' "$XDG_STATE_HOME/arch-update/historial"
+          test ! -e /var/lib/pacman/db.lck
+          root pacman -Dk
+          echo REAL_UPDATE_PATH_PASS
+          if [[ $expected = btrfs ]]; then
+              root snapper --no-dbus -c root list
+              root limine-snapper-list
+              python3 /tmp/ayus-interactive.py restore "$snapid" | tee /dev/fd/3
+              echo LIMINE_RESTORE_COMMAND_PASS
+          fi
           echo AYUS_VM_LAB_PASS
+          # Report phase one, then cleanly reboot. Phase two independently verifies changed boot ID + package contents.
+          trap - EXIT
+          echo AYUS_LAB_EXIT=0
+          curl -fsS --retry 2 -X POST --data-binary @"$logfile" "$base/result/0"
+          sync
+          root systemctl reboot
           GUEST
+          cat > lab/verify.sh <<'VERIFY'
+          #!/bin/bash
+          set -euo pipefail
+          expected=$1
+          logfile=$(mktemp)
+          exec 3>&1
+          exec >"$logfile" 2>&1
+          finish() {
+              rc=$?
+              trap - EXIT
+              echo "AYUS_REBOOT_EXIT=$rc"
+              curl -fsS --retry 2 -X POST --data-binary @"$logfile" "http://10.0.2.2:8765/reboot/$rc"
+              echo "AYUS_REBOOT_EXIT=$rc" >&3
+              exit "$rc"
+          }
+          trap finish EXIT
+          set -x
+          test "$(cat /proc/sys/kernel/random/boot_id)" != "$(cat "$HOME/ayus-release-boot-before")"
+          test "$(findmnt -no FSTYPE --target /)" = "$expected"
+          test ! -e /run/archiso/bootmnt
+          findmnt -no SOURCE,FSTYPE,FSROOT,OPTIONS --target /
+          cat /proc/cmdline
+          if [[ $expected = btrfs ]]; then
+              test "$(pacman -Q ayus-vm-probe)" = 'ayus-vm-probe 1-1'
+              test "$(cat /usr/share/ayus-vm-probe/version)" = 1
+              test "$(findmnt -no FSROOT --target /)" = /@
+              findmnt -no OPTIONS --target / | grep -Eq '(^|,)rw(,|$)'
+              echo ROLLBACK_REBOOT_PASS
+          else
+              test "$(pacman -Q ayus-vm-probe)" = 'ayus-vm-probe 2-1'
+              test "$(cat /usr/share/ayus-vm-probe/version)" = 2
+              echo EXT4_REBOOT_PERSISTENCE_PASS
+          fi
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.83.1-1'
+          test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
+          pacman -Qkk ayusos-apps ayusos-control-center
+          pacman -Dk
+          test ! -e /var/lib/pacman/db.lck
+          systemctl --user is-active arch-update.timer
+          echo AYUS_REBOOT_PASS
+          VERIFY
           cat > lab/server.py <<'PY'
           from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
           from pathlib import Path
@@ -241,17 +425,18 @@ jobs:
           result = Path(os.environ["LAB_RESULTS"])
           class Handler(SimpleHTTPRequestHandler):
               def do_POST(self):
-                  if not self.path.startswith("/result/"):
+                  phase, _, rc = self.path.strip('/').partition('/')
+                  if phase not in ('result','reboot'):
                       self.send_error(404); return
-                  rc = self.path.rsplit("/", 1)[1]
                   if not rc.isdigit():
                       self.send_error(400); return
                   n = int(self.headers["Content-Length"])
                   if not 0 <= n <= 20_000_000:
                       self.send_error(413); return
-                  (result/"guest.log").write_bytes(self.rfile.read(n))
-                  (result/"exit.tmp").write_text(rc+"\n")
-                  (result/"exit.tmp").replace(result/"exit")
+                  logname, exitname = ("guest.log","exit") if phase == 'result' else ("reboot.log","reboot-exit")
+                  (result/logname).write_bytes(self.rfile.read(n))
+                  (result/(exitname+".tmp")).write_text(rc+"\n")
+                  (result/(exitname+".tmp")).replace(result/exitname)
                   self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
           ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
           PY
@@ -284,30 +469,23 @@ jobs:
                       cat "$LAB_RESULTS/guest.log"
                       [[ $(cat "$LAB_RESULTS/exit") = 0 ]] && grep -Fxq AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
                       local rc=$?
-                      if [[ $rc = 0 ]]; then
-                          # Capture installed Control Center UI with the real pending report.
-                          qt_send_key_combo "alt-f2"
-                          qt_wait_for_seconds 2
-                          qt_send_string_return "env XDG_STATE_HOME=/tmp/ayus-vm-lab-state ayusos-control-center"
-                          qt_wait_for_seconds 8
-                          qt_screenshot_ppm "installed-center"
-                          # Traverse keyboard focus to the Reviews button; keep evidence
-                          # separate from the core test if the GUI focus differs.
-                          for tabstep in $(seq 1 8); do
-                              qt_send_key_combo "tab"
-                              qt_wait_for_seconds 1
-                              qt_screenshot_ppm "center-focus-$tabstep"
-                          done
-                          qt_send_key_combo "spc"
-                          qt_wait_for_seconds 3
-                          qt_screenshot_ppm "installed-center-reviews"
-                          if qt_search_screenshot "installed-center-reviews" "pacman.conf.pacnew"; then
-                              echo CENTER_PENDING_REVIEW_VISUAL_OK
-                          else
-                              echo CENTER_PENDING_REVIEW_VISUAL_NOT_CONFIRMED
+                      [[ $rc = 0 ]] || return "$rc"
+                      qt_wait_for_seconds 12
+                      qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 50 5 || return 1
+                      qt_send_string_return "$test_password"
+                      qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 35 5 || return 1
+                      qt_send_key_combo "alt-f2"
+                      qt_wait_for_seconds 2
+                      qt_send_string_return "ghostty -e bash -c 'curl -fsS http://10.0.2.2:8765/verify.sh -o /tmp/ayus-release-verify.sh && bash /tmp/ayus-release-verify.sh $TEST_FILESYSTEM'"
+                      for check in $(seq 1 60); do
+                          if [[ -f "$LAB_RESULTS/reboot-exit" ]]; then
+                              cat "$LAB_RESULTS/reboot.log"
+                              [[ $(cat "$LAB_RESULTS/reboot-exit") = 0 ]] && grep -Fxq AYUS_REBOOT_PASS "$LAB_RESULTS/reboot.log"
+                              return $?
                           fi
-                      fi
-                      return "$rc"
+                          qt_wait_for_seconds 5
+                      done
+                      qt_test_fail "No post-reboot proof"; return 1
                   fi
                   if (( attempt % 15 == 0 )); then qt_screenshot_ppm "$FUNCNAME"; fi
                   qt_wait_for_seconds 10
@@ -326,11 +504,15 @@ jobs:
           ./quicktest/quicktest test_install_calamares cachyos dailylive
           test "$(cat "$LAB_RESULTS/exit")" = 0
           grep -Fx AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
+          grep -Fx REAL_UPDATE_PATH_PASS "$LAB_RESULTS/guest.log"
+          test "$(cat "$LAB_RESULTS/reboot-exit")" = 0
+          grep -Fx AYUS_REBOOT_PASS "$LAB_RESULTS/reboot.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: update-vm-${{ matrix.fs }}-results
+          name: update-release-${{ matrix.fs }}-results
           path: |
             results/
             lab-result/
           retention-days: 7
+
