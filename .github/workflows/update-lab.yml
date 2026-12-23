@@ -1,0 +1,32 @@
+name: AyusOS Update lab
+on:
+  push:
+    branches: [ci/ayus-update-validation-48a3eb9]
+    paths: ['tests/rolling/build.sh', '.github/workflows/update-lab.yml', 'branding/**']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -eo pipefail
+          pacman -Syu --needed --noconfirm git rust qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python desktop-file-utils ttf-dejavu glib2-devel
+          useradd -m tester
+          cp -r branding tests archiso /home/tester/
+          chown -R tester:tester /home/tester
+          runuser -u tester -- bash -c 'cd /home/tester && bash tests/rolling/build.sh' 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-test-packages
+          path: |
+            build.log
+            /home/tester/out/
+          retention-days: 7
