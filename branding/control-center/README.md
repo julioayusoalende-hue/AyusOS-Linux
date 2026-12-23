@@ -99,3 +99,11 @@ Si solo se detecta un núcleo, Doctor ofrece añadir la variante LTS o la normal
 En Mantenimiento puedes activar o desactivar la limpieza semanal del sistema. Está desactivada de fábrica. El temporizador persistente se ejecuta los domingos entre las 12:00 y las 12:30 y conserva las tres últimas versiones por arquitectura y la instalada. Consulta el registro con journalctl -u ayusos-maintenance.service.
 
 En Apariencia, «Copias del escritorio» guarda archivos de configuración locales en $XDG_DATA_HOME/ayusos/backups, normalmente ~/.local/share/ayusos/backups. Protege estas copias como datos privados. Cierra las aplicaciones antes de restaurar. La operación crea otra copia previa, sustituye solo los archivos de la selección y omite las preferencias ausentes de la copia. Vuelve a iniciar sesión para cargar los ajustes. Las imágenes y temas externos deben seguir instalados.
+
+### Revisiones y actualizaciones
+
+En Revisiones, pulsa Comprobar para renovar el informe de tu usuario. Si la consulta falla, comprueba los avisos antes de interpretar el último resultado. El informe caduca a las 24 horas. Las propuestas se conservan en su sitio. Solo se omiten propuestas .pacnew legibles, no vacías, con contenido activo e idénticas byte a byte a su original en las rutas admitidas. Las copias privadas en `$XDG_STATE_HOME/arch-update/archivo` (por defecto `~/.local/state/arch-update/archivo`) se limitan a 128 entradas de hasta 1 MiB cada una. Al agotarse el cupo no se eliminan copias y las propuestas sin archivar quedan pendientes. El historial rota al alcanzar 256 KiB y conserva la generación anterior.
+
+La actualización normal no limpia la caché. El mantenimiento semanal es opcional e independiente. Si Pacman está ocupado, inténtalo más tarde. Una instantánea local no sustituye a una copia externa. El aviso de reinicio es informativo.
+
+Si hay noticias nuevas, revisa las instrucciones antes de confirmar. Puedes cancelar con Intro y consultarlas con `arch-update --news`. En el flujo normal, 4 indica cancelación en las preguntas de Update, 5 indica un fallo de consulta, instalación o revisión y 17 indica una operación concurrente. Comprueba el resumen antes de reintentar porque algunos grupos pueden haberse instalado correctamente.

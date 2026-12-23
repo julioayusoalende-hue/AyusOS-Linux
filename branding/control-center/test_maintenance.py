@@ -64,6 +64,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(list(self.d.iterdir())),7)
         self.assertFalse(self.files())
 
+    def test_competing_timer(self):
+        with m.transaction():
+            with self.assertRaises(ValueError):
+                with m.transaction():
+                    self.fail()
+            with self.assertRaises(FileExistsError):
+                m.LOCK.touch(exist_ok=False)
+        self.assertFalse(m.LOCK.exists())
+
+    def test_replaced_lock(self):
+        with self.assertRaises(ValueError):
+            with m.transaction():
+                m.LOCK.unlink()
+                m.LOCK.write_text("external")
+        self.assertEqual(m.LOCK.read_text(),"external")
+
     def test_permission(self):
         with patch.object(m.os,'geteuid',return_value=1000), self.assertRaises(ValueError):
             m.execute(['clean','anything'])

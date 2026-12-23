@@ -1,5 +1,6 @@
 #!/usr/bin/python3 -I
 """Vista previa y limpieza limitada a la caché estándar de Pacman."""
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -60,11 +61,35 @@ def candidates(fd,installed):
 def digest(files):
     return hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
 
-def cleanup(fd,files,token):
+def check_lock(lock):
+    if not os.path.samestat(os.fstat(lock), LOCK.lstat()):
+        raise ValueError('Ha cambiado el bloqueo de Pacman.')
+
+@contextmanager
+def transaction():
+    # Use the same exclusive creation protocol as libalpm, including
+    # during the second installed-version query and token calculation.
+    try:
+        lock = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        raise ValueError('Pacman está ocupado.')
+    try:
+        yield lock
+    finally:
+        try:
+            check_lock(lock)
+            LOCK.unlink()
+        finally:
+            os.close(lock)
+
+def cleanup(fd,files,token,lock=None):
+    if lock is None:
+        with transaction() as owned:
+            return cleanup(fd,files,token,owned)
     if not files or token!=digest(files):
         raise ValueError('La caché ha cambiado. Repite el análisis antes de limpiar.')
     for name,meta in files.items():
-        free()
+        check_lock(lock)
         if identity(fd,name)!=meta:
             raise ValueError('Ha cambiado un archivo. Se ha detenido la limpieza.')
         os.unlink(name,dir_fd=fd)
@@ -83,13 +108,15 @@ def execute(args):
         info=os.fstat(fd)
         if args[0]=='clean' and (info.st_uid or info.st_mode & 0o022):
             raise ValueError('La caché no tiene los permisos esperados.')
-        installed=dict(line.split(' ',1) for line in command(['/usr/bin/pacman','-Q']))
-        files,total=candidates(fd,installed)
-        free()
-        size=sum(v[-1] for v in files.values())
-        if args[0]=='clean':
-            cleanup(fd,files,args[1])
-            return dict(note=f'Limpieza completada. Se retiraron {len(files)} archivos. Vuelve a analizar para comprobar el estado.')
+        with (transaction() if args[0]=='clean' else nullcontext()) as lock:
+            installed=dict(line.split(' ',1) for line in command(['/usr/bin/pacman','-Q']))
+            files,total=candidates(fd,installed)
+            if lock is None:
+                free()
+            size=sum(v[-1] for v in files.values())
+            if args[0]=='clean':
+                cleanup(fd,files,args[1],lock)
+                return dict(note=f'Limpieza completada. Se retiraron {len(files)} archivos. Vuelve a analizar para comprobar el estado.')
         return dict(total=total, size=size,token=digest(files) if files else '',
                     note='Archivos previstos para eliminar' if files else 'La caché está al día. No hay archivos que retirar.',
                     rows=[dict(name=n,size=m[-1]) for n,m in files.items()])

@@ -5,7 +5,7 @@ import sys
 
 base = Path(sys.argv[1])
 lib = base/'lib'
-for name in ['automatic.sh','review.py']:
+for name in ['automatic.sh','review.py','check_updates.sh']:
     shutil.copyfile(Path(__file__).with_name(name),lib/name)
 
 
@@ -59,24 +59,82 @@ edit(up,'\t\terror_msg "', '''        ayus_log 'No se completó la instalación.
         error_msg "''')
 edit(up,'\t\terror_during_update="true"','''        ayus_log 'No se actualizó este grupo de aplicaciones. Revisa el mensaje anterior y vuelve a intentarlo.'
         error_during_update="true"''',2)
-edit(lib/'list_packages.sh','source "${libdir}/check_updates.sh"','''source "${libdir}/check_updates.sh"
-if [[ $packages_exit_code != 0 && $packages_exit_code != 2 ]]; then
-    error_msg "No se pudo consultar el repositorio. Revisa la conexión y vuelve a intentarlo."
-    if [[ -z $list_option ]]; then quit_msg; fi
-    exit 5
-fi''')
-edit(lib/'list_news.sh','\t\twhile true; do','''        if [[ $ayus_mode == auto && -z $news_option ]]; then
-            info_msg 'Puedes consultar estas noticias con arch-update --news.'
+# Do not silently disable a configured source after a failed probe.
+common=lib/'common.sh'
+edit(common,'unset aur_helper','ayus_missing_aur=true')
+edit(common,'''	if [ -n "${flatpak_support}" ] && [ -z "$(flatpak list --user ; flatpak list --system)" ]; then
+		unset flatpak_support
+	fi''','''    if [[ -n $flatpak_support ]]; then
+        if ayus_apps=$(timeout "$update_check_timeout" flatpak list --user &&
+                        timeout "$update_check_timeout" flatpak list --system); then
+            [[ -n $ayus_apps ]] || unset flatpak_support
+        else
+            ayus_flatpak_error=$?
+        fi
+    fi''')
+edit(lib/'tray.sh','\ticon_up-to-date','\techo dialog-warning > "$statedir/tray_icon"')
+tray=base/'tray/src/tray.rs'
+edit(tray,'fn status(&self) -> ksni::Status {','''fn status(&self) -> ksni::Status {
+        if self.icon_name() == "dialog-warning" {
+            return ksni::Status::Active;
+        }''')
+edit(tray,'description: match tray_helpers', '''description: if self.icon_name() == "dialog-warning" {
+                "Consulta sin confirmar. Vuelve a comprobar.".into()
+            } else { match tray_helpers''')
+edit(tray,'            },\n            ..Default::default()', '            } },\n            ..Default::default()')
+edit(tray,'        match tray_helpers::get_updates_count(&self.updates_statefile_type.all) {\n            0 => {',
+     '''        if self.icon_name() == "dialog-warning" {
+            menu.push(StandardItem {
+                label: "Datos sin confirmar. Vuelve a comprobar.".into(),
+                enabled: false,
+                ..Default::default()
+            }.into());
+        } else { match tray_helpers::get_updates_count(&self.updates_statefile_type.all) {
+            0 => {''')
+edit(tray,'        // Add the "All" entry','        }\n        // Add the "All" entry')
+
+with tray.open('a') as out:
+    out.write(Path(__file__).with_name('tray_test.rs').read_text())
+
+news=lib/'list_news.sh'
+for key in ('news','news_content'):
+    edit(news,'if [ "${'+key+'}" == "error" ]; then',
+         'if [[ -z $'+key+' || $'+key+' == error ]]; then')
+    line=next(line for line in news.read_text().splitlines() if line.strip().startswith(key+'=$(curl '))
+    if not line.endswith(' || echo "error")'):
+        raise RuntimeError('Revisar descarga de noticias')
+    edit(news,line,line.removesuffix(' || echo "error")')+') || '+key+'=error')
+edit(news,'before updating your system")"', 'before updating your system")"\n        exit 5',2)
+edit(news,'if ! diff ','''if [[ ! -s $statedir/current_news_check ]]; then
+            error_msg 'No se pudieron leer los titulares.'
+            exit 5
+        fi
+        if ! diff ''')
+edit(news,'''\t\tif [ -f "${statedir}/current_news_check" ]; then
+\t\t\tmv -f "${statedir}/current_news_check" "${statedir}/last_news_check"
+\t\tfi''','')
+edit(news,'\t\tmapfile -t news_dates', '''        if [[ -z $news_titles ]]; then error_msg 'No se pudieron leer los titulares.'; exit 5; fi
+        mapfile -t news_dates''')
+edit(news,'\t\twhile true; do','''        if [[ -z $news_option ]]; then
+            warning_msg 'Puede requerirse intervención manual. Revisa https://archlinux.org/news/ antes de instalar.'
+            if ! read -r -p '¿Has revisado las noticias y quieres continuar? [s/N] ' confirmation ||
+                    [[ $confirmation != [sS] ]]; then
+                info_msg 'Actualización cancelada. Puedes leer las noticias con arch-update --news.'
+                exit 4
+            fi
+            mv -fT "$statedir/current_news_check" "$statedir/last_news_check" || exit 5
             return 0
         fi
         while true; do''')
+# Older versions recorded headlines before review. Do not trust that marker.
+edit(news,'/last_news_check','/ayus_news_reviewed',2)
 help_file=lib/'help.sh'
 text=help_file.read_text()
 start=text.index('cat <<EOF')
 end=text.index('$(eval_gettext "Options:")')
 help_file.write_text(text[:start]+'''cat <<EOF
 AyusOS Update
-  arch-update               Actualizar y realizar mantenimiento automático
+  arch-update               Actualizar y revisar la configuración
   arch-update --avanzado    Revisar archivos, paquetes y servicios manualmente
   arch-update --revisiones  Mostrar los cambios de configuración pendientes
 

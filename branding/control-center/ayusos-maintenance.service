@@ -14,3 +14,6 @@ ProtectHome=yes
 PrivateTmp=yes
 PrivateNetwork=yes
 ReadWritePaths=/var/cache/pacman/pkg
+# libalpm creates db.lck in the DBPath directory. Keep database contents read-only.
+ReadWritePaths=/var/lib/pacman
+ReadOnlyPaths=/var/lib/pacman/local -/var/lib/pacman/sync

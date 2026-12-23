@@ -1,3 +1,4 @@
+#include <QDateTime>
 #include <QJsonArray>
 #include <QStandardPaths>
 #include <QFile>
@@ -74,13 +75,23 @@ class Center : public QObject {
     QProcess check;
 public:
     Q_INVOKABLE QStringList pendingUpdates() const {
-        QFile file(QStandardPaths::writableLocation(QStandardPaths::StateLocation)
+        QFile file(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation)
                    + "/arch-update/pendientes.json");
-        if (!file.open(QIODevice::ReadOnly)) return {"Aún no hay informe. Pulsa Comprobar."};
+        const bool incomplete = QFileInfo::exists(QFileInfo(file).absolutePath()+"/revision.incompleta");
+        if (!file.exists() && !incomplete) return {"Aún no hay informe. Pulsa Comprobar."};
+        if (!file.open(QIODevice::ReadOnly) || file.size()>1024*1024)
+            return {"Informe no disponible. Pulsa Comprobar."};
         auto doc = QJsonDocument::fromJson(file.read(1024*1024));
         if (!doc.isArray()) return {"No se pudo leer el informe. Pulsa Comprobar."};
         QStringList paths;
-        for (auto entry : doc.array()) paths << entry.toString();
+        const auto age = file.fileTime(QFileDevice::FileModificationTime).secsTo(QDateTime::currentDateTime());
+        if (incomplete) paths << "Revisión en curso o fallida. Datos sin confirmar.";
+        else if (age<0 || age>=86400) paths << "Informe antiguo. Pulsa Comprobar.";
+        for (auto entry : doc.array()) {
+            if (!entry.isString() || !entry.toString().startsWith('/'))
+                return {"Informe no válido. Pulsa Comprobar."};
+            paths << entry.toString();
+        }
         return paths;
     }
     Q_INVOKABLE bool updateTool(bool advanced) const {

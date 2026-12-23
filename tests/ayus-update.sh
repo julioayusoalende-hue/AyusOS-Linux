@@ -37,4 +37,11 @@ ayus_before=6
 ayus_finish > "$statedir/out"
 grep -q 'incompleta' "$statedir/out"
 grep -q 'No se pudo confirmar' "$statedir/out"
-[[ $(cat "$statedir/calls") == scheduled ]]
+[[ ! -e $statedir/calls ]]
+truncate -s 262144 "$statedir/historial"
+ayus_log 'Nueva sesión'
+[[ -s $statedir/historial.1 ]]
+old_packages_num=8
+error_during_update=''
+ayus_finish > "$statedir/out"
+[[ ! -e $statedir/calls ]]

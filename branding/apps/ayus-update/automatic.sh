@@ -1,5 +1,8 @@
 # Sourced by arch-update after the AyusOS Doctor checks.
 ayus_log() {
+    if [[ -f $statedir/historial && $(stat -c %s "$statedir/historial") -ge 262144 ]]; then
+        mv -fT "$statedir/historial" "$statedir/historial.1" || return 1
+    fi
     printf '%s\n' "$*"
     printf '%s %s\n' "$(date -Is)" "$*" >> "$statedir/historial"
 }
@@ -37,21 +40,14 @@ ayus_finish() {
     fi
     if [[ -n $ayus_before ]]; then
         if after=$(ayus_snapshots) && ((after > ayus_before)); then
-            ayus_log "Snapper ha creado la instantánea previa #$after."
+            ayus_log "Snapper ha creado la instantánea previa #$after. No sustituye a una copia externa."
         else
             ayus_log 'No se pudo confirmar una nueva instantánea. Consulta las copias en el Centro de Control.'
         fi
     elif [[ -n $proceed_with_update ]]; then
         ayus_log 'Sin verificación de instantánea para esta operación.'
     fi
-    if [[ -n $packages_updated && -z $error_during_update ]]; then
-        if [[ ${old_packages_num:-3} =~ ^[0-9]+$ ]] && ((old_packages_num > 3)); then
-            ayus_log 'Se respeta tu política personalizada de caché.'
-        elif "${su_cmd}" /usr/lib/ayusos-control-center/maintenance.py scheduled >/dev/null; then
-            ayus_log 'Caché revisada. Se conservan las tres últimas versiones y la instalada.'
-        else
-            ayus_log 'No se pudo limpiar la caché. Puedes revisarla en el Centro de Control.'
-        fi
+    if [[ -n $packages_updated ]]; then
         if services=$("${su_cmd}" checkservices -F -P -R -L -S 2>/dev/null); then
             if [[ $services == *.service* ]]; then
                 ayus_log 'Hay servicios pendientes de reinicio. Guarda tu trabajo y reinicia cuando puedas.'
@@ -60,7 +56,10 @@ ayus_finish() {
             ayus_log 'No se pudo comprobar si hay servicios pendientes de reinicio.'
         fi
     fi
-    python3 -I "$libdir/review.py" "$statedir" || ayus_log 'No se pudo revisar la configuración.'
+    if ! python3 -I "$libdir/review.py" "$statedir"; then
+        ayus_log 'No se pudo revisar la configuración. Abre Revisiones para reintentar.'
+        error_during_update=true
+    fi
     if [[ -e /run/reboot-required || ! -f /usr/lib/modules/$(uname -r)/vmlinuz ]]; then
         ayus_log 'Reinicio recomendado para completar los cambios. Guarda tu trabajo primero.'
     elif [[ $services != *.service* ]]; then

@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
 pkgver=1.0.0
-pkgrel=6
+pkgrel=7
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)

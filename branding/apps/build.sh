@@ -49,11 +49,11 @@ meson compile -C "$build_root/bienvenida/build"
 cmake -S "$build_root/software" -B "$build_root/software/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
 cmake --build "$build_root/software/build" --parallel "$jobs"
+python3 "$project/branding/apps/ayus-update/integrate.py" "$build_root/update/src"
 manifest="$build_root/update/src/tray/Cargo.toml"
 cargo test --locked --release --jobs "$jobs" --manifest-path "$manifest"
 cargo build --locked --release --jobs "$jobs" --manifest-path "$manifest"
 bash "$project/tests/ayus-update.sh"
-python3 "$project/branding/apps/ayus-update/integrate.py" "$build_root/update/src"
 for script in "$build_root/update/src/"{arch-update.sh,lib/*.sh}; do bash -n "$script"; done
 bash -n "$build_root/update/src/lib/notification.sh"
 

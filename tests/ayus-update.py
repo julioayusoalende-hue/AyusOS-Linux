@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
         Path(str(active)+'.pacnew').write_bytes(b)
         files.append(path+'.pacnew')
     review.scan(state,files,root)
+    assert len(json.loads((state/"pendientes.json").read_text())) == 5
     assert len(list((state/'archivo').iterdir())) == 6
     capture = io.StringIO()
     with contextlib.redirect_stdout(capture):
@@ -36,7 +37,31 @@ with tempfile.TemporaryDirectory() as tmp:
     other.symlink_to(root/'etc/pacman.conf')
     files.extend(['/etc/otro.pacnew','/etc/a.pacsave'])
     review.scan(state,files,root)
-    assert len(json.loads((state/'pendientes.json').read_text()))==5
+    assert len(json.loads((state/'pendientes.json').read_text()))==8
     assert (root/'etc/pacman.conf').read_bytes()==b'[options]'
+    for content in (b'', b'# only', b'Server = https://changed'):
+        other.unlink()
+        other.write_bytes(content)
+        review.scan(state,['/etc/pacman.d/mirrorlist.pacnew'],root)
+        assert json.loads((state/'pendientes.json').read_text())
+    proposal = root/'etc/pacman.conf.pacnew'
+    proposal.write_bytes(b'[options]')
+    proposal.chmod(0)
+    if not __import__('os').access(proposal,4):
+        review.scan(state,['/etc/pacman.conf.pacnew'],root)
+        assert json.loads((state/'pendientes.json').read_text())
+    proposal.chmod(0o600)
+    (root/'linked').hardlink_to(proposal)
+    review.scan(state,['/etc/pacman.conf.pacnew','/etc/pacman.conf.pacsave','/outside.pacnew'],root)
+    assert len(json.loads((state/'pendientes.json').read_text())) == 3
+    for i in range(128):
+        (state/'archivo'/str(i)).touch()
+    before = set((state/'archivo').iterdir())
+    (state/'historial').write_bytes(b'x'*262144)
+    other.write_bytes(b'Server = https://more')
+    review.scan(state,['/etc/pacman.d/mirrorlist.pacnew'],root)
+    assert json.loads((state/'pendientes.json').read_text())
+    assert before == set((state/'archivo').iterdir())
+    assert (state/'historial.1').exists()
     review.scan(state,[],root)
     assert (state/'pendientes.json').read_text()=='[]'
