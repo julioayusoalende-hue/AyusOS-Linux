@@ -279,7 +279,7 @@ jobs:
           grep -Fx dialog-warning "$state/tray_icon"
           echo NETWORK_FAILURE_STATE_OK
           # Optional live Plasma/D-Bus evidence, independent of the file assertion.
-          traybin=$(pacman -Ql ayusos-apps | awk '$2 ~ /\/(arch|cachy)-update-tray$/ {print $2; exit}')
+          traybin=$(pacman -Ql ayusos-apps | awk '$2 ~ /\/(arch|cachy)-update-tray$/ && !found {print $2; found=1}')
           traypid=0
           if [[ -x $traybin ]]; then
               "$traybin" > /tmp/ayus-vm-tray.log 2>&1 & traypid=$!
@@ -287,7 +287,7 @@ jobs:
           fi
           get_tray_properties() {
               local bus
-              bus=$(busctl --user --no-legend list | awk -v pid="$traypid" '$2 == pid && $1 ~ /^:/ {print $1; exit}')
+              bus=$(busctl --user --no-legend list | awk -v pid="$traypid" '$2 == pid && $1 ~ /^:/ && !found {print $1; found=1}')
               [[ -n $bus ]] || return 1
               busctl --user get-property "$bus" /StatusNotifierItem org.kde.StatusNotifierItem IconName &&
               busctl --user get-property "$bus" /StatusNotifierItem org.kde.StatusNotifierItem Status
