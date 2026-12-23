@@ -67,14 +67,23 @@ jobs:
           repo-add -s -k "$fpr" ayus-lab.db.tar.gz ./*.pkg.tar.zst
           gpgconf --kill all || true
           rm -rf "$GNUPGHOME"
-      - name: Download the released Rolling 2.0 ISO, verify and keep unchanged
+      - name: Download the released Rolling 2.0 ISO from GitHub parts, verify and keep unchanged
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p machines/cachyos-dailylive
-          file=machines/cachyos-dailylive/ayusos-rolling-2.0-x86_64.iso
-          curl -fL --retry 3 --connect-timeout 30 --max-time 1500 -o "$file" https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso
-          printf '%s  %s\n' 7402a1871b25e1d73f919cbca8e776e765fc8f2fb4d43059b7cf2262eaaa9754 "$file" | sha256sum -c
+          cd machines/cachyos-dailylive
+          name=ayusos-rolling-2.0-x86_64.iso
+          base=https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0
+          for suffix in part-01 part-02 parts.sha256; do
+            curl -fL --retry 2 --connect-timeout 30 --max-time 600 -o "$name.$suffix" "$base/$name.$suffix"
+          done
+          sha256sum --strict -c "$name.parts.sha256"
+          printf '%s  %s\n' d07e856a3d84ca5b71c832d6759c41322c24d51db1a21407ccc2f85d33ab2bbe "$name.part-01" c1ba6274069a6aaeac9aed18c9c6aad6148a194c61ede2c72a18eac5ef53c09f "$name.part-02" | sha256sum --strict -c
+          mv "$name.part-01" "$name"
+          cat "$name.part-02" >> "$name"
+          rm -- "$name.part-02" "$name.parts.sha256"
+          printf '%s  %s\n' 7402a1871b25e1d73f919cbca8e776e765fc8f2fb4d43059b7cf2262eaaa9754 "$name" | sha256sum --strict -c
       - name: Boot installed system and exercise candidate
         shell: bash
         env:
