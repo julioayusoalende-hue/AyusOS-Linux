@@ -1,4 +1,7 @@
 import os
+import signal
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -79,6 +82,57 @@ class Tests(unittest.TestCase):
                 m.LOCK.unlink()
                 m.LOCK.write_text("external")
         self.assertEqual(m.LOCK.read_text(),"external")
+
+    def test_shutdown(self):
+        script = """
+import os, signal, sys, time
+import maintenance as m
+m.LOCK = m.Path(sys.argv[1])
+sig = int(sys.argv[2])
+phase = sys.argv[3]
+real_open, real_check = os.open, m.check_lock
+def acquire(*args):
+    fd = real_open(*args)
+    if phase == 'create':
+        os.kill(os.getpid(), sig)
+    return fd
+def check(fd):
+    real_check(fd)
+    if phase == 'release':
+        os.kill(os.getpid(), sig)
+os.open, m.check_lock = acquire, check
+with m.transaction():
+    if phase == 'body':
+        print('ready', flush=True)
+        time.sleep(30)
+    elif phase == 'replace':
+        m.LOCK.unlink()
+        m.LOCK.write_text('external')
+        os.kill(os.getpid(), sig)
+"""
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            for phase in ('body', 'create', 'release', 'replace'):
+                with self.subTest(sig=sig, phase=phase):
+                    path = self.d / (phase + str(sig))
+                    with subprocess.Popen(
+                        [sys.executable, '-B', '-c', script, str(path), str(sig), phase],
+                        cwd=Path(m.__file__).parent, stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE, text=True
+                    ) as child:
+                        try:
+                            if phase == 'body':
+                                self.assertEqual(child.stdout.readline(), 'ready\n')
+                                child.send_signal(sig)
+                            _, err = child.communicate(timeout=5)
+                        finally:
+                            if child.poll() is None:
+                                child.kill()
+                        if phase == 'replace':
+                            self.assertEqual(path.read_text(), 'external')
+                            self.assertIn('Ha cambiado el bloqueo', err)
+                        else:
+                            self.assertIn(child.returncode, (-sig, 128+sig), err)
+                            self.assertFalse(path.exists())
 
     def test_permission(self):
         with patch.object(m.os,'geteuid',return_value=1000), self.assertRaises(ValueError):

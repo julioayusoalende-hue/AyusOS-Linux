@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import stat
 import subprocess as sp
 import sys
@@ -67,20 +68,38 @@ def check_lock(lock):
 
 @contextmanager
 def transaction():
-    # Use the same exclusive creation protocol as libalpm, including
-    # during the second installed-version query and token calculation.
+    # Single-threaded helper. Defer delivery until the descriptor is owned
+    # and the cleanup block is active, and again through unlink and close.
+    signals = {signal.SIGTERM, signal.SIGINT}
+    previous = {}
+    def stop(signum, frame):
+        signal.pthread_sigmask(signal.SIG_BLOCK, signals)
+        raise SystemExit(128 + signum)
+
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
     try:
-        lock = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        raise ValueError('Pacman está ocupado.')
-    try:
-        yield lock
-    finally:
+        for sig in signals:
+            previous[sig] = signal.signal(sig, stop)
         try:
-            check_lock(lock)
-            LOCK.unlink()
+            lock = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            raise ValueError('Pacman está ocupado.')
+        try:
+            try:
+                signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+                yield lock
+            finally:
+                signal.pthread_sigmask(signal.SIG_BLOCK, signals)
         finally:
-            os.close(lock)
+            try:
+                check_lock(lock)
+                LOCK.unlink()
+            finally:
+                os.close(lock)
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
 
 def cleanup(fd,files,token,lock=None):
     if lock is None:

@@ -43,8 +43,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python desktop-file-utils ttf-dejavu
+          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python desktop-file-utils ttf-dejavu git
           useradd -m tester
+          runuser -u tester -- bash tests/center-sources.sh
+          runuser -u tester -- bash tests/center-repo-fixtures.sh
+          runuser -u tester -- bash tests/ayus-update.sh
+          runuser -u tester -- bash tests/update-integrated.sh
           cp -a branding/control-center /home/tester/center
           chown -R tester:tester /home/tester/center
           cd /home/tester/center
@@ -55,6 +59,7 @@ jobs:
           cmp ayusos-maintenance.timer usr/lib/systemd/system/ayusos-maintenance.timer
           cmp 03-ayusos-kernel.hook usr/share/libalpm/hooks/03-ayusos-kernel.hook
   build:
+    needs: control-center
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
     container:
       image: archlinux:base-devel

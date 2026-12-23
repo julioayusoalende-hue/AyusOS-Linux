@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pass the two pristine upstream Git checkouts. No package operations.
+# With no arguments fetch only the pinned upstream commits. No package operations.
 set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -45,13 +45,21 @@ run() {
     ayusos-app update "$@" >"$tmp/out" 2>&1 || rc=$?
     if [[ $rc != "$expected" ]]; then cat "$tmp/out"; echo "expected $expected, got $rc"; exit 1; fi
 }
+[[ $# == 0 || $# == 2 ]] || exit 2
 for version in 45 47; do
     revision=638c0267b5089b61267bea2bdfc2d6f2be98bcc5 patch=update.patch
     if [[ $version == 47 ]]; then revision=2d83ba2360d3c646a45f008358dcf588ea8b9ac9 patch=update-4.7.patch; fi
     dir=$tmp/$version
     mkdir "$dir"
-    git -C "$1" archive "$revision" src po | tar -x -C "$dir"
-    shift
+    if (( $# )); then
+        upstream=$1
+        shift
+    else
+        upstream=$tmp/upstream-$version
+        git init -q "$upstream"
+        git -C "$upstream" fetch --depth 1 https://github.com/CachyOS/cachy-update.git "$revision"
+    fi
+    git -C "$upstream" archive "$revision" src po | tar -x -C "$dir"
     (cd "$dir" && git apply "$project/branding/apps/$patch")
     python3 "$project/branding/apps/ayus-update/integrate.py" "$dir/src"
     for script in "$dir"/src/{arch-update.sh,lib/*.sh}; do bash -n "$script"; done

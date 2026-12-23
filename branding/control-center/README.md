@@ -107,3 +107,9 @@ En Revisiones, pulsa Comprobar para renovar el informe de tu usuario. Si la cons
 La actualización normal no limpia la caché. El mantenimiento semanal es opcional e independiente. Si Pacman está ocupado, inténtalo más tarde. Una instantánea local no sustituye a una copia externa. El aviso de reinicio es informativo.
 
 Si hay noticias nuevas, revisa las instrucciones antes de confirmar. Puedes cancelar con Intro y consultarlas con `arch-update --news`. En el flujo normal, 4 indica cancelación en las preguntas de Update, 5 indica un fallo de consulta, instalación o revisión y 17 indica una operación concurrente. Comprueba el resumen antes de reintentar porque algunos grupos pueden haberse instalado correctamente.
+
+### Si se interrumpe el mantenimiento
+
+El asistente reserva `/var/lib/pacman/db.lck` durante la limpieza y comprueba su identidad antes de retirarlo. SIGTERM y SIGINT desencadenan la liberación. SIGKILL o un corte eléctrico pueden dejar un bloqueo huérfano. No hay recuperación automática.
+
+Antes de intervenir, detén los reintentos del temporizador y comprueba con `systemctl status ayusos-maintenance.service`, `ps aux` y `sudo fuser -v /var/lib/pacman/db.lck` si hay mantenimiento, Pacman, asistentes AUR u otros clientes de libalpm activos. Revisa el registro de Pacman y el diario del servicio. Que fuser no muestre un descriptor abierto no basta para demostrar que no hay una transacción. Si hay actividad o dudas, conserva el bloqueo. Solo cuando hayas descartado toda actividad y evitado nuevos arranques, un administrador puede retirar manualmente el bloqueo huérfano y comprobar la base con `sudo pacman -Dk` antes de reintentar la actualización completa. Restablece la preferencia anterior del temporizador.
