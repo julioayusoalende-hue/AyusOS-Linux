@@ -38,5 +38,13 @@ project=$PWD
 sed -n '/^install .*update\/src\/tray\/target/,/^chmod 755 .*notification.sh/p' branding/packages/build.sh > install-update.sh
 source install-update.sh
 grep -q 'doctor.py check' "$apps/usr/bin/arch-update"
-(cd branding/packages && makepkg --pkg ayusos-apps --noconfirm)
+# makepkg has no --pkg selector. Construct a test-only single package
+# using the production apps packaging function and unchanged metadata.
+mkdir -p packaging-lab
+sed -e 's/^pkgname=(ayusos-apps ayusos-branding)$/pkgname=(ayusos-apps)/' \
+    -e 's/^package_ayusos-apps() {/package() {/' \
+    branding/packages/PKGBUILD > packaging-lab/PKGBUILD
+grep -qx 'pkgname=(ayusos-apps)' packaging-lab/PKGBUILD
+grep -qx 'package() {' packaging-lab/PKGBUILD
+(cd packaging-lab && makepkg --noconfirm)
 (cd out && pacman -Qip ./*.pkg.tar.zst && sha256sum ./*.pkg.tar.zst >SHA256SUMS && cat SHA256SUMS)
