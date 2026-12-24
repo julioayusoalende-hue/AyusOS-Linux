@@ -1,0 +1,58 @@
+name: AyusOS Update terminal title validation
+on:
+  push:
+    branches: [ci/ayus-update-window-title]
+    paths: ['.github/workflows/title-lab.yml']
+permissions:
+  contents: read
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: fec2cc5a98bc4edb427f7479bf146edde45c8931
+          persist-credentials: false
+      - name: Native integrated regressions
+        run: |
+          set -eux
+          pacman -Syu --noconfirm --needed git python util-linux ghostty xorg-server-xvfb xorg-xauth xorg-xprop xdotool mesa dbus pacman-contrib ttf-dejavu
+          useradd -m tester
+          runuser -u tester -- bash tests/update-integrated.sh
+          echo NATIVE_TITLE_REGRESSIONS_PASS
+      - name: Read the actual Ghostty window title
+        shell: bash
+        run: |
+          set -euxo pipefail
+          dir=/home/tester/preview
+          install -d -o tester -g tester "$dir"
+          runuser -u tester -- git init -q "$dir/upstream"
+          runuser -u tester -- git -C "$dir/upstream" fetch --depth 1 https://github.com/CachyOS/cachy-update.git 2d83ba2360d3c646a45f008358dcf588ea8b9ac9
+          runuser -u tester -- git -C "$dir/upstream" checkout --detach FETCH_HEAD
+          runuser -u tester -- git -C "$dir/upstream" apply "$PWD/branding/apps/update-4.7.patch"
+          runuser -u tester -- python3 branding/apps/ayus-update/integrate.py "$dir/upstream/src"
+          chmod +x "$dir/upstream/src/arch-update.sh"
+          cat > "$dir/prove.sh" <<'SH'
+          #!/bin/bash
+          set -euxo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11 GSK_RENDERER=gl
+          export XDG_RUNTIME_DIR="$HOME/runtime" XDG_CONFIG_HOME="$HOME/config" XDG_STATE_HOME="$HOME/state"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          export ARCH_UPDATE_LIBDIR="$HOME/preview/upstream/src/lib"
+          ghostty --gtk-single-instance=false -e "$HOME/preview/upstream/src/arch-update.sh" --revisiones > "$HOME/ghostty.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$HOME/ghostty.log"' EXIT
+          for i in {1..30}; do
+            wid=$(xdotool search --name '^AyusOS Update$' 2>/dev/null | head -1 || true)
+            if [[ -n "$wid" ]]; then break; fi
+            sleep 1
+          done
+          test -n "$wid"
+          xprop -id "$wid" _NET_WM_NAME WM_NAME
+          test "$(xdotool getwindowname "$wid")" = 'AyusOS Update'
+          echo REAL_GHOSTTY_TITLE_PASS
+          SH
+          chmod +x "$dir/prove.sh"
+          runuser -u tester -- xvfb-run -a -s '-screen 0 1280x720x24' dbus-run-session -- bash "$dir/prove.sh"
