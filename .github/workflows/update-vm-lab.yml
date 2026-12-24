@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: update-test-packages
-          run-id: 51423809107
+          name: ayusos-paquetes-LAB-NO-PUBLICAR
+          run-id: 51449310945
           github-token: ${{ github.token }}
           path: candidate
       - name: Prepare temporary signed repository (never publish)
@@ -53,11 +53,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p lab results
+          sha256sum --strict -c candidate/SHA256SUMS-LAB
+          grep -F '29fb9fe45eb95ddaf33671643489278b8997118f' candidate/input.lock
           find candidate -name '*.pkg.tar.zst' -exec cp '{}' lab/ \;
           cd lab
-          printf '%s  %s\n' \
-            3e75c572c6fbf5fd248910ad605cefb50469343962c5ab9cfb8fdcd8cbfb356d ayusos-apps-2026.12.23.83.1-1-x86_64.pkg.tar.zst \
-            8aafe19a027e96b8e2d72c777c37e86ae07ba74b9b804e977db6dc05f57dc6b7 ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst | sha256sum -c
           # A signed inert package, two versions, confined to this throwaway repo.
           probe=$(mktemp -d)
           chown builder:builder "$probe"
@@ -236,8 +235,12 @@ jobs:
           awk -v server="$base" '/^\[[^]]+\]$/ && $0!="[options]" && !done {print "[ayus-lab]\nSigLevel = Required DatabaseRequired\nServer = " server "\n"; done=1} {print} END{if(!done)exit 1}' /etc/pacman.conf > /tmp/ayus-lab-pacman.conf
           root cp /etc/pacman.conf /etc/pacman.conf.before-lab
           root cp /tmp/ayus-lab-pacman.conf /etc/pacman.conf
-          root pacman -Syu --noconfirm ayus-lab/ayusos-apps ayus-lab/ayusos-control-center
-          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.83.1-1'
+          root pacman -Syu --noconfirm ayus-lab/ayusos-apps ayus-lab/ayusos-control-center ayus-lab/ayusos-branding ayus-lab/limine-snapper-sync ayus-lab/limine-editor
+          pacman -Q limine-snapper-sync; pacman -Q snap-pac || true
+          systemctl is-enabled limine-snapper-sync.service || true
+          systemctl is-active limine-snapper-sync.service || true
+          test "$(pacman -Q limine-snapper-sync)" = 'limine-snapper-sync 1.33.3-1'
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.999.1-1'
           test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
           pacman -Qkk ayusos-apps ayusos-control-center
           echo CANDIDATE_INSTALLED
@@ -387,6 +390,8 @@ jobs:
               root limine-snapper-list | tee /tmp/ayus-bootable-snapshots
               grep -Eq "^[[:space:]]*$preid[[:space:]]*│" /tmp/ayus-bootable-snapshots
               echo "AUTOMATIC_PRE_SNAPSHOT=$preid"
+              root stat "/.snapshots/$preid/snapshot/var/lib/pacman/db.lck" || true
+              root stat /var/lib/pacman/db.lck || true
               python3 /tmp/ayus-interactive.py restore "$preid" | tee /dev/fd/3
               echo LIMINE_RESTORE_COMMAND_PASS
           fi
@@ -431,10 +436,21 @@ jobs:
               test "$(cat /usr/share/ayus-vm-probe/version)" = 2
               echo EXT4_REBOOT_PERSISTENCE_PASS
           fi
-          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.83.1-1'
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.999.1-1'
           test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
           pacman -Qkk ayusos-apps ayusos-control-center
           pacman -Dk
+          if [[ $expected = btrfs ]]; then
+              pacman -Q limine-snapper-sync; pacman -Q snap-pac || true
+              systemctl is-enabled limine-snapper-sync.service || true
+              systemctl is-active limine-snapper-sync.service || true
+              systemctl status limine-snapper-sync.service --no-pager || true
+              stat /var/lib/pacman/db.lck || true
+              # The upstream watcher can clean a restored lock on startup. Observe but never delete it in the test.
+              for attempt in {1..15}; do [[ ! -e /var/lib/pacman/db.lck ]] && break; sleep 2; done
+              stat /var/lib/pacman/db.lck || true
+              systemctl status limine-snapper-sync.service --no-pager || true
+          fi
           test ! -e /var/lib/pacman/db.lck
           systemctl --user is-active arch-update.timer
           echo AYUS_REBOOT_PASS
