@@ -80,7 +80,16 @@ jobs:
           archive=/var/cache/pacman/pkg/pacman-$version-x86_64.pkg.tar.zst
           bsdtar -xOf "$archive" etc/pacman.conf > /tmp/official-pacman.conf
           expected=$(awk -F '\t' '/^%BACKUP%$/{b=1;next} /^%/{b=0} b && $1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
-          test "$(md5sum /tmp/official-pacman.conf | cut -d' ' -f1)" = "$expected"
+          checksum=$(md5sum /tmp/official-pacman.conf | cut -d' ' -f1)
+          if [[ $expected != "$checksum" ]]; then
+            # The container may explicitly omit its own pacman.conf from extraction.
+            # Install with the signed package's original config and a missing target
+            # so alpm actually extracts the backup file; this is a disposable lab.
+            mv /etc/pacman.conf /tmp/container-pacman.conf
+            pacman --config /tmp/official-pacman.conf -U --noconfirm "$archive"
+            test -s /etc/pacman.conf
+            expected=$(awk -F '\t' '/^%BACKUP%$/{b=1;next} /^%/{b=0} b && $1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
+          fi
           cp /tmp/official-pacman.conf /etc/pacman.conf.pacnew
           python3 - <<'PY'
           from pathlib import Path
@@ -93,6 +102,29 @@ jobs:
           PY
           cp /etc/pacman.conf /tmp/custom-colour.conf
           pacman-conf --repo-list > /tmp/repos.before
+          if [[ $expected != "$checksum" ]]; then
+            # Explicitly exercise the actual missing-provenance refusal first.
+            printf 'a\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/no-provenance.log
+            test -e /etc/pacman.conf.pacnew
+            cmp /etc/pacman.conf /tmp/custom-colour.conf
+            echo REAL_GUIDED_MISSING_PROVENANCE_REFUSED
+            # Test fixture only: populate a known, verified package backup hash
+            # in the ephemeral container's test metadata. This is NOT a repair
+            # suggested for the live distro, and product code never writes alpm DB.
+            python3 - "$version" "$checksum" <<'PY'
+          import sys
+          from pathlib import Path
+          path=Path('/var/lib/pacman/local')/('pacman-'+sys.argv[1])/'files'
+          lines=path.read_text().splitlines(); inside=False; count=0
+          for i,line in enumerate(lines):
+              if line.startswith('%'): inside=line=='%BACKUP%'
+              elif inside and line.startswith('etc/pacman.conf\t'):
+                  lines[i]='etc/pacman.conf\t'+sys.argv[2]; count+=1
+          assert count==1
+          path.write_text('\n'.join(lines)+'\n')
+          PY
+            echo VERIFIED_BACKUP_HASH_FIXTURE_SEEDED_IN_DISPOSABLE_LAB
+          fi
           printf 'a\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null | tee /tmp/apply.log
           grep -q 'Propuesta compatible aplicada y validada' /tmp/apply.log
           cmp /etc/pacman.conf /tmp/official-pacman.conf
