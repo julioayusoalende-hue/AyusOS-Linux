@@ -235,7 +235,8 @@ jobs:
           awk -v server="$base" '/^\[[^]]+\]$/ && $0!="[options]" && !done {print "[ayus-lab]\nSigLevel = Required DatabaseRequired\nServer = " server "\n"; done=1} {print} END{if(!done)exit 1}' /etc/pacman.conf > /tmp/ayus-lab-pacman.conf
           root cp /etc/pacman.conf /etc/pacman.conf.before-lab
           root cp /tmp/ayus-lab-pacman.conf /etc/pacman.conf
-          root pacman -Syu --noconfirm ayus-lab/ayusos-apps ayus-lab/ayusos-control-center ayus-lab/ayusos-branding ayus-lab/limine-snapper-sync ayus-lab/limine-editor
+          root install -d -m755 /var/cache/pacman/ayus-lab
+          root pacman -Syu --cachedir /var/cache/pacman/ayus-lab --noconfirm ayus-lab/ayusos-apps ayus-lab/ayusos-control-center ayus-lab/ayusos-branding ayus-lab/limine-snapper-sync ayus-lab/limine-editor
           pacman -Q limine-snapper-sync; pacman -Q snap-pac || true
           systemctl is-enabled limine-snapper-sync.service || true
           systemctl is-active limine-snapper-sync.service || true
