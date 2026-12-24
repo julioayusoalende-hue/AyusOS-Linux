@@ -33,7 +33,7 @@ jobs:
           install -Dm644 branding/packages/zz-ayusos-safe-revisions.hook /usr/share/libalpm/hooks/zz-ayusos-safe-revisions.hook
           test "$(pacman-conf DBPath | sed 's@/$@@')" = /var/lib/pacman
           # The action runner cannot create network namespaces for alpm hooks.
-          sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
+          sed -i '/^[[:space:]]*DisableSandboxNetwork[[:space:]]*$/d' /etc/pacman.conf
           mkdir -p /home/tester/probe
           cat > /home/tester/probe/PKGBUILD <<'PKG'
           pkgname=ayus-review-ci-fixture
@@ -73,11 +73,13 @@ jobs:
           echo REAL_GUIDED_KEEP_PASS
           # Obtain the actual installed package's official backup file. This
           # is a disposable CI container; no user or production config is used.
-          pacman -Swdd --noconfirm pacman
+          # The stripped container base database has a (null) backup hash.
+          # Reinstall the signed official package to populate real alpm backup metadata.
+          pacman -S --noconfirm pacman
           version=$(pacman -Q pacman | cut -d' ' -f2)
           archive=/var/cache/pacman/pkg/pacman-$version-x86_64.pkg.tar.zst
           bsdtar -xOf "$archive" etc/pacman.conf > /tmp/official-pacman.conf
-          expected=$(awk -F '\t' '$1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
+          expected=$(awk -F '\t' '/^%BACKUP%$/{b=1;next} /^%/{b=0} b && $1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
           test "$(md5sum /tmp/official-pacman.conf | cut -d' ' -f1)" = "$expected"
           cp /tmp/official-pacman.conf /etc/pacman.conf.pacnew
           python3 - <<'PY'
