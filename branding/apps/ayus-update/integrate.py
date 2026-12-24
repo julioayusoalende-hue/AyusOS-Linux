@@ -22,6 +22,14 @@ if [[ $LANG == es* && ${LC_ALL:-$LC_MESSAGES} == C* ]]; then
     unset LC_ALL
     export LC_MESSAGES="$LANG"
 fi
+# Ghostty and other terminals default to the executable name (arch-update).
+# Change only the visible title of interactive sessions; retain the internal ID.
+case "$option" in
+    ""|-d|--devel|--avanzado|--revisiones|-s|--services)
+        if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
+            printf '\\033]2;AyusOS Update\\007'
+        fi ;;
+esac
 ayus_mode=auto
 case "$option" in
     --avanzado) ayus_mode=advanced; option="" ;;

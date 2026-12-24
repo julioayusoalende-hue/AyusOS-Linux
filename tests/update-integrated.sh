@@ -55,7 +55,7 @@ run() {
 }
 run_tty() {
     local expected=$1 answers=$2 rc=0
-    printf '%s\n' "$answers" | timeout 20 script -qec 'ayusos-app update' /dev/null > "$tmp/out" 2>&1 || rc=$?
+    printf '%s\n' "$answers" | TERM=xterm-256color timeout 20 script -qec "ayusos-app update ${3:-}" /dev/null > "$tmp/out" 2>&1 || rc=$?
     if [[ $rc != "$expected" ]]; then cat "$tmp/out"; echo "expected $expected, got $rc"; exit 1; fi
 }
 assert_no_restart() {
@@ -159,8 +159,14 @@ for version in 45 47; do
     # Exercise the actual terminal entry with an allocated PTY, mocked systemctl
     # and escalation. Exclude display managers, duplicate/invalid selections.
     export SERVICES=$'\'demo.service\'\n\'other.service\'\n\'sddm.service\'\n\'display-manager.service\'\n\'demo.service\''
+    # Terminal title is exactly branded, and never contaminates timer/redirected output.
+    run 0 --check
+    if grep -Fq $'\033]2;AyusOS Update\007' "$tmp/out"; then exit 1; fi
+    run_tty 0 '' --check
+    if grep -Fq $'\033]2;AyusOS Update\007' "$tmp/out"; then exit 1; fi
     : > "$tmp/admin"
     run_tty 0 $'y\n9\n00\n0 2\n2 2\n\n'
+    grep -Fq $'\033]2;AyusOS Update\007' "$tmp/out"
     grep -q 'Selección no válida' "$tmp/out"
     [[ $(grep -c '^systemctl restart -- other.service$' "$tmp/admin") == 1 ]]
     if grep -Eq '^systemctl restart -- (sddm|display-manager|demo)[.]service' "$tmp/admin"; then exit 1; fi
@@ -172,6 +178,7 @@ for version in 45 47; do
     run_tty 0 $'y\n\n\n'
     assert_no_restart
     run 0 <<< $'y\n0'
+    if grep -Fq $'\033]2;AyusOS Update\007' "$tmp/out"; then exit 1; fi
     assert_no_restart
     CONTAINER=0 run_tty 0 $'y\n0\n\n'
     assert_no_restart
