@@ -1,0 +1,79 @@
+--- a/src/main/java/org/limine/snapper/processes/SnapshotManager.java
++++ b/src/main/java/org/limine/snapper/processes/SnapshotManager.java
+@@ -9,6 +9,9 @@
+ import org.limine.snapper.objects.*;
+ 
+ import java.io.File;
++import java.io.IOException;
++import java.nio.file.*;
++import java.util.Map;
+ import java.util.*;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+@@ -421,6 +424,42 @@
+     /**
+      * Restoration process
+      */
++    // AyusOS: a pre-transaction snapshot can contain the lock held by
++    // libalpm when snap-pac ran. Remove it only from the detached clone, never
++    // from the running system, the selected snapshot, or the backup.
++    static boolean clearDetachedPacmanLock(Path detached, String activePath) {
++        try {
++            Path root = detached.toAbsolutePath().normalize();
++            Path active = Path.of(activePath).toAbsolutePath().normalize();
++            if (!active.equals(Path.of("/run/lss/@")) || !root.getParent().equals(active.getParent())
++                    || !root.getFileName().toString().startsWith("@_lss_")) return false;
++            Path dir = root;
++            for (String segment : List.of("", "var", "lib", "pacman")) {
++                if (!segment.isEmpty()) dir = dir.resolve(segment);
++                Map<String, Object> meta;
++                try { meta = Files.readAttributes(dir, "unix:mode,uid", LinkOption.NOFOLLOW_LINKS); }
++                catch (NoSuchFileException absent) { return true; }
++                int mode = (Integer) meta.get("mode");
++                if ((mode & 0170000) != 0040000 || (Integer) meta.get("uid") != 0 || (mode & 0022) != 0) return false;
++            }
++            Path lock = dir.resolve("db.lck");
++            Map<String, Object> meta;
++            try { meta = Files.readAttributes(lock, "unix:mode,uid,nlink,size", LinkOption.NOFOLLOW_LINKS); }
++            catch (NoSuchFileException absent) { return true; }
++            int mode = (Integer) meta.get("mode");
++            if ((mode & 0170000) != 0100000 || (Integer) meta.get("uid") != 0 ||
++                    (Integer) meta.get("nlink") != 1 || (Long) meta.get("size") != 0L || (mode & 0022) != 0) return false;
++            Files.delete(lock);
++            System.out.println("AyusOS: stale Pacman lock removed from detached restore clone.");
++            return true;
++        } catch (IOException | RuntimeException error) {
++            // Fail closed; restoration remains possible, but unusual paths or
++            // permissions require a human to review the resulting lock.
++            System.err.println("AyusOS: cannot inspect detached Pacman lock: " + error.getMessage());
++            return false;
++        }
++    }
++
+     public SnapshotEntry restore(Manifest manifest, LimineReader limine, RestoreContext restoreContext) {
+         int snapshotID = restoreContext.snapshotEntry().snapperEntry().snapshotID();
+ 
+@@ -542,7 +581,6 @@
+         } else {
+             // Restore the snapshot in any (default or custom) Snapper layout.
+             commands = List.of(
+-                    "btrfs subvolume snapshot '" + fullSnapshotIDPath + "' '" + newSubvolumePath + "'",
+                     "mv '" + fullSubvolumePath + "' '" + backupSubvolumePath + "'",
+                     "mv '" + newSubvolumePath + "' '" + fullSubvolumePath + "'"
+             );
+@@ -556,6 +594,15 @@
+ 
+         // Time to start to restore.
+         Utility.infoMessage(Messages.get("info.restoring-snapshot", snapshotID));
++        if (RestoreMethod.REPLACE == Config.RESTORE_METHOD) {
++            if (!Utility.runCommands(List.of("btrfs subvolume snapshot '" + fullSnapshotIDPath + "' '" + newSubvolumePath + "'"), true, true, true, true)) {
++                Utility.errorMessage(Messages.get("text.failed-restore"));
++                return null;
++            }
++            if (!clearDetachedPacmanLock(Path.of(newSubvolumePath), fullSubvolumePath)) {
++                System.err.println("AyusOS: detached Pacman lock not changed; review manually if required.");
++            }
++        }
+         if (!Utility.runCommands(commands, true, true, true, true)) {
+             if (RestoreMethod.REPLACE == Config.RESTORE_METHOD) {
+                 // The restore fails, then "backup" subvolume should be moved back to the correct location.
