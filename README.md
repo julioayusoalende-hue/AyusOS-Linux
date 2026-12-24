@@ -10,6 +10,8 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 **[Descargar AyusOS Linux 1.5 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery)**
 
+**[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian)
+
 [Probar desde un USB](#probar-desde-un-usb) · [Capturas](#ayusos-en-imágenes) · [El escritorio](#el-escritorio) · [AiO Debian GUI](#aio-debian-gui) · [Construir la ISO](#construir-la-iso) · [Soporte y errores](https://github.com/julioayusoalende-hue/AyusOS-Linux/issues)
 
 </div>
