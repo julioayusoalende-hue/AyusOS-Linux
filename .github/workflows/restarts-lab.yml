@@ -1,0 +1,169 @@
+name: AyusOS interactive restart validation
+on:
+  push:
+    branches: [ci/ayus-interactive-restarts]
+    paths: ['.github/workflows/restarts-lab.yml']
+permissions:
+  contents: read
+jobs:
+  integrated-arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 7d9d31ac5687b871048be7440b56e9ac6eba194a
+          persist-credentials: false
+      - name: Test exact candidate on native Arch
+        run: |
+          set -eux
+          pacman -Syu --needed --noconfirm git python util-linux
+          useradd -m tester
+          runuser -u tester -- bash tests/ayus-update.sh
+          runuser -u tester -- bash tests/update-integrated.sh
+          echo NATIVE_ARCH_INTEGRATED_PASS
+  real-systemd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 7d9d31ac5687b871048be7440b56e9ac6eba194a
+          persist-credentials: false
+      - name: Boot verified disposable Arch VM
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -c /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils ovmf
+          sudo chmod 666 /dev/kvm
+          mkdir lab
+          cd lab
+          name=Arch-Linux-x86_64-cloudimg-20261215.640028.qcow2
+          curl -fL --retry 3 --max-time 480 -o guest.qcow2 "https://geo.mirror.pkgbuild.com/images/v20261215.640028/$name"
+          printf '%s  guest.qcow2\n' 3de1de012f79d1a1f7b06be245563f37074f02502361016419e3dcb35e64cb29 | sha256sum -c
+          qemu-img resize guest.qcow2 +10G
+          ssh-keygen -q -t ed25519 -N '' -f labkey
+          cat > user-data <<EOF
+          #cloud-config
+          users:
+            - name: tester
+              shell: /bin/bash
+              lock_passwd: true
+              groups: [wheel]
+              sudo: ALL=(ALL) NOPASSWD:ALL
+              ssh_authorized_keys:
+                - $(cat labkey.pub)
+          EOF
+          printf 'instance-id: ayus-restart-lab\nlocal-hostname: ayus-restart-lab\n' > meta-data
+          cloud-localds seed.img user-data meta-data
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 -accel kvm -machine q35 -cpu host -smp 2 -m 2560 -display none -serial file:serial.log -daemonize -pidfile guest.pid \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
+            -drive file=guest.qcow2,if=virtio,format=qcow2 -drive file=seed.img,if=virtio,format=raw,readonly=on \
+            -netdev user,id=net,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net
+          cat > remote <<'SH'
+          #!/bin/bash
+          cd "$(dirname "$0")"
+          exec ssh -q -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$PWD/known_hosts" -o LogLevel=ERROR -i "$PWD/labkey" -p 2222 "$@"
+          SH
+          chmod +x remote
+          for i in {1..120}; do if ./remote tester@127.0.0.1 'true'; then break; fi; sleep 3; done
+          ./remote tester@127.0.0.1 'cloud-init status --wait; test "$(hostname)" = ayus-restart-lab; systemd-detect-virt --vm'
+      - name: Exercise actual service detection, restart and reboot commands
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd lab
+          ./remote tester@127.0.0.1 'sudo pacman -Syu --needed --noconfirm archlinux-contrib polkit dbus'
+          ./remote tester@127.0.0.1 'cat > ~/automatic.sh' < ../branding/apps/ayus-update/automatic.sh
+          ./remote tester@127.0.0.1 'bash -s' <<'GUEST'
+          set -euo pipefail
+          sudo install -d /usr/local/lib/ayus-restart-lab
+          for fixture in one two; do
+            sudo install -m755 /usr/bin/sleep "/usr/local/lib/ayus-restart-lab/$fixture"
+            printf '[Unit]\nDescription=Disposable restart test %s\n[Service]\nExecStart=/usr/local/lib/ayus-restart-lab/%s infinity\n' "$fixture" "$fixture" | sudo tee "/etc/systemd/system/ayus-restart-$fixture.service" >/dev/null
+          done
+          sudo systemctl daemon-reload
+          sudo systemctl start ayus-restart-one.service ayus-restart-two.service
+          for fixture in one two; do
+            sudo install -m755 /usr/bin/sleep "/usr/local/lib/ayus-restart-lab/$fixture.new"
+            sudo mv -f "/usr/local/lib/ayus-restart-lab/$fixture.new" "/usr/local/lib/ayus-restart-lab/$fixture"
+          done
+          # Remote SSH is not a local graphical session. For this disposable VM only,
+          # authorize the test user to reboot through normal logind/polkit, not sudo or force.
+          sudo install -d /etc/polkit-1/rules.d
+          cat <<'RULE' | sudo tee /etc/polkit-1/rules.d/49-ayus-test-reboot.rules >/dev/null
+          polkit.addRule(function(action, subject) {
+              if (subject.user == 'tester' && (action.id == 'org.freedesktop.login1.reboot' || action.id == 'org.freedesktop.login1.reboot-multiple-sessions')) return polkit.Result.YES;
+          });
+          RULE
+          sudo systemctl start polkit.service
+          cat > ~/driver <<'DRIVER'
+          #!/bin/bash
+          source "$HOME/automatic.sh"
+          statedir="$HOME/state"; mkdir -p "$statedir"
+          su_cmd=sudo
+          main_msg() { printf '%s\n' "$*"; }
+          if [[ $1 == services ]]; then
+              services=$(ayus_service_candidates) || exit 1
+              printf 'Native detected: %s\n' "$services"
+              services=$(grep -E '^ayus-restart-(one|two)[.]service$' <<< "$services" | sort)
+              [[ -n "$services" ]] || exit 1
+              ayus_restart_prompt false "$services"
+          else
+              ayus_reboot_pending || exit 1
+              ayus_restart_prompt true ''
+          fi
+          DRIVER
+          chmod +x ~/driver
+          GUEST
+          id() { ./remote tester@127.0.0.1 "systemctl show -p InvocationID --value ayus-restart-$1.service"; }
+          one=$(id one); two=$(id two)
+          test -n "$one"; test -n "$two"
+          printf '\n' | timeout 30 ./remote -tt tester@127.0.0.1 '~/driver services' | tee defer.log
+          grep -q 'ayus-restart-two.service' defer.log
+          test "$(id one)" = "$one" && test "$(id two)" = "$two"
+          printf '1\n' | timeout 30 ./remote -tt tester@127.0.0.1 '~/driver services' | tee select.log
+          grep -q 'Servicio reiniciado: ayus-restart-one.service' select.log
+          test "$(id one)" != "$one" && test "$(id two)" = "$two"
+          printf '0\n' | timeout 30 ./remote -tt tester@127.0.0.1 '~/driver services' | tee all.log
+          grep -q 'Servicio reiniciado: ayus-restart-two.service' all.log
+          test "$(id two)" != "$two"
+          echo REAL_SERVICE_RESTART_PASS
+          ./remote tester@127.0.0.1 'sudo touch /run/reboot-required'
+          boot=$(./remote tester@127.0.0.1 'cat /proc/sys/kernel/random/boot_id')
+          printf 'n\n' | timeout 30 ./remote -tt tester@127.0.0.1 '~/driver reboot' | tee defer-reboot.log
+          grep -q 'Reinicio del equipo aplazado' defer-reboot.log
+          test "$(./remote tester@127.0.0.1 'cat /proc/sys/kernel/random/boot_id')" = "$boot"
+          set +e
+          printf 's\n' | timeout 40 ./remote -tt tester@127.0.0.1 '~/driver reboot' | tee reboot.log
+          rc=${PIPESTATUS[1]}
+          set -e
+          [[ $rc == 0 || $rc == 255 ]]
+          grep -q 'Reinicio del equipo solicitado por el usuario' reboot.log
+          for i in {1..120}; do
+            new=$(./remote tester@127.0.0.1 'cat /proc/sys/kernel/random/boot_id' || true)
+            if [[ -n $new && $new != "$boot" ]]; then break; fi
+            sleep 3
+          done
+          test -n "$new" && test "$new" != "$boot"
+          echo REAL_SYSTEM_REBOOT_PASS
+      - name: Preserve laboratory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: restart-lab-logs
+          path: |
+            lab/serial.log
+            lab/defer.log
+            lab/select.log
+            lab/all.log
+            lab/defer-reboot.log
+            lab/reboot.log
+          retention-days: 7
+      - name: Clean temporary VM
+        if: always()
+        run: if test -f lab/guest.pid; then kill "$(cat lab/guest.pid)" || true; fi
