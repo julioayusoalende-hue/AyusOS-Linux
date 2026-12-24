@@ -24,7 +24,14 @@ flatpak)
         update) exit "${META:-0}";;
     esac;;
 column) cat;;
-sudo) echo "$*" >> "$HOME/admin"; exit "${INSTALL:-0}";;
+sudo) echo "$*" >> "$HOME/admin"
+    case $1 in
+        checkservices) printf '%s\n' "${SERVICES:-}"; exit "${SERVICE_SCAN:-0}";;
+        systemctl) exit "${RESTART_FAIL:-0}";;
+        *) exit "${INSTALL:-0}";;
+    esac;;
+systemctl) echo "systemctl $*" >> "$HOME/admin"; exit "${REBOOT_FAIL:-0}";;
+systemd-detect-virt) exit "${CONTAINER:-1}";;
 pacman) echo 'linux 1';;
 pacman-conf) echo /tmp;;
 df) printf 'head\na b c 5000000\n';;
@@ -35,7 +42,7 @@ doctor) exit "${DOCTOR:-0}";;
 esac
 MOCK
 chmod +x "$tmp/bin/mock"
-for name in checkupdates paru flatpak column sudo pacman pacman-conf df curl htmlq pacdiff doctor; do
+for name in checkupdates paru flatpak column sudo pacman pacman-conf df curl htmlq pacdiff doctor systemctl systemd-detect-virt; do
     ln -s mock "$tmp/bin/$name"
 done
 sed 's|upstream=/usr/bin/arch-update$|upstream="$HOME/bin/arch-update"|' "$project/archiso/airootfs/usr/local/bin/ayusos-app" > "$tmp/bin/ayusos-app"
@@ -45,6 +52,14 @@ run() {
     shift
     ayusos-app update "$@" >"$tmp/out" 2>&1 || rc=$?
     if [[ $rc != "$expected" ]]; then cat "$tmp/out"; echo "expected $expected, got $rc"; exit 1; fi
+}
+run_tty() {
+    local expected=$1 answers=$2 rc=0
+    printf '%s\n' "$answers" | timeout 20 script -qec 'ayusos-app update' /dev/null > "$tmp/out" 2>&1 || rc=$?
+    if [[ $rc != "$expected" ]]; then cat "$tmp/out"; echo "expected $expected, got $rc"; exit 1; fi
+}
+assert_no_restart() {
+    if grep -Eq '^systemctl (reboot|restart)' "$tmp/admin"; then cat "$tmp/admin"; exit 1; fi
 }
 [[ $# == 0 || $# == 2 ]] || exit 2
 for version in 45 47; do
@@ -66,6 +81,9 @@ for version in 45 47; do
     for script in "$dir"/src/{arch-update.sh,lib/*.sh}; do bash -n "$script"; done
     export ARCH_UPDATE_LIBDIR=$dir/src/lib XDG_STATE_HOME="$dir/custom state"
     sed -i "s|/usr/bin/pacdiff|$tmp/bin/pacdiff|" "$ARCH_UPDATE_LIBDIR/review.py"
+    # Model reboot state without touching /run or the host's running kernel.
+    touch "$tmp/kernel-present"
+    sed -i "s|/run/reboot-required|$tmp/reboot-required|; s|/usr/lib/modules/\$(uname -r)/vmlinuz|$tmp/kernel-present|; s|/var/lib/pacman/db.lck|$tmp/pacman.lock|" "$ARCH_UPDATE_LIBDIR/automatic.sh"
     sed '/^\s*source ".*full_upgrade[.]sh"$/i\    doctor check || exit 1' "$dir/src/arch-update.sh" > "$tmp/bin/arch-update"
     chmod +x "$tmp/bin/arch-update"
     state=$XDG_STATE_HOME/arch-update
@@ -138,5 +156,54 @@ for version in 45 47; do
     [[ -e $state/revision.incompleta ]]
     run 0 --revisiones </dev/null
     [[ ! -e $state/revision.incompleta ]]
-    echo "OK $revision"
+    # Exercise the actual terminal entry with an allocated PTY, mocked systemctl
+    # and escalation. Exclude display managers, duplicate/invalid selections.
+    export SERVICES=$'\'demo.service\'\n\'other.service\'\n\'sddm.service\'\n\'display-manager.service\'\n\'demo.service\''
+    : > "$tmp/admin"
+    run_tty 0 $'y\n9\n00\n0 2\n2 2\n\n'
+    grep -q 'Selección no válida' "$tmp/out"
+    [[ $(grep -c '^systemctl restart -- other.service$' "$tmp/admin") == 1 ]]
+    if grep -Eq '^systemctl restart -- (sddm|display-manager|demo)[.]service' "$tmp/admin"; then exit 1; fi
+    grep -q '^checkservices -F -P -R -L -S ' "$tmp/admin"
+    : > "$tmp/admin"
+    run_tty 0 $'y\n0\n\n'
+    [[ $(grep -c '^systemctl restart --' "$tmp/admin") == 2 ]]
+    : > "$tmp/admin"
+    run_tty 0 $'y\n\n\n'
+    assert_no_restart
+    run 0 <<< $'y\n0'
+    assert_no_restart
+    CONTAINER=0 run_tty 0 $'y\n0\n\n'
+    assert_no_restart
+    SCAN=1 run_tty 5 $'y\n0\n\n'
+    assert_no_restart
+    SERVICE_SCAN=1 run_tty 0 $'y\n0\n\n'
+    assert_no_restart
+    touch "$tmp/pacman.lock"
+    run_tty 0 $'y\n0\n\n'
+    assert_no_restart
+    rm "$tmp/pacman.lock"
+    RESTART_FAIL=1 run_tty 11 $'y\n1\n\n'
+    grep -q 'No se pudo reiniciar: demo.service' "$tmp/out"
+    : > "$tmp/admin"
+    touch "$tmp/reboot-required"
+    run_tty 0 $'y\ns\n\n'
+    grep -qx 'systemctl reboot' "$tmp/admin"
+    if grep -q '^systemctl restart' "$tmp/admin"; then exit 1; fi
+    : > "$tmp/admin"
+    run_tty 0 $'y\n\n1\n\n'
+    grep -qx 'systemctl restart -- demo.service' "$tmp/admin"
+    if grep -q '^systemctl reboot' "$tmp/admin"; then exit 1; fi
+    : > "$tmp/admin"
+    run_tty 0 $'y\n\n\n\n'
+    assert_no_restart
+    run 0 <<< $'y\ns'
+    assert_no_restart
+    SCAN=1 run_tty 5 $'y\ns\n\n'
+    assert_no_restart
+    REBOOT_FAIL=1 run_tty 6 $'y\ns\n\n'
+    grep -q 'No se pudo reiniciar el equipo' "$tmp/out"
+    rm "$tmp/reboot-required"
+    unset SERVICES
+    echo "OK $revision · reinicios interactivos"
 done

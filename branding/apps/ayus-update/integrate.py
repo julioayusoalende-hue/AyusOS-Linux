@@ -47,9 +47,10 @@ edit(full,'source "${libdir}/update.sh"','''if ! ayus_pre; then quit_msg; exit 5
 edit(full,'date +%Y-%m-%d > "${statedir}/last_update_run"','''if [[ -z $error_during_update ]]; then date +%Y-%m-%d > "$statedir/last_update_run"; fi''')
 edit(full,'# Source the "orphan_packages" library','''if [[ $ayus_mode == auto ]]; then
     ayus_finish
+    ayus_finish_status=$?
     quit_msg
     if [[ -n $error_during_update ]]; then exit 5; fi
-    exit 0
+    exit "$ayus_finish_status"
 fi
 # Source the "orphan_packages" library''')
 full.write_text(full.read_text().replace('#source "${libdir}/pacnew_files.sh"','source "${libdir}/pacnew_files.sh"'))

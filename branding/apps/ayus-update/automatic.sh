@@ -25,8 +25,90 @@ ayus_pre() {
     fi
     return 0
 }
+# Only offer disruptive actions in an interactive, successful update session.
+# Retain the upstream checkservices exclusions (display managers log users out).
+ayus_service_candidates() {
+    local output line unit ignored
+    local quoted="^'([[:alnum:]_.:@-]+[.]service)'$"
+    local bare='^[[:alnum:]_.:@-]+[.]service$'
+    local -a exclude=(display-manager.service gdm.service plasmalogin.service sddm.service
+        lightdm.service lxdm.service slim.service xdm.service greetd.service nodm.service ly.service lemurs.service)
+    local -a args=() candidates=()
+    for unit in "${exclude[@]}"; do args+=(-i "$unit"); done
+    output=$("${su_cmd}" checkservices -F -P -R -L -S "${args[@]}" 2>/dev/null) || return 1
+    while IFS= read -r line; do
+        if [[ $line =~ $quoted ]]; then unit=${BASH_REMATCH[1]}
+        elif [[ $line =~ $bare ]]; then unit=$line
+        else continue; fi
+        [[ $unit != -* ]] || continue
+        for ignored in "${exclude[@]}"; do [[ $unit != "$ignored" ]] || continue 2; done
+        for ignored in "${candidates[@]}"; do [[ $unit != "$ignored" ]] || continue 2; done
+        candidates+=("$unit")
+    done <<< "$output"
+    if (( ${#candidates[@]} )); then printf '%s\n' "${candidates[@]}"; fi
+}
+ayus_reboot_pending() {
+    [[ -e /run/reboot-required || ! -f /usr/lib/modules/$(uname -r)/vmlinuz ]]
+}
+ayus_restart_safe() {
+    if [[ -e /var/lib/pacman/db.lck ]]; then
+        ayus_log 'Pacman está ocupado. Aplaza el reinicio hasta que termine.'
+        return 1
+    fi
+    return 0
+}
+ayus_restart_prompt() {
+    local reboot=$1 services=$2 answer index unit duplicate item failed=0
+    local -a available=() selected=() choices=()
+    [[ -t 0 && -t 1 && -z $error_during_update ]] || return 0
+    command -v systemctl >/dev/null || return 0
+    if ! command -v systemd-detect-virt >/dev/null || systemd-detect-virt --container --quiet; then return 0; fi
+    ayus_restart_safe || return 0
+    if [[ $reboot == true ]]; then
+        if read -r -p 'Guarda tu trabajo. ¿Reiniciar el equipo ahora? [s/N] ' answer && [[ $answer == [sSyY] ]]; then
+            ayus_restart_safe || return 0
+            ayus_log 'Reinicio del equipo solicitado por el usuario.'
+            if systemctl reboot; then return 0; fi
+            ayus_log 'No se pudo reiniciar el equipo. Inténtalo desde el menú del sistema.'
+            return 6
+        fi
+        ayus_log 'Reinicio del equipo aplazado.'
+    fi
+    [[ -n $services ]] || return 0
+    mapfile -t available <<< "$services"
+    main_msg 'Servicios pendientes de reinicio'
+    for index in "${!available[@]}"; do printf '%s - %s\n' "$((index+1))" "${available[index]}"; done
+    while true; do
+        echo 'Reiniciar servicios puede interrumpir temporalmente sus conexiones.'
+        if ! read -r -a choices -p 'Elige los números separados por espacios, 0 para todos, o Intro para aplazar: '; then return 0; fi
+        (( ${#choices[@]} )) || return 0
+        if [[ ${#choices[@]} == 1 && ${choices[0]} == 0 ]]; then selected=("${available[@]}"); break; fi
+        selected=()
+        for index in "${choices[@]}"; do
+            if [[ ! $index =~ ^[1-9][0-9]{0,5}$ ]] || (( index > ${#available[@]} )); then
+                echo 'Selección no válida.'
+                continue 2
+            fi
+            unit=${available[index-1]}
+            duplicate=false
+            for item in "${selected[@]}"; do if [[ $item == "$unit" ]]; then duplicate=true; break; fi; done
+            [[ $duplicate == true ]] || selected+=("$unit")
+        done
+        break
+    done
+    for unit in "${selected[@]}"; do
+        ayus_restart_safe || return 11
+        if "${su_cmd}" systemctl restart -- "$unit"; then
+            ayus_log "Servicio reiniciado: $unit"
+        else
+            ayus_log "No se pudo reiniciar: $unit. Revisa su estado."
+            failed=1
+        fi
+    done
+    (( failed == 0 )) || return 11
+}
 ayus_finish() {
-    local after services current number
+    local after services="" current number reboot=false
     echo
     main_msg 'AyusOS Update · Resumen'
     if [[ -n $error_during_update ]]; then
@@ -48,11 +130,12 @@ ayus_finish() {
         ayus_log 'Sin verificación de instantánea para esta operación.'
     fi
     if [[ -n $packages_updated ]]; then
-        if services=$("${su_cmd}" checkservices -F -P -R -L -S 2>/dev/null); then
-            if [[ $services == *.service* ]]; then
+        if services=$(ayus_service_candidates); then
+            if [[ -n $services ]]; then
                 ayus_log 'Hay servicios pendientes de reinicio. Guarda tu trabajo y reinicia cuando puedas.'
             fi
         else
+            services=""
             ayus_log 'No se pudo comprobar si hay servicios pendientes de reinicio.'
         fi
     fi
@@ -60,9 +143,11 @@ ayus_finish() {
         ayus_log 'No se pudo revisar la configuración. Abre Revisiones para reintentar.'
         error_during_update=true
     fi
-    if [[ -e /run/reboot-required || ! -f /usr/lib/modules/$(uname -r)/vmlinuz ]]; then
+    if ayus_reboot_pending; then
+        reboot=true
         ayus_log 'Reinicio recomendado para completar los cambios. Guarda tu trabajo primero.'
-    elif [[ $services != *.service* ]]; then
+    else
         ayus_log 'No se detectó un reinicio pendiente del núcleo.'
     fi
+    ayus_restart_prompt "$reboot" "$services"
 }
