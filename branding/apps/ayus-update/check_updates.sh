@@ -64,8 +64,20 @@ aur_rc=0
 if [[ -n $ayus_missing_aur ]]; then
     aur_rc=127
 elif [[ -z $no_aur && -n $aur_helper ]]; then
-    aur_packages=$(LC_ALL=C timeout "$update_check_timeout" "$aur_helper" --color never "${devel_flag[@]}" -Qua </dev/null) || aur_rc=$?
-    aur_packages=$(awk -v short="$no_version" 'NF && $NF!="[ignored]" {$1=$1; print (short!="" ? $1 : $0)}' <<< "$aur_packages")
+    # Paru's -Qua returns 1 when no upgrades are available, even after a
+    # successful query (src/query.rs). Actual errors may also return 1, so
+    # accept only the silent, empty result; retain any diagnostic and cache.
+    if aur_stderr=$(mktemp "$statedir/aur-query.XXXXXX"); then
+        aur_packages=$(LC_ALL=C timeout "$update_check_timeout" "$aur_helper" --color never "${devel_flag[@]}" -Qua </dev/null 2>"$aur_stderr") || aur_rc=$?
+        if [[ ${aur_helper##*/} == paru && $aur_rc == 1 && -z $aur_packages && ! -s $aur_stderr ]]; then
+            aur_rc=0
+        fi
+        cat -- "$aur_stderr" >&2
+        rm -f -- "$aur_stderr"
+        aur_packages=$(awk -v short="$no_version" 'NF && $NF!="[ignored]" {$1=$1; print (short!="" ? $1 : $0)}' <<< "$aur_packages")
+    else
+        aur_rc=1
+    fi
 fi
 ((aur_rc == 0)) && ayus_save aur "$aur_packages" || failed+=("AUR ($aur_rc)")
 

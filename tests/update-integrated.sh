@@ -14,6 +14,7 @@ cat > "$tmp/bin/mock" <<'MOCK'
 case ${0##*/} in
 checkupdates) [[ $P != 0 ]] || echo 'linux 1 -> 2'; exit "$P";;
 paru) [[ $* != *-Sua* ]] || exit "${INSTALL_AUR:-0}"
+      [[ -z ${AUR_ERR:-} ]] || printf '%s\n' "$AUR_ERR" >&2
       [[ -z $AUR ]] || echo "$AUR"; exit "$A";;
 flatpak)
     case $1 in
@@ -85,21 +86,42 @@ for version in 45 47; do
     AUR='' FLAT=''
     for rc in 1 124; do
         AUR="aur 1 -> 2" FLAT="app 2" run 0 --check
-        A=$rc F=$rc run 5 --check
+        A=$rc AUR_ERR='error: failed AUR RPC request' FLAT='app 2' run 5 --check
+        grep -q 'failed AUR RPC request' "$tmp/out"
+        A=$rc AUR_ERR='error: failed AUR RPC request' F=$rc run 5 --check
         grep -q aur "$state/last_updates_check_aur"
         grep -q app "$state/last_updates_check_flatpak"
         META=$rc run 5 --list
         MASK=$rc run 5 --check
         PROBE=$rc run 5 --check
     done
-    run 0 --check
+    # Regression: Paru -Qua returns 1 silently when nothing is pending.
+    # Do not misclassify that as a failed check, or clear a cached result
+    # after a genuine failure. Exercise both timer and interactive listing.
+    AUR='aur 1 -> 2' run 0 --check
+    A=1 AUR='aur 1 -> 2' run 5 --check
+    grep -q aur "$state/last_updates_check_aur"
+    [[ $(cat "$state/tray_icon") == dialog-warning ]]
+    A=124 run 5 --check
+    grep -q aur "$state/last_updates_check_aur"
+    A=1 AUR_ERR='error: failed AUR RPC request' run 5 --list
+    grep -q 'failed AUR RPC request' "$tmp/out"
+    grep -q aur "$state/last_updates_check_aur"
+    A=1 run 0 --check
+    [[ ! -s $state/last_updates_check_aur ]]
     grep -q cachy-update "$state/tray_icon"
     [[ -z $(cat "$state/last_updates_check") ]]
+    A=1 run 7 --list
+    grep -q 'No update available' "$tmp/out"
+    if grep -q 'Error de consulta' "$tmp/out"; then exit 1; fi
+    # If Pacman has updates, a silent empty AUR query must not prevent them.
+    P=0 A=1 run 0 --check
+    grep -q linux "$state/last_updates_check_packages"
     P=0
     DOCTOR=1 run 1 </dev/null
     echo "Manual intervention" > "$state/last_news_check"
     MOCK_NETWORK=1 run 5 <<< y
-    run 4 <<< $'y\nn'
+    A=1 run 4 <<< $'y\nn'
     [[ ! -e $state/ayus_news_reviewed && ! -e $state/last_update_run ]]
     INSTALL=1 run 5 <<< $'y\ns'
     grep -q -- '-Syu' "$tmp/admin"
