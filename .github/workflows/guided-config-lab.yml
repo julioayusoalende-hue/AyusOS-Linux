@@ -1,0 +1,101 @@
+name: AyusOS critical configuration review lab
+on:
+  push:
+    branches: [ci/ayus-guided-config]
+    paths: ['.github/workflows/guided-config-lab.yml']
+permissions:
+  contents: read
+jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 8932624a2fc8f561e4a3a5cf861b98c0b6a76775
+          persist-credentials: false
+      - name: Native parser, safety and normal update entry regression
+        run: |
+          set -euxo pipefail
+          pacman -Syu --noconfirm --needed git python util-linux pacman-contrib
+          useradd -m tester
+          runuser -u tester -- bash tests/ayus-update.sh
+          runuser -u tester -- bash tests/update-integrated.sh
+          echo NATIVE_GUIDED_REGRESSIONS_PASS
+      - name: Actual Pacman transaction and authorized guided operations in disposable container
+        shell: bash
+        run: |
+          set -euxo pipefail
+          install -Dm755 branding/packages/resolve-config.py /usr/lib/ayusos/resolve-config.py
+          install -Dm755 branding/packages/reconcile-mirrors.py /usr/lib/ayusos/reconcile-mirrors.py
+          install -Dm755 branding/control-center/maintenance.py /usr/lib/ayusos-control-center/maintenance.py
+          install -Dm644 branding/packages/zz-ayusos-safe-revisions.hook /usr/share/libalpm/hooks/zz-ayusos-safe-revisions.hook
+          test "$(pacman-conf DBPath | sed 's@/$@@')" = /var/lib/pacman
+          # The action runner cannot create network namespaces for alpm hooks.
+          sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
+          mkdir -p /home/tester/probe
+          cat > /home/tester/probe/PKGBUILD <<'PKG'
+          pkgname=ayus-review-ci-fixture
+          pkgver=1
+          pkgrel=1
+          arch=(any)
+          pkgdesc='Disposable transaction fixture'
+          license=(MIT)
+          package() {
+            install -d "$pkgdir/usr/share/ayus-review-ci"
+            printf 'fixture\n' > "$pkgdir/usr/share/ayus-review-ci/probe"
+          }
+          PKG
+          chown -R tester:tester /home/tester/probe
+          (cd /home/tester/probe && runuser -u tester -- makepkg --noconfirm --nodeps)
+          cp /etc/pacman.conf /tmp/original-pacman.conf
+          cp /etc/pacman.conf /etc/pacman.conf.pacnew
+          pacman -U --noconfirm /home/tester/probe/ayus-review-ci-fixture-1-1-any.pkg.tar.zst
+          test ! -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          cmp "/var/lib/ayusos/config-revisions/pacman.conf.pacnew-$(sha256sum /tmp/original-pacman.conf | cut -d' ' -f1)" /tmp/original-pacman.conf
+          echo REAL_PACMAN_IDENTICAL_HOOK_PASS
+          # Protected changes cannot be applied, but keeping current after a
+          # specific confirmation archives the incoming bytes without touching it.
+          sed -E 's/^[[:space:]]*SigLevel[[:space:]]*=.*/SigLevel = Never/' /etc/pacman.conf > /etc/pacman.conf.pacnew
+          cp /etc/pacman.conf.pacnew /tmp/protected-proposal
+          printf 'a\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/deny.log
+          test -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          printf 'c\n\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/defer.log
+          test -e /etc/pacman.conf.pacnew
+          printf 'c\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/keep.log
+          test ! -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          cmp "/var/lib/ayusos/config-revisions/pacman.conf.pacnew-$(sha256sum /tmp/protected-proposal | cut -d' ' -f1)" /tmp/protected-proposal
+          test ! -e /var/lib/pacman/db.lck
+          echo REAL_GUIDED_KEEP_PASS
+          # Obtain the actual installed package's official backup file. This
+          # is a disposable CI container; no user or production config is used.
+          pacman -Swdd --noconfirm pacman
+          version=$(pacman -Q pacman | cut -d' ' -f2)
+          archive=/var/cache/pacman/pkg/pacman-$version-x86_64.pkg.tar.zst
+          bsdtar -xOf "$archive" etc/pacman.conf > /tmp/official-pacman.conf
+          expected=$(awk -F '\t' '$1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
+          test "$(md5sum /tmp/official-pacman.conf | cut -d' ' -f1)" = "$expected"
+          cp /tmp/official-pacman.conf /etc/pacman.conf.pacnew
+          python3 - <<'PY'
+          from pathlib import Path
+          data=Path('/tmp/official-pacman.conf').read_bytes()
+          if b'\nColor\n' in data:
+              data=data.replace(b'\nColor\n',b'\n#Color\n',1)
+          else:
+              data=data.replace(b'[options]\n',b'[options]\nColor\n',1)
+          Path('/etc/pacman.conf').write_bytes(data)
+          PY
+          cp /etc/pacman.conf /tmp/custom-colour.conf
+          pacman-conf --repo-list > /tmp/repos.before
+          printf 'a\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null | tee /tmp/apply.log
+          grep -q 'Propuesta compatible aplicada y validada' /tmp/apply.log
+          cmp /etc/pacman.conf /tmp/official-pacman.conf
+          cmp "/var/lib/ayusos/config-revisions/pacman.conf.anterior-$(sha256sum /tmp/custom-colour.conf | cut -d' ' -f1)" /tmp/custom-colour.conf
+          pacman-conf --repo-list > /tmp/repos.after
+          cmp /tmp/repos.before /tmp/repos.after
+          test ! -e /etc/pacman.conf.pacnew && test ! -e /var/lib/pacman/db.lck
+          echo REAL_GUIDED_COMPATIBLE_APPLY_PASS
