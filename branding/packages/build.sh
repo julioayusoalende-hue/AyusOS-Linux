@@ -152,7 +152,17 @@ git init -q "$snapper_src"
 git -C "$snapper_src" fetch -q --depth 1 https://aur.archlinux.org/limine-snapper-sync.git "${SNAPPER_REVISION:-HEAD}"
 git -C "$snapper_src" checkout -q --detach FETCH_HEAD
 if [[ -n ${SNAPPER_REVISION:-} ]]; then [[ $(git -C "$snapper_src" rev-parse HEAD) == "$SNAPPER_REVISION" ]]; fi
-(cd "$snapper_src" && PKGDEST="$output" makepkg --nodeps --noconfirm)
+# The recovery correction is deliberately pinned to the reviewed upstream
+# release. A newer upstream must be re-audited before the patch is rebased.
+grep -Fxq 'pkgver=1.33.3' "$snapper_src/PKGBUILD"
+grep -Fxq 'pkgrel=1' "$snapper_src/PKGBUILD"
+sed -i 's/^pkgrel=1$/pkgrel=1.1/' "$snapper_src/PKGBUILD"
+(
+    cd "$snapper_src"
+    PKGDEST="$output" makepkg --nodeps --noconfirm --nobuild
+    patch --batch --forward -p1 -d src/limine-snapper-sync < "$project/branding/packages/limine-restore-lock.patch"
+    PKGDEST="$output" makepkg --nodeps --noconfirm --noextract
+)
 snapper_package=$(printf '%s\n' "$output"/limine-snapper-sync-*.pkg.tar.zst)
 [[ -f $snapper_package ]]
 [[ $(pacman -Qp "$snapper_package") == limine-snapper-sync\ * ]]
