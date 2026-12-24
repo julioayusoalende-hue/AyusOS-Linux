@@ -255,23 +255,36 @@ def guided_decision(name, preview):
     if not linked and current == incoming and active_lines(current):
         return 'identical'
     print(f'\n/etc/{name}.pacnew')
+    apply = name=='pacman.conf' and not linked and compatible(name,current,incoming)
+    if apply:
+        try: apply = proposal_is_package_version(incoming)
+        except (OSError,ValueError,UnicodeError,subprocess.SubprocessError): apply = False
+    if name=='resolv.conf':
+        print('Qué cambia: ajustes de resolución de nombres (DNS).')
+        if linked:
+            print('Tu sistema gestiona el DNS mediante un enlace. No es necesario sustituirlo.')
+            print('Recomendación: C para conservar el DNS administrado y guardar la propuesta.')
+        else:
+            print('Se protege el DNS actual. La propuesta no se aplicará desde este asistente.')
+            print('Si la conexión funciona, puedes conservarla y archivar la propuesta con C; si tienes dudas, aplaza.')
+    elif apply:
+        print('Qué cambia: comentarios u opciones de presentación de Pacman.')
+        print('Los repositorios, firmas y ajustes efectivos críticos siguen siendo los mismos.')
+        print('Recomendación: A si quieres adoptar la propuesta comprobada; C si prefieres tus ajustes actuales.')
+    else:
+        print('Qué cambia: configuración de Pacman que no podemos validar como inocua.')
+        print('Puede afectar repositorios, firmas, rutas de descarga u opciones del mantenedor.')
+        print('Recomendación: Intro si no sabes qué ha cambiado. C conserva el estado actual y guarda la propuesta para revisarla más tarde.')
+    print('\nDetalle de las diferencias (solo información):')
     if linked:
         print(clean_text(current).strip())
-        print('DNS gestionado: no se modificará el enlace ni el destino. Propuesta:')
+        print('Propuesta:')
         lines=clean_text(incoming).splitlines()
         if len(lines)>MAX_DIFF_LINES:
             raise ValueError('Propuesta extensa; se mantiene pendiente')
     else:
         lines=diff_lines(current,incoming)
     print('\n'.join(lines))
-    apply = name=='pacman.conf' and not linked and compatible(name,current,incoming)
-    if apply:
-        try: apply = proposal_is_package_version(incoming)
-        except (OSError,ValueError,UnicodeError,subprocess.SubprocessError): apply = False
-    if name=='resolv.conf':
-        print('Se protege el DNS: no se aplica la propuesta a resolv.conf.')
-    elif not apply:
-        print('No se puede aplicar sin cambiar opciones protegidas. Conserva la configuración o aplaza.')
     print('C = conservar la configuración actual y archivar la propuesta (reversible).')
     print('Conservar puede aplazar cambios del mantenedor: elige Intro si tienes dudas.')
     if apply:
