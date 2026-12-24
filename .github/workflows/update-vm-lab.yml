@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: ayusos-paquetes-LAB-NO-PUBLICAR
-          run-id: 51449310945
+          name: ayusos-recovery-LAB-NO-PUBLICAR
+          run-id: 51482997375
           github-token: ${{ github.token }}
           path: candidate
       - name: Prepare temporary signed repository (never publish)
@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           mkdir -p lab results
           sha256sum --strict -c candidate/SHA256SUMS-LAB
-          grep -F '29fb9fe45eb95ddaf33671643489278b8997118f' candidate/input.lock
+          grep -F '19c2deafe1a42ccc8593f28c5157438b1082d1cc' candidate/input.lock
           find candidate -name '*.pkg.tar.zst' -exec cp '{}' lab/ \;
           cd lab
           # A signed inert package, two versions, confined to this throwaway repo.
@@ -240,8 +240,8 @@ jobs:
           pacman -Q limine-snapper-sync; pacman -Q snap-pac || true
           systemctl is-enabled limine-snapper-sync.service || true
           systemctl is-active limine-snapper-sync.service || true
-          test "$(pacman -Q limine-snapper-sync)" = 'limine-snapper-sync 1.33.3-1'
-          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.999.1-1'
+          test "$(pacman -Q limine-snapper-sync)" = 'limine-snapper-sync 1.33.3-1.1'
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.24.999.1-1'
           test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
           pacman -Qkk ayusos-apps ayusos-control-center
           echo CANDIDATE_INSTALLED
@@ -391,9 +391,12 @@ jobs:
               root limine-snapper-list | tee /tmp/ayus-bootable-snapshots
               grep -Eq "^[[:space:]]*$preid[[:space:]]*│" /tmp/ayus-bootable-snapshots
               echo "AUTOMATIC_PRE_SNAPSHOT=$preid"
-              root stat "/.snapshots/$preid/snapshot/var/lib/pacman/db.lck" || true
-              root stat /var/lib/pacman/db.lck || true
-              python3 /tmp/ayus-interactive.py restore "$preid" | tee /dev/fd/3
+              root test -f "/.snapshots/$preid/snapshot/var/lib/pacman/db.lck"
+              root stat "/.snapshots/$preid/snapshot/var/lib/pacman/db.lck"
+              test ! -e /var/lib/pacman/db.lck
+              printf '%s\n' "$preid" > "$HOME/ayus-release-automatic-pre"
+              python3 /tmp/ayus-interactive.py restore "$preid" | tee /tmp/ayus-restore-output /dev/fd/3
+              grep -F 'AyusOS: stale Pacman lock removed from detached restore clone' /tmp/ayus-restore-output
               echo LIMINE_RESTORE_COMMAND_PASS
           fi
           echo AYUS_VM_LAB_PASS
@@ -437,7 +440,7 @@ jobs:
               test "$(cat /usr/share/ayus-vm-probe/version)" = 2
               echo EXT4_REBOOT_PERSISTENCE_PASS
           fi
-          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.23.999.1-1'
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.24.999.1-1'
           test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
           pacman -Qkk ayusos-apps ayusos-control-center
           pacman -Dk
@@ -447,10 +450,18 @@ jobs:
               systemctl is-active limine-snapper-sync.service || true
               systemctl status limine-snapper-sync.service --no-pager || true
               stat /var/lib/pacman/db.lck || true
-              # The upstream watcher can clean a restored lock on startup. Observe but never delete it in the test.
-              for attempt in {1..15}; do [[ ! -e /var/lib/pacman/db.lck ]] && break; sleep 2; done
-              stat /var/lib/pacman/db.lck || true
-              systemctl status limine-snapper-sync.service --no-pager || true
+              test "$(pacman -Q limine-snapper-sync)" = 'limine-snapper-sync 1.33.3-1.1'
+              test ! -e /var/lib/pacman/db.lck
+              root() { printf '%s\n' 'ILoveCandy' | sudo -S "$@"; }
+              preid=$(cat "$HOME/ayus-release-automatic-pre")
+              [[ $preid =~ ^[0-9]+$ ]]
+              root test -f "/.snapshots/$preid/snapshot/var/lib/pacman/db.lck"
+              echo ORIGINAL_SNAPSHOT_LOCK_PRESERVED
+              root pacman -Syu --cachedir /var/cache/pacman/ayus-lab --noconfirm ayus-lab/ayus-vm-probe
+              test "$(pacman -Q ayus-vm-probe)" = 'ayus-vm-probe 2-1'
+              test "$(cat /usr/share/ayus-vm-probe/version)" = 2
+              root pacman -Dk
+              echo POST_RESTORE_UPDATE_PASS
           fi
           test ! -e /var/lib/pacman/db.lck
           systemctl --user is-active arch-update.timer
@@ -545,6 +556,8 @@ jobs:
           grep -Fx REAL_UPDATE_PATH_PASS "$LAB_RESULTS/guest.log"
           test "$(cat "$LAB_RESULTS/reboot-exit")" = 0
           grep -Fx AYUS_REBOOT_PASS "$LAB_RESULTS/reboot.log"
+          grep -Fx ORIGINAL_SNAPSHOT_LOCK_PRESERVED "$LAB_RESULTS/reboot.log"
+          grep -Fx POST_RESTORE_UPDATE_PASS "$LAB_RESULTS/reboot.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
