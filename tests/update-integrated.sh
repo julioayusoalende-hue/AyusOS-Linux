@@ -86,6 +86,9 @@ for version in 45 47; do
     sed -i "s|/run/reboot-required|$tmp/reboot-required|; s|/usr/lib/modules/\$(uname -r)/vmlinuz|$tmp/kernel-present|; s|/var/lib/pacman/db.lck|$tmp/pacman.lock|" "$ARCH_UPDATE_LIBDIR/automatic.sh"
     sed '/^\s*source ".*full_upgrade[.]sh"$/i\    doctor check || exit 1' "$dir/src/arch-update.sh" > "$tmp/bin/arch-update"
     chmod +x "$tmp/bin/arch-update"
+    # Model the helper and known proposals without touching the host's /etc.
+    touch "$tmp/bin/resolve-config.py"; chmod +x "$tmp/bin/resolve-config.py"
+    sed -i "s|/usr/lib/ayusos/resolve-config.py|$tmp/bin/resolve-config.py|g; s|/etc/pacman.conf.pacnew|$tmp/pacman.conf.pacnew|g; s|/etc/resolv.conf.pacnew|$tmp/resolv.conf.pacnew|g" "$ARCH_UPDATE_LIBDIR/automatic.sh" "$tmp/bin/arch-update"
     state=$XDG_STATE_HOME/arch-update
     export P=1 A=0 F=0 AUR='' FLAT=''
     run 5 --check
@@ -156,6 +159,28 @@ for version in 45 47; do
     [[ -e $state/revision.incompleta ]]
     run 0 --revisiones </dev/null
     [[ ! -e $state/revision.incompleta ]]
+    # Guided configuration action is interactive, opt-in and limited to the helper.
+    : > "$tmp/admin"
+    run 2 --resolver
+    if grep -Fq 'resolve-config.py --guided' "$tmp/admin"; then exit 1; fi
+    run_tty 0 '' --resolver
+    grep -Fq 'resolve-config.py --guided' "$tmp/admin"
+    : > "$tmp/admin"
+    touch "$tmp/pacman.conf.pacnew"
+    run_tty 0 $'s\n\n' --revisiones
+    grep -Fq 'resolve-config.py --guided' "$tmp/admin"
+    : > "$tmp/admin"
+    run_tty 0 $'y\n\n\n'
+    grep -q 'Resolver archivos de configuración' "$tmp/out"
+    if grep -Fq 'resolve-config.py --guided' "$tmp/admin"; then exit 1; fi
+    run_tty 0 $'y\ns\n\n'
+    grep -Fq 'resolve-config.py --guided' "$tmp/admin"
+    : > "$tmp/admin"
+    run 0 <<< $'y\ns'
+    if grep -Fq 'resolve-config.py --guided' "$tmp/admin"; then exit 1; fi
+    SCAN=1 run_tty 5 $'y\ns\n\n'
+    if grep -Fq 'resolve-config.py --guided' "$tmp/admin"; then exit 1; fi
+    rm -f "$tmp/pacman.conf.pacnew"
     # Exercise the actual terminal entry with an allocated PTY, mocked systemctl
     # and escalation. Exclude display managers, duplicate/invalid selections.
     export SERVICES=$'\'demo.service\'\n\'other.service\'\n\'sddm.service\'\n\'display-manager.service\'\n\'demo.service\''

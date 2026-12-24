@@ -52,6 +52,8 @@ sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-upda
 install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
 install -m644 "$builds/update/src/lib/review.py" "$apps/usr/share/arch-update/lib/"
 install -Dm755 "$project/branding/packages/reconcile-mirrors.py" "$apps/usr/lib/ayusos/reconcile-mirrors.py"
+install -Dm755 "$project/branding/packages/resolve-config.py" "$apps/usr/lib/ayusos/resolve-config.py"
+install -Dm644 "$project/branding/packages/zz-ayusos-safe-revisions.hook" "$apps/usr/share/libalpm/hooks/zz-ayusos-safe-revisions.hook"
 install -Dm644 "$project/branding/packages/zz-ayusos-mirror-revisions.hook" "$apps/usr/share/libalpm/hooks/zz-ayusos-mirror-revisions.hook"
 install -d "$apps/usr/share/locale/es/LC_MESSAGES"
 msgfmt -o "$apps/usr/share/locale/es/LC_MESSAGES/Arch-Update.mo" "$builds/update/po/es.po"

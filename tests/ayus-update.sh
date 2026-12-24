@@ -3,6 +3,7 @@ set -eo pipefail
 base=$(dirname "$0")
 python3 -B "$base/ayus-update.py"
 python3 -B "$base/../branding/packages/test_reconcile_mirrors.py"
+python3 -B "$base/../branding/packages/test_resolve_config.py"
 source "$base/../branding/apps/ayus-update/automatic.sh"
 statedir=$(mktemp -d)
 trap 'rm -rf -- "$statedir"' EXIT

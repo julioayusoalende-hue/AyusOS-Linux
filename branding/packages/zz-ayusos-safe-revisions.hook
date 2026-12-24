@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = *
+
+[Action]
+Description = Archivando propuestas de configuración idénticas de AyusOS
+When = PostTransaction
+Exec = /usr/lib/ayusos/resolve-config.py --automatic

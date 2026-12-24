@@ -25,7 +25,7 @@ fi
 # Ghostty and other terminals default to the executable name (arch-update).
 # Change only the visible title of interactive sessions; retain the internal ID.
 case "$option" in
-    ""|-d|--devel|--avanzado|--revisiones|-s|--services)
+    ""|-d|--devel|--avanzado|--revisiones|--resolver|-s|--services)
         if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
             printf '\\033]2;AyusOS Update\\007'
         fi ;;
@@ -36,9 +36,28 @@ case "$option" in
     --revisiones)
         python3 -I "${ARCH_UPDATE_LIBDIR:-/usr/share/arch-update/lib}/review.py" "${XDG_STATE_HOME:-$HOME/.local/state}/arch-update" --show
         result=$?
+        if [[ $result == 0 && -t 0 && -t 1 && -x /usr/lib/ayusos/resolve-config.py ]] &&
+                [[ -e /etc/pacman.conf.pacnew || -L /etc/pacman.conf.pacnew || -e /etc/resolv.conf.pacnew || -L /etc/resolv.conf.pacnew ]]; then
+            if read -r -p '¿Resolver archivos de configuración de forma guiada? [s/N] ' confirmation && [[ $confirmation == [sSyY] ]]; then
+                exec "$0" --resolver
+            fi
+        fi
         if [[ -t 0 ]]; then read -r -p "Pulsa Intro para salir."; fi
         exit "$result" ;;
 esac''')
+edit(app,'case "${option}" in','''case "${option}" in
+    --resolver)
+        check_su_cmd
+        if [[ ! -t 0 || ! -t 1 ]]; then
+            error_msg 'Abre una terminal interactiva para resolver archivos.'
+            exit 2
+        fi
+        "${su_cmd}" /usr/lib/ayusos/resolve-config.py --guided
+        result=$?
+        python3 -I "$libdir/review.py" "$statedir" --show || result=5
+        quit_msg
+        exit "$result" ;;
+''')
 edit(app,'\t\tcheck_diff_prog\n','\t\tif [[ $ayus_mode == advanced ]]; then check_diff_prog; fi\n',2)
 edit(lib/'common.sh','export TEXTDOMAIN="${_name}"','export TEXTDOMAIN="Arch-Update"')
 edit(lib/'check.sh','--setenv=TEXTDOMAIN="${_name}"','--setenv=TEXTDOMAIN="Arch-Update"')
@@ -146,6 +165,7 @@ AyusOS Update
   arch-update               Actualizar y revisar la configuración
   arch-update --avanzado    Revisar archivos, paquetes y servicios manualmente
   arch-update --revisiones  Mostrar los cambios de configuración pendientes
+  arch-update --resolver    Resolver archivos de configuración de forma guiada
 
 '''+text[end:])
 

@@ -107,6 +107,22 @@ ayus_restart_prompt() {
     done
     (( failed == 0 )) || return 11
 }
+# Only prompt after a successful interactive session. Identical proposals
+# are already handled by the post-transaction hook; nothing is forced.
+ayus_config_review() {
+    local answer
+    [[ -t 0 && -t 1 && -z $error_during_update && -x /usr/lib/ayusos/resolve-config.py ]] || return 0
+    [[ -e /etc/pacman.conf.pacnew || -L /etc/pacman.conf.pacnew || -e /etc/resolv.conf.pacnew || -L /etc/resolv.conf.pacnew ]] || return 0
+    if read -r -p '¿Resolver archivos de configuración de forma guiada? [s/N] ' answer && [[ $answer == [sSyY] ]]; then
+        if ! "${su_cmd}" /usr/lib/ayusos/resolve-config.py --guided; then
+            ayus_log 'No se completó la revisión guiada; se mantienen pendientes las propuestas.'
+        fi
+        if ! python3 -I "$libdir/review.py" "$statedir" --show; then
+            ayus_log 'No se pudo renovar el informe de configuración.'
+        fi
+    fi
+    return 0
+}
 ayus_finish() {
     local after services="" current number reboot=false
     echo
@@ -143,6 +159,7 @@ ayus_finish() {
         ayus_log 'No se pudo revisar la configuración. Abre Revisiones para reintentar.'
         error_during_update=true
     fi
+    ayus_config_review
     if ayus_reboot_pending; then
         reboot=true
         ayus_log 'Reinicio recomendado para completar los cambios. Guarda tu trabajo primero.'
