@@ -18,3 +18,7 @@ La prueba de instalación en disco, funcionamiento posterior y restauración aú
 ## Recuperación en modo Live: incidencia bajo investigación
 
 La entrada UEFI AyusOS Recovery inicia GNOME y abre AiO 1.6.19 en la sesión real; el parámetro `ayusos-recovery` se verificó en el kernel y el proceso gráfico. En un disco virtual vacío, el helper `snapshot-status` de la versión estable devuelve un error de Timeshift/libgee en vez de un estado vacío. [Registro y capturas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51818568213/artifacts/17862025033). No afecta a la comprobación de arranque Live normal, pero antes de publicar debe verificarse la recuperación con un sistema Btrfs instalado y snapshots reales. No se ha modificado AiO ni el repositorio firmado.
+
+## Segunda revisión del candidato
+
+En el ensayo de instalación (Calamares en español de España) se observó que la página de ubicación ofrecía América/Nueva York, español (Estados Unidos), formato estadounidense y teclado inglés. Se corrigen los valores iniciales con la configuración soportada por Calamares 3.3.14: Madrid, sin consulta GeoIP, y preservación del teclado español de la sesión Live. El usuario sigue pudiendo seleccionar cualquier región, zona horaria o teclado. Pendiente reconstrucción y nueva validación de la ISO.
