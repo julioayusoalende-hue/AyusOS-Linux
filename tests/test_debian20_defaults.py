@@ -12,9 +12,9 @@ class SpanishDefaultsTests(unittest.TestCase):
         self.assertIn("useSystemTimezone: true", config)
         self.assertNotIn("\ngeoip:", config)
 
-    def test_preserve_keyboard_without_forcing_selection(self):
+    def test_guess_keyboard_without_forcing_selection(self):
         config = (MODULES / "keyboard.conf").read_text()
-        self.assertIn("guessLayout: false", config)
+        self.assertIn("guessLayout: true", config)
         self.assertIn("writeEtcDefaultKeyboard: true", config)
         hook = (ROOT / "config/hooks/live/0900-ayusos.hook.chroot").read_text()
         self.assertIn('XKBLAYOUT="es"', hook)

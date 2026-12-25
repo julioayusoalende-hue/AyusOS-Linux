@@ -22,3 +22,7 @@ La entrada UEFI AyusOS Recovery inicia GNOME y abre AiO 1.6.19 en la sesión rea
 ## Segunda revisión del candidato
 
 En el ensayo de instalación (Calamares en español de España) se observó que la página de ubicación ofrecía América/Nueva York, español (Estados Unidos), formato estadounidense y teclado inglés. Se corrigen los valores iniciales con la configuración soportada por Calamares 3.3.14: Madrid, sin consulta GeoIP, y preservación del teclado español de la sesión Live. El usuario sigue pudiendo seleccionar cualquier región, zona horaria o teclado. Pendiente reconstrucción y nueva validación de la ISO.
+
+## Verificación de la segunda compilación y ajuste de teclado
+
+[Segunda compilación](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51821315871), SHA-256 `5d2a2d0f9c40424d122611724b464c4308f5df54c4aab9cc2f040c55c42b2116`. [Live BIOS y UEFI verificados](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51822502068). La ubicación muestra España, idioma y formatos correctos; la segunda prueba Calamares todavía propone English (US) porque el teclado Wayland de GNOME no coincide necesariamente con la selección detectada por Calamares. El código upstream 3.3.14 permite inferir el teclado a partir del locale elegido mediante `guessLayout: true`, sin forzar ni sobrescribir una selección del usuario. Se aplica este ajuste y se reconstruye el candidato. La prueba de instalación llegó al resumen Btrfs, pero la automatización no pulsó el botón apropiado. Todavía no se ha validado una instalación completa.
