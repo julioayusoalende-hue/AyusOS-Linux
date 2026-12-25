@@ -5,7 +5,7 @@ export LC_ALL=C.UTF-8
 mode=$1
 phase=$2
 case "$mode" in bios|uefi) ;; *) exit 2 ;; esac
-case "$phase" in installed|recover) ;; *) exit 2 ;; esac
+case "$phase" in installed|recover|liveverify) ;; *) exit 2 ;; esac
 test "$(id -un)" = ayuslab
 test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
 ! grep -qw boot=live /proc/cmdline
@@ -61,6 +61,20 @@ fi
 echo "RTC_UTILITY_PRESENT"
 root /usr/local/libexec/ayusos-timeshift compatible
 helper=/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery
+if [[ "$phase" == liveverify ]]; then
+    test "$(cat /etc/ayus20-vm-marker)" = live-before
+    test "$(cat "$HOME/ayus20-home-marker")" = live-after
+    test "$(root blockdev --getsize64 /dev/vdb)" = 2147483648
+    test "$(lsblk -nr -o LABEL /dev/vdb)" = RECOVERY_LAB_SECOND
+    root mkdir -p /run/lab-second
+    root mount -t btrfs -o ro,nologreplay /dev/vdb /run/lab-second
+    test "$(cat /run/lab-second/sentinel)" = second-disk-unchanged
+    root umount /run/lab-second
+    root apt-get -o APT::Update::Error-Mode=any update
+    root dpkg --audit
+    echo REAL_AIO_LIVE_RESTORE_MULTIDISK_PASS
+    exit 0
+fi
 if [[ "$phase" == recover ]]; then
     test "$(cat /etc/ayus20-vm-marker)" = before
     test "$(cat "$HOME/ayus20-home-marker")" = after
@@ -68,6 +82,17 @@ if [[ "$phase" == recover ]]; then
     root apt-get -o APT::Update::Error-Mode=any update
     root dpkg --audit
     echo "REAL_DEBIAN20_RESTORATION_PASS:$mode"
+    # Create a known root-only snapshot for an independent Live USB rollback.
+    root sh -c 'printf %s live-before > /etc/ayus20-vm-marker'
+    printf live-before > "$HOME/ayus20-home-marker"
+    root "$helper" snapshot-create RECOVERY_LIVE_LAB O | tee /tmp/live-created.json
+    python3 -c 'import json; assert json.load(open("/tmp/live-created.json"))["success"]'
+    root "$helper" snapshots | tee /tmp/live-known.json
+    python3 -c 'import json; assert any(r["comment"]=="RECOVERY_LIVE_LAB" for r in json.load(open("/tmp/live-known.json"))["snapshots"])'
+    root sh -c 'printf %s live-after > /etc/ayus20-vm-marker'
+    test "$(cat /etc/ayus20-vm-marker)" = live-after
+    printf live-after > "$HOME/ayus20-home-marker"
+    echo REAL_AIO_LIVE_FIXTURE_READY
     exit 0
 fi
 # Verify all installed sources normally, with original signature policies.

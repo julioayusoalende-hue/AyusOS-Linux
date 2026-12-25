@@ -1,7 +1,7 @@
-name: Validar instalación Debian 2.0 y recuperación
+name: Validar candidato AiO en Recovery Live y dos discos
 on:
   push:
-    branches: [ci/debian-2.0-installed-vm]
+    branches: [ci/debian-2.0-live-recovery-aio]
     paths: ['.github/workflows/debian-2.0-installed-vm.yml','tests/debian-vm/**']
 permissions:
   contents: read
@@ -9,11 +9,11 @@ permissions:
 jobs:
   installed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios]
+        firmware: [uefi]
     steps:
       - uses: actions/checkout@v4
       - name: Preparar KVM y herramientas de prueba
@@ -40,13 +40,38 @@ jobs:
           sha256sum --strict -c "$iso.sha256"
           printf '%s  %s\n' 085517cc73cd8a8b18b895d5282f3d4dbb2a5cee0bacec183851545ec4098985 "$iso" | sha256sum --strict -c
           rm -- "$iso".part-*
+      - name: Descargar paquete experimental de AiO exacto
+        id: aio-candidate
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ayusos-recovery-live-lab
+          repository: julioayusoalende-hue/AIO-Debian-GUI
+          run-id: 51844562750
+          github-token: ${{ github.token }}
+          path: aio-candidate
+      - name: Verificar paquete de laboratorio o reconstruir desde el mismo commit
+        run: |
+          set -euxo pipefail
+          mkdir -p aio-candidate
+          deb='ayusos-control-center_1.6.20~recoverylab1_all.deb'
+          if ! test -s "aio-candidate/$deb"; then
+            git init aio-lab-src
+            git -C aio-lab-src fetch --depth 1 https://github.com/julioayusoalende-hue/AIO-Debian-GUI.git 4e81eb87e356fdd3e63e2fdbf334461012e22419
+            git -C aio-lab-src checkout --detach FETCH_HEAD
+            test "$(git -C aio-lab-src rev-parse HEAD)" = 4e81eb87e356fdd3e63e2fdbf334461012e22419
+            epoch=$(git -C aio-lab-src log -1 --format=%ct)
+            docker run --rm -v "$PWD/aio-lab-src:/src" -w /src -e SOURCE_DATE_EPOCH="$epoch" debian:13 bash -c 'apt-get update && apt-get install -y --no-install-recommends dpkg-dev git ca-certificates && bash ayusos-control-center/build-deb.sh'
+            cp "aio-lab-src/ayusos-control-center/dist/$deb" "aio-candidate/$deb"
+          fi
+          printf '%s  %s\n' 27399acc4285686b6c4bf44d8a2082134fd036d62e549110e90deaff89b1ff47 "aio-candidate/$deb" | sha256sum --strict -c
       - name: Instalar con Calamares y comprobar restauración real
         run: |
-          python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.0-amd64.iso ${{ matrix.firmware }} results
+          python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.0-amd64.iso ${{ matrix.firmware }} results 'aio-candidate/ayusos-control-center_1.6.20~recoverylab1_all.deb' 27399acc4285686b6c4bf44d8a2082134fd036d62e549110e90deaff89b1ff47
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: debian-20-installed-${{ matrix.firmware }}-evidence
+          name: debian-20-aio-live-recovery-lab-evidence
           path: results/
           retention-days: 7
           if-no-files-found: ignore

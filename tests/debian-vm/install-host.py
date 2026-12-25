@@ -15,23 +15,34 @@ arg=argparse.ArgumentParser()
 arg.add_argument("iso",type=Path)
 arg.add_argument("firmware",choices=["bios","uefi"])
 arg.add_argument("results",type=Path)
+arg.add_argument("candidate_deb",type=Path)
+arg.add_argument("candidate_sha")
 args=arg.parse_args()
 results=args.results.resolve();results.mkdir(parents=True,exist_ok=True)
 root=Path(__file__).resolve().parent
 mode=args.firmware
 disk=results/"blank.qcow2"
+second=results/"second-blank.qcow2"
+import hashlib
+assert hashlib.sha256(args.candidate_deb.read_bytes()).hexdigest()==args.candidate_sha
 qmp_path=results/"qmp.sock"
 assert Path("/dev/kvm").exists() and args.iso.is_file()
 subprocess.run(["qemu-img","create","-f","qcow2",str(disk),"40G"],check=True)
+subprocess.run(["qemu-img","create","-f","qcow2",str(second),"2G"],check=True)
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         names={"/guest.sh":"calamares-guest.sh","/installed.sh":"install-guest.sh","/recovery.sh":"recovery-guest.sh"}
-        if self.path not in names:self.send_error(404);return
-        payload=(root/names[self.path]).read_bytes()
+        if self.path=="/lab.deb":
+            payload=args.candidate_deb.read_bytes()
+        elif self.path=="/lab.sha":
+            payload=(args.candidate_sha+"  /tmp/recovery-lab.deb\n").encode()
+        elif self.path in names:
+            payload=(root/names[self.path]).read_bytes()
+        else:self.send_error(404);return
         self.send_response(200);self.end_headers();self.wfile.write(payload)
     def do_POST(self):
-        m=re.fullmatch(r"/(result|installed|recover|diagnostic|live-recovery)/(\d{1,3})",self.path)
+        m=re.fullmatch(r"/(result|installed|recover|diagnostic|live-recovery|live-empty|liveverify)/(\d{1,3})",self.path)
         n=int(self.headers.get("Content-Length","0"))
         if not m or not 0<n<=5_000_000:self.send_error(400);return
         key=m[1]
@@ -51,6 +62,8 @@ class VM:
              "-drive",f"file={disk},format=qcow2,if=virtio","-netdev","user,id=n0","-device","virtio-net-pci,netdev=n0",
              "-vga","virtio","-device","qemu-xhci","-device","usb-tablet","-display","none","-qmp",f"unix:{qmp_path},server=on,wait=off",
              "-serial",f"file:{results/(phase+'-serial.log')}","-no-reboot"]
+        if phase in {"recovery-empty","recovery-live","liveverify"}:
+            cmd+=["-drive",f"file={second},format=qcow2,if=virtio"]
         cmd+=(["-cdrom",str(args.iso.resolve()),"-boot","d"] if cdrom else ["-boot","c"])
         if mode=="uefi":
             code=Path("/usr/share/OVMF/OVMF_CODE_4M.fd")
@@ -227,6 +240,16 @@ def login(vm):
 
 vm=None
 try:
+    assert mode=="uefi"
+    # Check no-device behavior on two blank disposable virtual disks before
+    # installation; candidate lives only in the temporary Live overlay.
+    vm=VM("recovery-empty",True)
+    vm.wait_text("boot",r"AyusOS Recovery",tries=18);vm.key("down");vm.key("ret");time.sleep(60)
+    vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" empty")
+    vm.wait_result("live-empty")
+    assert "REAL_AIO_LIVE_EMPTY_PASS" in (results/"live-empty.log").read_text()
+    vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
+    vm.exit_clean();vm.close();vm=None
     vm=VM("calamares",True)
     vm.wait_text("boot",r"AyusOS",tries=18);vm.key("ret");time.sleep(45)
     vm.submit_guest("curl -fs http://10.0.2.2:8765/guest.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode)
@@ -315,11 +338,18 @@ try:
         vm.exit_clean();vm.close();vm=None
         vm=VM("recovery-live",True)
         vm.wait_text("boot",r"AyusOS Recovery",tries=18);vm.key("down");vm.key("ret");time.sleep(60)
-        vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode)
+        vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" restore")
         vm.wait_result("live-recovery")
-        assert "REAL_DEBIAN20_LIVE_INSTALLED_SNAPSHOTS_PASS" in (results/"live-recovery.log").read_text()
+        assert "REAL_AIO_LIVE_RESTORE_REQUEST_PASS" in (results/"live-recovery.log").read_text()
+        vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
+        vm.exit_clean();vm.close();vm=None
+        vm=VM("liveverify",False);login(vm)
+        vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" liveverify")
+        vm.wait_result("liveverify")
+        assert "REAL_AIO_LIVE_RESTORE_MULTIDISK_PASS" in (results/"liveverify.log").read_text()
 finally:
     if vm:vm.close()
     server.shutdown()
     disk.unlink(missing_ok=True)
+    second.unlink(missing_ok=True)
     qmp_path.unlink(missing_ok=True)
