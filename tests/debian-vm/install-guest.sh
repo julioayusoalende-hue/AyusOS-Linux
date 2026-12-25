@@ -64,11 +64,12 @@ helper=/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery
 if [[ "$phase" == liveverify ]]; then
     test "$(cat /etc/ayus20-vm-marker)" = live-before
     test "$(cat "$HOME/ayus20-home-marker")" = live-after
-    test "$(root blockdev --getsize64 /dev/vdb)" = 2147483648
+    test "$(root blockdev --getsize64 /dev/vdb)" = 17179869184
     test "$(lsblk -nr -o LABEL /dev/vdb)" = RECOVERY_LAB_SECOND
     root mkdir -p /run/lab-second
     root mount -t btrfs -o ro,nologreplay /dev/vdb /run/lab-second
     test "$(cat /run/lab-second/sentinel)" = second-disk-unchanged
+    test "$(cat /run/lab-second/@/etc/ayus20-vm-marker)" = other-after
     root umount /run/lab-second
     root apt-get -o Acquire::Retries=10 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
     root dpkg --audit

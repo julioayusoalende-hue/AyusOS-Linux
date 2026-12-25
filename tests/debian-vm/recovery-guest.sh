@@ -67,39 +67,73 @@ PY
     echo REAL_AIO_LIVE_EMPTY_PASS
     exit 0
 fi
-# Independent real Btrfs on second test disk, not the installed root.
-test "$(sudo -n blockdev --getsize64 /dev/vdb)" = 2147483648
+
+# Clone the actual installed root to a SECOND independent Btrfs filesystem
+# in this disposable VM. This is a recognizable lab copy with a real Btrfs
+# snapshot and different UUID, not a second claimed bootable installation.
+test "$(sudo -n blockdev --getsize64 /dev/vdb)" = 17179869184
 test "$(lsblk -nr -o NAME /dev/vdb)" = vdb
 ! lsblk -nr -o FSTYPE /dev/vdb | grep -q '[[:alnum:]]'
 lsblk -nr -o FSTYPE /dev/vda | grep -Fx btrfs
-sudo -n mkfs.btrfs -f -L RECOVERY_LAB_SECOND /dev/vdb
-sudo -n mkdir -p /run/lab-second
-sudo -n mount -t btrfs /dev/vdb /run/lab-second
-printf '%s\n' second-disk-unchanged | sudo -n tee /run/lab-second/sentinel
-sudo -n umount /run/lab-second
 rootuuid=$(lsblk -nr -o UUID,FSTYPE /dev/vda | awk '$2=="btrfs"{print $1}')
-seconduuid=$(lsblk -nr -o UUID /dev/vdb)
-test -n "$rootuuid" && test -n "$seconduuid" && test "$rootuuid" != "$seconduuid"
-sudo -n "$helper" snapshot-status | tee /tmp/recovery-status.json
-sudo -n "$helper" snapshots | tee /tmp/recovery-snapshots.json
+test -n "$rootuuid"
+sudo -n "$helper" snapshots | tee /tmp/original-snapshots.json
 snapshot=$(python3 - "$rootuuid" <<'PY'
 import json,sys
-s=json.load(open("/tmp/recovery-status.json")); a=json.load(open("/tmp/recovery-snapshots.json"))
-assert s["success"] and s["status"]["live_recovery"] and not s["status"]["btrfs_root"],s
-assert a["success"] and len(a["snapshots"])>=2,a
-assert {row["device_uuid"] for row in a["snapshots"]}=={sys.argv[1]},a
+a=json.load(open("/tmp/original-snapshots.json"))
+assert a["success"] and {row["device_uuid"] for row in a["snapshots"]}=={sys.argv[1]},a
 known=[row for row in a["snapshots"] if row["comment"]=="RECOVERY_LIVE_LAB"]
-assert len(known)==1,known
+assert len(known)==1
 print(known[0]["id"])
 PY
 )
-echo REAL_AIO_LIVE_TARGET_DISCOVERY_PASS
-! sudo -n "$helper" restore-live "$snapshot" "$seconduuid"
-! sudo -n "$helper" restore "$snapshot"
-sudo -n "$helper" restore-live "$snapshot" "$rootuuid" | tee /tmp/live-restore.json
-python3 - <<'PY'
-import json
-s=json.load(open("/tmp/live-restore.json"))
-assert s["success"],s
+sudo -n mkfs.btrfs -f -L RECOVERY_LAB_SECOND /dev/vdb
+seconduuid=$(lsblk -nr -o UUID /dev/vdb)
+test -n "$seconduuid" && test "$rootuuid" != "$seconduuid"
+sudo -n mkdir -p /run/lab-primary /run/lab-second
+sudo -n mount -t btrfs -o ro,nologreplay,subvolid=5 /dev/vda2 /run/lab-primary
+sudo -n mount -t btrfs -o subvolid=5 /dev/vdb /run/lab-second
+sudo -n btrfs subvolume create /run/lab-second/@
+sudo -n btrfs subvolume create /run/lab-second/@home
+sudo -n rsync -aHAX --numeric-ids --one-file-system /run/lab-primary/@/ /run/lab-second/@/
+sudo -n sed -i "s/$rootuuid/$seconduuid/g" /run/lab-second/@/etc/fstab
+printf '%s\n' other-before | sudo -n tee /run/lab-second/@/etc/ayus20-vm-marker
+sudo -n mkdir -p "/run/lab-second/timeshift-btrfs/snapshots/$snapshot"
+sudo -n btrfs subvolume snapshot /run/lab-second/@ "/run/lab-second/timeshift-btrfs/snapshots/$snapshot/@"
+sudo -n python3 - "$snapshot" "$seconduuid" <<'PY'
+import json,sys
+from pathlib import Path
+name,uuid=sys.argv[1:]
+source=Path("/run/lab-primary/timeshift-btrfs/snapshots")/name/"info.json"
+dest=Path("/run/lab-second/timeshift-btrfs/snapshots")/name/"info.json"
+value=json.loads(source.read_text())
+value["sys-uuid"]=uuid
+value["comments"]="RECOVERY_OTHER_LAB"
+dest.write_text(json.dumps(value))
 PY
-echo REAL_AIO_LIVE_RESTORE_REQUEST_PASS
+printf '%s\n' other-after | sudo -n tee /run/lab-second/@/etc/ayus20-vm-marker
+printf '%s\n' second-disk-unchanged | sudo -n tee /run/lab-second/sentinel
+sudo -n umount /run/lab-second
+sudo -n umount /run/lab-primary
+sudo -n "$helper" snapshots | tee /tmp/two-targets.json
+python3 - "$rootuuid" "$seconduuid" "$snapshot" <<'PY'
+import json,sys
+a=json.load(open("/tmp/two-targets.json"))
+assert a["success"] and {row["device_uuid"] for row in a["snapshots"]}=={sys.argv[1],sys.argv[2]},a
+assert len([r for r in a["snapshots"] if r["id"]==sys.argv[3]])==2,a
+PY
+echo REAL_AIO_TWO_RECOGNIZABLE_DISKS_PASS
+# Use actual GTK and pkexec. The account password is created only on this
+# disposable Live overlay so the normal Polkit agent can authenticate it.
+test "$(id -un)" = user
+set +x
+printf 'user:ayuslab2026\n' | sudo -n chpasswd
+set -x
+curl -fsS "$base/gui.py" -o /tmp/recovery-gui-lab.py
+python3 /tmp/recovery-gui-lab.py "$rootuuid" "$seconduuid" "$snapshot"
+sudo -n mount -t btrfs -o ro,nologreplay,subvolid=5 /dev/vdb /run/lab-second
+test "$(cat /run/lab-second/@/etc/ayus20-vm-marker)" = other-after
+test "$(cat "/run/lab-second/timeshift-btrfs/snapshots/$snapshot/@/etc/ayus20-vm-marker")" = other-before
+test "$(cat /run/lab-second/sentinel)" = second-disk-unchanged
+sudo -n umount /run/lab-second
+echo REAL_AIO_GUI_SECOND_DISK_INTACT

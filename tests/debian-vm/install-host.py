@@ -28,11 +28,11 @@ assert hashlib.sha256(args.candidate_deb.read_bytes()).hexdigest()==args.candida
 qmp_path=results/"qmp.sock"
 assert Path("/dev/kvm").exists() and args.iso.is_file()
 subprocess.run(["qemu-img","create","-f","qcow2",str(disk),"40G"],check=True)
-subprocess.run(["qemu-img","create","-f","qcow2",str(second),"2G"],check=True)
+subprocess.run(["qemu-img","create","-f","qcow2",str(second),"16G"],check=True)
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        names={"/guest.sh":"calamares-guest.sh","/installed.sh":"install-guest.sh","/recovery.sh":"recovery-guest.sh"}
+        names={"/guest.sh":"calamares-guest.sh","/installed.sh":"install-guest.sh","/recovery.sh":"recovery-guest.sh","/gui.py":"recovery-gui-lab.py"}
         if self.path=="/lab.deb":
             payload=args.candidate_deb.read_bytes()
         elif self.path=="/lab.sha":
@@ -185,7 +185,13 @@ class VM:
     def wait_result(self,key,tries=120):
         for i in range(tries):
             if (results/(key+".exit")).exists():break
-            if i%12==0:self.capture(f"{key}-progress-{i:02}")
+            if key=="live-recovery" and i%2==0:
+                v,p=self.capture(f"{key}-progress-{i:02}")
+                # Real Polkit agent, using a password created only for this
+                # disposable Live account. Never change authentication policy.
+                if re.search(r"Autent.cate|Autenticaci.n requerida|Se requiere autenticaci.n|Authentication required|Contrase.a.*administrador",v,re.I):
+                    self.type("ayuslab2026");self.key("ret");time.sleep(3)
+            elif i%12==0:self.capture(f"{key}-progress-{i:02}")
             assert self.proc.poll() is None
             time.sleep(5)
         else:raise RuntimeError("No guest result: "+key)
@@ -339,8 +345,8 @@ try:
         vm=VM("recovery-live",True)
         vm.wait_text("boot",r"AyusOS Recovery",tries=18);vm.key("down");vm.key("ret");time.sleep(60)
         vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" restore")
-        vm.wait_result("live-recovery")
-        assert "REAL_AIO_LIVE_RESTORE_REQUEST_PASS" in (results/"live-recovery.log").read_text()
+        vm.wait_result("live-recovery",tries=180)
+        assert "REAL_AIO_GUI_PKEXEC_RESTORE_PASS" in (results/"live-recovery.log").read_text()
         vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
         vm.exit_clean();vm.close();vm=None
         vm=VM("liveverify",False);login(vm)
