@@ -41,3 +41,14 @@ sudo -n apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -
 dpkg --audit
 echo "REAL_DEBIAN20_LIVE_PASS:$mode"
 nohup env -u LC_ALL LANG=es_ES.UTF-8 /usr/local/libexec/ayusos-instalar </dev/null >/tmp/calamares-lab.log 2>&1 &
+
+# Save only logs from this disposable installer VM to its loopback host.
+# This provides actual failure details even if UI automation times out.
+nohup bash -c 'for i in $(seq 1 240); do
+  { tail -c 1000000 /tmp/calamares-lab.log 2>/dev/null || true
+    for log in /var/log/Calamares.log /var/log/calamares.log /root/.cache/calamares/session.log; do
+      sudo -n tail -c 500000 "$log" 2>/dev/null || true
+    done
+  } | curl -fsS --max-time 4 -X POST --data-binary @- http://10.0.2.2:8765/diagnostic/0 >/dev/null 2>&1 || true
+  sleep 5
+done' </dev/null >/dev/null 2>&1 &

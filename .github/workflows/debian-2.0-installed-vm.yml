@@ -24,7 +24,7 @@ jobs:
           test -c /dev/kvm
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           python3 -m py_compile tests/debian-vm/install-host.py
-          bash -n tests/debian-vm/calamares-guest.sh tests/debian-vm/install-guest.sh
+          for script in tests/debian-vm/calamares-guest.sh tests/debian-vm/install-guest.sh; do bash -n "$script"; done
       - uses: actions/download-artifact@v4
         with:
           name: AyusOS-Linux-Debian-2.0-candidato

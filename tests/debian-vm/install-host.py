@@ -31,7 +31,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         payload=(root/names[self.path]).read_bytes()
         self.send_response(200);self.end_headers();self.wfile.write(payload)
     def do_POST(self):
-        m=re.fullmatch(r"/(result|installed|recover)/(\d{1,3})",self.path)
+        m=re.fullmatch(r"/(result|installed|recover|diagnostic)/(\d{1,3})",self.path)
         n=int(self.headers.get("Content-Length","0"))
         if not m or not 0<n<=5_000_000:self.send_error(400);return
         key=m[1]
@@ -200,9 +200,22 @@ try:
     vm.click("next-users",r"Siguiente|Next")
     vm.wait_text("summary",r"Resumen|Summary",tries=12)
     vm.wait_text("summary-plan",r"partition|partici.n|[Bb]trfs|[Dd]isco|[Dd]isk",tries=12)
-    vm.click("install",r"Instalar|Install")
-    vm.wait_text("confirm",r"seguro|confirmar|sure|permanente|permanent|proceder|continuar|irreversible",tries=10)
-    vm.click("confirm-install",r"Instalar|Install",choice="center")
+    # In the previous capture the sidebar word "Instalar" was mistaken
+    # for the actual enabled navigation button (x=630,y=480 in 800x500).
+    # Read the rendered summary, confirm the only blank disposable disk,
+    # and target its actual lower-right navigation control.
+    summary,png=vm.wait_text("summary-confirm-plan",r"Instalar AyusOS en una nueva partici.n btrfs|Install AyusOS.*btrfs",tries=12)
+    assert "/dev/vda" in summary
+    assert re.search(r"Europe/Madrid",summary)
+    assert re.search(r"teclado.*Spanish|teclado.*espa.ol|keyboard layout.*Spanish",summary,re.I),summary
+    w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(png)],text=True).split())
+    assert abs(w/h-1.6)<.08, (w,h)
+    vm.point(round(w*.7875),round(h*.96),w,h)
+    vm.wait_text("confirm",r"seguro|confirmar|sure|permanente|permanent|proceder|continuar|irreversible|deshacer|undo",tries=12)
+    # Calamares 3.3.14 uses its first/accept button as the default in
+    # the explicit installation confirmation dialog. Only the test disk
+    # is attached; pressing Enter here confirms the displayed plan.
+    vm.key("ret")
     vm.wait_text("installation-finished",r"Todo listo|All done|Instalaci.n (completada|finalizada)|Installation complete|Reiniciar ahora|Restart now",tries=240)
     print("REAL_CALAMARES_INSTALL_UI_FINISHED:"+mode,flush=True)
     vm.click("finish",r"Hecho|Finalizar|Terminar|Done")
