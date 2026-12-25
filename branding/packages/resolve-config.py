@@ -259,39 +259,51 @@ def guided_decision(name, preview):
     if apply:
         try: apply = proposal_is_package_version(incoming)
         except (OSError,ValueError,UnicodeError,subprocess.SubprocessError): apply = False
-    if name=='resolv.conf':
-        print('Qué cambia: ajustes de resolución de nombres (DNS).')
-        if linked:
-            print('Tu sistema gestiona el DNS mediante un enlace. No es necesario sustituirlo.')
-            print('Recomendación: C para conservar el DNS administrado y guardar la propuesta.')
-        else:
-            print('Se protege el DNS actual. La propuesta no se aplicará desde este asistente.')
-            print('Si la conexión funciona, puedes conservarla y archivar la propuesta con C; si tienes dudas, aplaza.')
-    elif apply:
-        print('Qué cambia: comentarios u opciones de presentación de Pacman.')
-        print('Los repositorios, firmas y ajustes efectivos críticos siguen siendo los mismos.')
-        print('Recomendación: A si quieres adoptar la propuesta comprobada; C si prefieres tus ajustes actuales.')
-    else:
-        print('Qué cambia: configuración de Pacman que no podemos validar como inocua.')
-        print('Puede afectar repositorios, firmas, rutas de descarga u opciones del mantenedor.')
-        print('Recomendación: Intro si no sabes qué ha cambiado. C conserva el estado actual y guarda la propuesta para revisarla más tarde.')
-    print('\nDetalle de las diferencias (solo información):')
+    # Keep the existing size and text guards even when the user does not
+    # choose to view the technical diff. A long proposal stays pending.
     if linked:
-        print(clean_text(current).strip())
-        print('Propuesta:')
         lines=clean_text(incoming).splitlines()
         if len(lines)>MAX_DIFF_LINES:
             raise ValueError('Propuesta extensa; se mantiene pendiente')
     else:
         lines=diff_lines(current,incoming)
-    print('\n'.join(lines))
-    print('C = conservar la configuración actual y archivar la propuesta (reversible).')
-    print('Conservar puede aplazar cambios del mantenedor: elige Intro si tienes dudas.')
-    if apply:
-        print('A = aplicar la propuesta compatible y repetir su validación.')
-    print('Intro = aplazar; no se modifica nada.')
-    try: choice=input('¿Qué deseas hacer? ').strip().lower()
-    except EOFError: return None
+
+    def show_options():
+        if name=='resolv.conf':
+            print('Qué cambia: ajustes de resolución de nombres (DNS).')
+            if linked:
+                print('Tu sistema gestiona el DNS mediante un enlace. No es necesario sustituirlo.')
+                print('Recomendación: C para conservar el DNS administrado y guardar la propuesta.')
+            else:
+                print('Se protege el DNS actual. La propuesta no se aplicará desde este asistente.')
+                print('Si la conexión funciona, puedes conservarla y archivar la propuesta con C; si tienes dudas, aplaza.')
+        elif apply:
+            print('Qué cambia: comentarios u opciones de presentación de Pacman.')
+            print('Los repositorios, firmas y ajustes efectivos críticos siguen siendo los mismos.')
+            print('Recomendación: A si quieres adoptar la propuesta comprobada; C si prefieres tus ajustes actuales.')
+        else:
+            print('Qué cambia: configuración de Pacman que no podemos validar como inocua.')
+            print('Puede afectar repositorios, firmas, rutas de descarga u opciones del mantenedor.')
+            print('Recomendación: Intro si no sabes qué ha cambiado. C conserva el estado actual y guarda la propuesta para revisarla más tarde.')
+        print('C = conservar la configuración actual y archivar la propuesta (reversible).')
+        print('Conservar puede aplazar cambios del mantenedor: elige Intro si tienes dudas.')
+        if apply:
+            print('A = aplicar la propuesta compatible y repetir su validación.')
+        print('D = ver detalles técnicos (no cambia nada).')
+        print('Intro = aplazar; no se modifica nada.')
+
+    while True:
+        show_options()
+        try: choice=input('¿Qué deseas hacer? ').strip().lower()
+        except EOFError: return None
+        if choice == 'd':
+            print('\nDetalle de las diferencias (solo información):')
+            if linked:
+                print(clean_text(current).strip())
+                print('Propuesta:')
+            print('\n'.join(lines))
+            continue
+        break
     decision = 'keep' if choice=='c' else ('apply' if choice=='a' and apply else None)
     if decision is None: return None
     action = 'conservar la configuración actual y archivar la propuesta' if decision=='keep' else 'aplicar la propuesta compatible y archivar ambas versiones'

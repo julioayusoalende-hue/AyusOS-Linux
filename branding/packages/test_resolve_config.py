@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+import io
 import importlib.util
 import os
 import tempfile
@@ -110,6 +112,46 @@ class FileTests(unittest.TestCase):
     def test_explicit_confirmation(self):
         with patch.object(m,'compatible',return_value=False),patch('builtins.input',side_effect=['c','']): self.assertIsNone(m.guided_decision(self.name,self.pair()))
         with patch.object(m,'compatible',return_value=False),patch('builtins.input',side_effect=['c','s']): self.assertEqual(m.guided_decision(self.name,self.pair()),'keep')
+    def test_details_hidden_by_default(self):
+        output=io.StringIO()
+        with patch.object(m,'compatible',return_value=False),patch('builtins.input',return_value=''),redirect_stdout(output):
+            self.assertIsNone(m.guided_decision(self.name,self.pair()))
+        self.assertIn('Recomendación:',output.getvalue())
+        self.assertIn('D = ver detalles técnicos',output.getvalue())
+        self.assertNotIn('Detalle de las diferencias',output.getvalue())
+        self.assertNotIn('+Color',output.getvalue())
+    def test_details_repeat_summary_and_do_not_decide(self):
+        output=io.StringIO()
+        with patch.object(m,'compatible',return_value=False),patch('builtins.input',side_effect=['D','d','']),redirect_stdout(output):
+            self.assertIsNone(m.guided_decision(self.name,self.pair()))
+        value=output.getvalue()
+        self.assertEqual(value.count('Detalle de las diferencias'),2)
+        self.assertEqual(value.count('Recomendación:'),3)
+        self.assertIn('+Color',value)
+        self.assertTrue(self.new.exists())
+        self.assertEqual(self.active.read_bytes(),BASE)
+    def test_details_then_apply_needs_confirmation(self):
+        for answers,expected in ((['d','a',''],None),(['d','a','s'],'apply')):
+            with patch.object(m,'compatible',return_value=True),patch.object(m,'proposal_is_package_version',return_value=True),patch('builtins.input',side_effect=answers),redirect_stdout(io.StringIO()):
+                self.assertEqual(m.guided_decision(self.name,self.pair()),expected)
+        self.assertTrue(self.new.exists())
+        self.assertEqual(self.active.read_bytes(),BASE)
+    def test_long_diff_stays_pending_without_prompt(self):
+        self.new.write_bytes(b'changed\n'*500)
+        self.active.write_bytes(b'current\n'*500)
+        with patch.object(m,'compatible',return_value=False),patch('builtins.input') as prompt,redirect_stdout(io.StringIO()):
+            with self.assertRaises(ValueError): m.guided_decision(self.name,self.pair())
+        prompt.assert_not_called()
+        self.assertTrue(self.new.exists())
+    def test_dns_detail_cannot_enable_apply(self):
+        (self.d/'resolv.conf').symlink_to('/run/systemd/resolve/stub-resolv.conf')
+        (self.d/'resolv.conf.pacnew').write_text('# Managed by filesystem\n')
+        output=io.StringIO()
+        with patch('builtins.input',side_effect=['d','a']),redirect_stdout(output):
+            self.assertIsNone(m.guided_decision('resolv.conf',self.pair('resolv.conf')))
+        self.assertIn('Propuesta:',output.getvalue())
+        self.assertNotIn('A = aplicar',output.getvalue())
+        self.assertTrue((self.d/'resolv.conf.pacnew').exists())
     def test_default_no_change(self):
         with patch.object(m,'compatible',return_value=False),patch('builtins.input',return_value=''):self.assertIsNone(m.guided_decision(self.name,self.pair()))
         self.assertTrue(self.new.exists());self.assertEqual(self.active.read_bytes(),BASE)
