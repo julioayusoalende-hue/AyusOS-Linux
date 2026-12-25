@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [uefi]
+        firmware: [uefi, bios]
     steps:
       - uses: actions/checkout@v4
       - name: Preparar KVM y herramientas de prueba
@@ -24,7 +24,7 @@ jobs:
           test -c /dev/kvm
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           python3 -m py_compile tests/debian-vm/install-host.py
-          for script in tests/debian-vm/calamares-guest.sh tests/debian-vm/install-guest.sh; do bash -n "$script"; done
+          for script in tests/debian-vm/calamares-guest.sh tests/debian-vm/install-guest.sh tests/debian-vm/recovery-guest.sh; do bash -n "$script"; done
       - uses: actions/download-artifact@v4
         with:
           name: AyusOS-Linux-Debian-2.0-candidato

@@ -26,12 +26,12 @@ subprocess.run(["qemu-img","create","-f","qcow2",str(disk),"40G"],check=True)
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        names={"/guest.sh":"calamares-guest.sh","/installed.sh":"install-guest.sh"}
+        names={"/guest.sh":"calamares-guest.sh","/installed.sh":"install-guest.sh","/recovery.sh":"recovery-guest.sh"}
         if self.path not in names:self.send_error(404);return
         payload=(root/names[self.path]).read_bytes()
         self.send_response(200);self.end_headers();self.wfile.write(payload)
     def do_POST(self):
-        m=re.fullmatch(r"/(result|installed|recover|diagnostic)/(\d{1,3})",self.path)
+        m=re.fullmatch(r"/(result|installed|recover|diagnostic|live-recovery)/(\d{1,3})",self.path)
         n=int(self.headers.get("Content-Length","0"))
         if not m or not 0<n<=5_000_000:self.send_error(400);return
         key=m[1]
@@ -282,6 +282,19 @@ try:
     vm.wait_result("recover")
     assert f"REAL_DEBIAN20_RESTORATION_PASS:{mode}" in (results/"recover.log").read_text()
     print("REAL_DEBIAN20_INSTALL_RECOVERY_PASS:"+mode,flush=True)
+    # Boot the unchanged recovery entry with this same real installed disk.
+    # Check the shipped recovery assistant can see actual snapshots there.
+    if mode=="uefi":
+        vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
+        if vm.proc.poll() is None:
+            v,p=vm.capture("poweroff-password")
+            if re.search(r"password|contrase.a",v,re.I):vm.type("ayuslab2026");vm.key("ret")
+        vm.exit_clean();vm.close();vm=None
+        vm=VM("recovery-live",True)
+        vm.wait_text("boot",r"AyusOS Recovery",tries=18);vm.key("down");vm.key("ret");time.sleep(60)
+        vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode)
+        vm.wait_result("live-recovery")
+        assert "REAL_DEBIAN20_LIVE_INSTALLED_SNAPSHOTS_PASS" in (results/"live-recovery.log").read_text()
 finally:
     if vm:vm.close()
     server.shutdown()

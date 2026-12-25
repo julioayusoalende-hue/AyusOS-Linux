@@ -43,6 +43,8 @@ done
 test "$(dpkg-query -W -f='${db:Status-Status}' "linux-image-$(uname -r)")" = installed
 [[ "$XDG_CURRENT_DESKTOP" == *GNOME* ]]
 gnome-shell --version
+root test -x /usr/sbin/hwclock
+root hwclock --show
 root /usr/local/libexec/ayusos-timeshift compatible
 helper=/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery
 if [[ "$phase" == recover ]]; then
