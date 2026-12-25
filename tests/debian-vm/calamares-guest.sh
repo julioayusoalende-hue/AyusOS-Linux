@@ -37,7 +37,7 @@ grep -Fx 'Signed-By: /usr/share/keyrings/ayusos-archive.gpg' /etc/apt/sources.li
 curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/InRelease -o /tmp/ayus-v3-InRelease
 gpgv --keyring /usr/share/keyrings/ayusos-archive.gpg /tmp/ayus-v3-InRelease
 # No package changes in this live check. Verify the signed source through APT.
-sudo -n apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any update
+sudo -n apt-get -o Acquire::Retries=10 -o Acquire::https::Timeout=30 -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any update
 dpkg --audit
 echo "REAL_DEBIAN20_LIVE_PASS:$mode"
 nohup env -u LC_ALL LANG=es_ES.UTF-8 /usr/local/libexec/ayusos-instalar </dev/null >/tmp/calamares-lab.log 2>&1 &

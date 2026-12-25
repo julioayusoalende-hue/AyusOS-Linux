@@ -305,8 +305,8 @@ try:
     vm.key("ret")
     v,p=vm.wait_text("installation-finished",r"Hemos terminado|Todo listo|All done|Instalaci.n (completada|finalizada)|Installation complete|Reiniciar ahora|Restart now",tries=240)
     print("REAL_CALAMARES_INSTALL_UI_FINISHED:"+mode,flush=True)
-    vm.click("finish-real",r"Hecho|Done|Finalizar")
-    for _ in range(30):
+    vm.key("ret")
+    for _ in range(10):
         if vm.proc.poll() is not None:break
         time.sleep(2)
     if vm.proc.poll() is None:

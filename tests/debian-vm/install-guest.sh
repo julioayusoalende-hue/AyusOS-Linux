@@ -70,7 +70,7 @@ if [[ "$phase" == liveverify ]]; then
     root mount -t btrfs -o ro,nologreplay /dev/vdb /run/lab-second
     test "$(cat /run/lab-second/sentinel)" = second-disk-unchanged
     root umount /run/lab-second
-    root apt-get -o APT::Update::Error-Mode=any update
+    root apt-get -o Acquire::Retries=10 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
     root dpkg --audit
     echo REAL_AIO_LIVE_RESTORE_MULTIDISK_PASS
     exit 0
@@ -79,7 +79,7 @@ if [[ "$phase" == recover ]]; then
     test "$(cat /etc/ayus20-vm-marker)" = before
     test "$(cat "$HOME/ayus20-home-marker")" = after
     ! dpkg-query -W -f='${db:Status-Status}' hello 2>/dev/null | grep -Fxq installed
-    root apt-get -o APT::Update::Error-Mode=any update
+    root apt-get -o Acquire::Retries=10 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
     root dpkg --audit
     echo "REAL_DEBIAN20_RESTORATION_PASS:$mode"
     # Create a known root-only snapshot for an independent Live USB rollback.
@@ -96,7 +96,7 @@ if [[ "$phase" == recover ]]; then
     exit 0
 fi
 # Verify all installed sources normally, with original signature policies.
-root apt-get -o APT::Update::Error-Mode=any update
+root apt-get -o Acquire::Retries=10 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
 root dpkg --audit
 sudo -n true || true
 root "$helper" snapshot-status | tee /tmp/ayus-snapshot-status.json
