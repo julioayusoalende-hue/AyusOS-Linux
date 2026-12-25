@@ -184,8 +184,9 @@ try:
     vm.wait_text("welcome",r"Primeros pasos|bienvenida|Welcome|Instalador de AyusOS Linux",tries=30)
     vm.click("next-welcome",r"Siguiente|Next")
     vm.wait_text("locale",r"Regi.n|Region:|Zone:|Zona:|zona horaria",tries=12)
+    vm.wait_text("locale-madrid",r"Madrid",tries=12)
     vm.click("next-locale",r"Siguiente|Next")
-    vm.wait_text("keyboard",r"Keyboard model|Modelo de teclado|Keyboard layout|Distribuci.n|Default keyboard|Variante",tries=12)
+    vm.wait_text("keyboard",r"Tipo de teclado|Cambiar teclado|Keyboard model|Modelo de teclado|Keyboard layout|Distribuci.n|Default keyboard|Variante",tries=12)
     vm.click("next-keyboard",r"Siguiente|Next")
     vm.wait_text("partition",r"Borrar disco|Eliminar disco|Erase disk|Select storage device|Dispositivo de almacenamiento|/dev/vda",tries=12)
     # The only writable disk is the newly created 40G qcow2. Never target a
