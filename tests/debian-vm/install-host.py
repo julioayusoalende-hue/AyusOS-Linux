@@ -258,9 +258,23 @@ try:
     assert "/dev/vda" in summary
     assert re.search(r"Europe/Madrid",summary)
     assert re.search(r"teclado.*Spanish|teclado.*espa.ol|keyboard layout.*Spanish",summary,re.I),summary
+    # The BIOS summary is shorter than UEFI by ~10px. Locate actual
+    # footer labels and click BETWEEN Atrás and Cancelar, not fixed y.
     w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(png)],text=True).split())
-    assert abs(w/h-1.6)<.08, (w,h)
-    vm.point(round(w*.7875),round(h*.96),w,h)
+    tsv=subprocess.check_output(["tesseract",str(png),"stdout","-l","spa+eng","--psm","11","tsv"],text=True,stderr=subprocess.DEVNULL)
+    anchors={}
+    for line in tsv.splitlines()[1:]:
+        cols=line.split("\t")
+        if len(cols)<12:continue
+        x,y,bw,bh=map(int,cols[6:10])
+        word=cols[11].casefold()
+        if y>h*.75 and x>w*.5:
+            if word in ("atrás","atras","back"):anchors["left"]=(x+bw//2,y+bh//2)
+            if word in ("cancelar","cancel"):anchors["right"]=(x+bw//2,y+bh//2)
+    assert set(anchors)=={"left","right"},anchors
+    lx,ly=anchors["left"];rx,ry=anchors["right"]
+    assert rx>lx and abs(ry-ly)<h*.05,anchors
+    vm.point((lx+rx)//2,(ly+ry)//2,w,h)
     vm.wait_text("confirm",r"seguro|confirmar|sure|permanente|permanent|proceder|continuar|irreversible|deshacer|undo",tries=12)
     # Calamares 3.3.14 uses its first/accept button as the default in
     # the explicit installation confirmation dialog. Only the test disk
@@ -268,9 +282,7 @@ try:
     vm.key("ret")
     v,p=vm.wait_text("installation-finished",r"Hemos terminado|Todo listo|All done|Instalaci.n (completada|finalizada)|Installation complete|Reiniciar ahora|Restart now",tries=240)
     print("REAL_CALAMARES_INSTALL_UI_FINISHED:"+mode,flush=True)
-    w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(p)],text=True).split())
-    assert abs(w/h-1.6)<.08,(w,h)
-    vm.point(round(w*.865),round(h*.96),w,h)
+    vm.click("finish-real",r"Hecho|Done|Finalizar")
     for _ in range(30):
         if vm.proc.poll() is not None:break
         time.sleep(2)
