@@ -183,9 +183,9 @@ montar() {
     mount --make-private "$2"
 }
 
-echo 'Obteniendo la versión estable fijada de AiO Debian GUI 1.6.19...'
+echo 'Obteniendo la versión estable fijada de AiO Debian GUI 2.0.0...'
 aio_releases=https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases
-tag_aio=v1.6.19
+tag_aio=v2.0.0
 version_aio=${tag_aio#v}
 paquetes_aio="$trabajo/aio-release"
 mkdir -- "$paquetes_aio"
@@ -197,8 +197,8 @@ for paquete in aio-debian-gui ayusos-control-center; do
         "$paquetes_aio/SHA256SUMS" > "$paquetes_aio/$paquete.sha256"
     (cd "$paquetes_aio" && sha256sum --check --strict "$paquete.sha256")
     case "$paquete" in
-        aio-debian-gui) hash_esperado=ba01c319b49933d09532641f528392578564820a4ae0eeae13f6a3f67cc648cb ;;
-        ayusos-control-center) hash_esperado=29446b46ef699e7d065aa4f75b65a6b4d52a09189cad406d93ab82c36a434007 ;;
+        aio-debian-gui) hash_esperado=a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 ;;
+        ayusos-control-center) hash_esperado=4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c ;;
     esac
     printf '%s  %s\n' "$hash_esperado" "$paquetes_aio/$nombre_deb" | sha256sum --check --strict
     [[ "$(dpkg-deb -f "$paquetes_aio/$nombre_deb" Package)" == "$paquete" ]]
