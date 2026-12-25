@@ -121,7 +121,13 @@ class VM:
         for i in range(15):
             self.key("alt-f2");time.sleep(2)
             v,p=self.capture(f"run-{i:02}")
-            if re.search(r"Ejecutar|[Cc]omando|Run (a |an )?[Cc]ommand",v,re.I):break
+            # The actual screenshot shows GNOME's centered dark run dialog,
+            # although full-frame OCR can miss its small white title.
+            crop=results/(self.phase+f"-run-{i:02}-crop.png")
+            subprocess.run(["convert",str(p),"-gravity","center","-crop","60%x45%+0+0","+repage","-resize","220%","-colorspace","gray","-auto-level",str(crop)],check=True)
+            small=subprocess.check_output(["tesseract",str(crop),"stdout","-l","spa+eng","--psm","6"],text=True,stderr=subprocess.DEVNULL)
+            print("RUN_DIALOG_CROP",small,flush=True)
+            if re.search(r"Ejecutar|[Cc]omando|Run (a |an )?[Cc]ommand",v+"\n"+small,re.I):break
             time.sleep(8)
         else:raise RuntimeError("GNOME run dialog not detected")
         self.type("gnome-terminal");self.key("ret");time.sleep(5);self.capture("terminal")
