@@ -1,0 +1,298 @@
+name: AyusOS installed desktop review UX smoke
+on:
+  push:
+    branches: [ci/ayus-review-desktop-smoke]
+    paths: ['.github/workflows/review-desktop-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  installed:
+    name: Installed Rolling (${{ matrix.fs }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    strategy:
+      fail-fast: false
+      matrix:
+        fs: [ext4]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 322eb4d7f2dfc286633bc35a62571b3b227f2547
+          persist-credentials: false
+      - name: Require actual KVM and setup isolated dependencies
+        run: |
+          set -eux
+          test -c /dev/kvm
+          df -h
+          pacman -Syu --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop python gnupg curl
+          useradd builder -m
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          chmod -R a+rw .
+          sudo -u builder git clone https://aur.archlinux.org/quickemu.git
+          cd quickemu
+          sudo -H -E -u builder makepkg --syncdeps --noconfirm
+          pacman -U --noconfirm quickemu*.pkg.tar.zst
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          path: quicktest
+          persist-credentials: false
+      - name: Verify published signed packages and exact candidate helper
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p lab results
+          base=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/df1fd362ce3d781d80197856bbee75134f84200d/x86_64
+          curl -fsSL --retry 3 "$base/input.lock" -o lab/input.lock
+          test "$(head -1 lab/input.lock)" = 8932624a2fc8f561e4a3a5cf861b98c0b6a76775
+          gpg --batch --dearmor < branding/packages/ayusos.asc > lab/key.gpg
+          for p in ayusos-apps-2026.12.24.93-1-x86_64.pkg.tar.zst ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst; do
+            for file in "$p" "$p.sig"; do curl -fsSL --retry 3 "$base/$file" -o "lab/$file"; done
+            gpgv --keyring "$PWD/lab/key.gpg" "lab/$p.sig" "lab/$p"
+          done
+          cp branding/packages/resolve-config.py lab/resolve-config.py
+          cd lab
+          printf '%s  %s\n' \
+              e5fd79a51e33c7c996b116f1ec45586f25bbce803563c6b7a3795c636b069b8d ayusos-apps-2026.12.24.93-1-x86_64.pkg.tar.zst \
+              c0e5859228e99eb6096d95bfee7f481c4719ce02db77dceb7eaf587d82db0654 ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst | sha256sum --strict -c
+          sha256sum resolve-config.py | tee candidate.sha256
+      - name: Download the released Rolling 2.0 ISO from GitHub parts, verify and keep unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p machines/cachyos-dailylive
+          cd machines/cachyos-dailylive
+          name=ayusos-rolling-2.0-x86_64.iso
+          base=https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0
+          for suffix in part-01 part-02 parts.sha256; do
+            curl -fL --retry 2 --connect-timeout 30 --max-time 600 -o "$name.$suffix" "$base/$name.$suffix"
+          done
+          sha256sum --strict -c "$name.parts.sha256"
+          printf '%s  %s\n' d07e856a3d84ca5b71c832d6759c41322c24d51db1a21407ccc2f85d33ab2bbe "$name.part-01" c1ba6274069a6aaeac9aed18c9c6aad6148a194c61ede2c72a18eac5ef53c09f "$name.part-02" | sha256sum --strict -c
+          mv "$name.part-01" "$name"
+          cat "$name.part-02" >> "$name"
+          rm -- "$name.part-02" "$name.parts.sha256"
+          printf '%s  %s\n' 7402a1871b25e1d73f919cbca8e776e765fc8f2fb4d43059b7cf2262eaaa9754 "$name" | sha256sum --strict -c
+      - name: Boot installed system and exercise candidate
+        shell: bash
+        env:
+          TEST_BOOTLOADER: grub
+          TEST_FILESYSTEM: ${{ matrix.fs }}
+          AYUSOS_ISO_CHANNEL: stable
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: magick
+          QT_TESTCASES_DIR: ./testcases
+          QUICKEMU_DISPLAY: none
+          QUICKEMU_VM_DIR: ./machines
+        run: |
+          set -euo pipefail
+          rootdir=$PWD
+          export LAB_RESULTS="$rootdir/lab-result"
+          mkdir -p "$LAB_RESULTS"
+          cat > lab/guest.sh <<'GUEST'
+          #!/bin/bash
+          set -euo pipefail
+          expected=$1
+          export LC_ALL=C.UTF-8
+          logfile=$(mktemp)
+          exec 3>&1
+          exec >"$logfile" 2>&1
+          finish() {
+              rc=$?
+              trap - EXIT
+              echo "AYUS_LAB_EXIT=$rc"
+              curl -fsS --retry 2 -X POST --data-binary @"$logfile" "http://10.0.2.2:8765/result/$rc" || true
+              echo "AYUS_LAB_EXIT=$rc" >&3
+              exit "$rc"
+          }
+          trap finish EXIT
+          set -x
+          # Disposable guest only. Use signed public #93, replace only the exact
+          # reviewed helper, and never write any public repo.
+          root() { printf '%s\n' 'ILoveCandy' | sudo -S "$@"; }
+          test "$(findmnt -no FSTYPE --target /)" = "$expected"
+          test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+          test ! -e /run/archiso/bootmnt
+          grep -i ayus /etc/os-release
+          [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* || ${XDG_CURRENT_DESKTOP:-} == *Plasma* ]]
+          echo "Desktop: $XDG_CURRENT_DESKTOP"
+          systemctl --user stop arch-update.timer arch-update.service || true
+          root pacman -Syu --noconfirm --needed xdotool xorg-xwd imagemagick tesseract-data-eng
+          mkdir -p /tmp/review-smoke; cd /tmp/review-smoke
+          base=http://10.0.2.2:8765
+          for p in ayusos-apps-2026.12.24.93-1-x86_64.pkg.tar.zst ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst; do
+            curl -fsS "$base/$p" -o "$p"
+            curl -fsS "$base/$p.sig" -o "$p.sig"
+            root pacman-key --verify "$p.sig" "$p"
+          done
+          root pacman -U --noconfirm ./*.pkg.tar.zst
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.24.93-1'
+          test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-7'
+          pacman -Qkk ayusos-apps ayusos-control-center
+          curl -fsS "$base/resolve-config.py" -o resolve-config.py
+          curl -fsS "$base/candidate.sha256" -o candidate.sha256
+          sha256sum -c candidate.sha256
+          root install -m755 resolve-config.py /usr/lib/ayusos/resolve-config.py
+          cmp resolve-config.py /usr/lib/ayusos/resolve-config.py
+          # NOPASSWD only for exact helper inside throwaway guest; no auth bypass
+          # in product. This keeps interactive desktop smoke independent of tty
+          # password prompts.
+          printf '%s ALL=(root) NOPASSWD: /usr/lib/ayusos/resolve-config.py --guided\n' "$(id -un)" > test-sudoers
+          root visudo -cf "$PWD/test-sudoers"
+          root install -m440 test-sudoers /etc/sudoers.d/99-ayus-vm-review-fixture
+          root cp /etc/pacman.conf /tmp/original-pacman.conf
+          root bash -c 'cat /etc/pacman.conf > /etc/pacman.conf.pacnew; printf "\n# Ayus disposable review UX fixture\n" >> /etc/pacman.conf.pacnew'
+          root cp /etc/pacman.conf.pacnew /tmp/our-pacnew
+          # Run the actual signed Control Center executable in Plasma using
+          # XWayland for deterministic screenshot/OCR-driven native clicks.
+          export QT_QPA_PLATFORM=xcb GDK_BACKEND=x11
+          export XDG_STATE_HOME=/tmp/ayus-vm-review-state
+          mkdir -p "$XDG_STATE_HOME"
+          arch-update --revisiones </dev/null
+          grep -Fq 'pacman.conf.pacnew' "$XDG_STATE_HOME/arch-update/pendientes.json"
+          ayusos-control-center >/tmp/center.log 2>&1 & centerpid=$!
+          wait_window() {
+              for n in $(seq 1 30); do
+                  id=$(xdotool search --onlyvisible --name "$1" | tail -1 || true)
+                  if [[ -n $id ]]; then echo "$id"; return 0; fi
+                  sleep 1
+              done
+              return 1
+          }
+          center=$(wait_window '^AyusOS Control Center$')
+          snapshot() {
+              local id=$1 name=$2
+              xwd -silent -id "$id" -out "$name.xwd"
+              magick "$name.xwd" "$name.png"
+              tesseract "$name.png" "$name" --psm 11 >/dev/null 2>&1
+              cat "$name.txt"
+              curl -fsS -X POST --data-binary @"$name.png" "$base/screenshot/$name.png"
+          }
+          click_word() {
+              local id=$1 name=$2 word=$3 xy
+              snapshot "$id" "$name"
+              tesseract "$name.png" stdout --psm 11 tsv 2>/dev/null > "$name.tsv"
+              xy=$(awk -F '\t' -v w="$word" 'tolower($12)==tolower(w){x=int($7+$9/2); y=int($8+$10/2); if(y>best){best=y; xy=x" "y}} END{print xy}' "$name.tsv")
+              test -n "$xy"
+              read -r x y <<<"$xy"
+              xdotool windowactivate --sync "$id"
+              xdotool mousemove --window "$id" "$x" "$y" click 1
+              sleep 2
+          }
+          click_word "$center" center Revisiones
+          click_word "$center" review-dialog Comprobar
+          terminal=$(wait_window '^AyusOS Update$')
+          sleep 3
+          snapshot "$terminal" offer
+          grep -iE 'resolver.*configuraci|forma guiada|guiada' offer.txt
+          xdotool windowactivate --sync "$terminal"
+          xdotool type s; xdotool key Return
+          sleep 3
+          snapshot "$terminal" first-prompt
+          grep -iE 'recomendaci|recomendacion' first-prompt.txt
+          grep -i 'detalles' first-prompt.txt
+          if grep -Fqi 'Detalle de las diferencias' first-prompt.txt; then exit 31; fi
+          root cmp /etc/pacman.conf /tmp/original-pacman.conf
+          root cmp /etc/pacman.conf.pacnew /tmp/our-pacnew
+          xdotool type d; xdotool key Return
+          sleep 2
+          snapshot "$terminal" details-prompt
+          grep -iE 'detalle de las diferencias|fixture' details-prompt.txt
+          xdotool key Return
+          sleep 2
+          root cmp /etc/pacman.conf /tmp/original-pacman.conf
+          root cmp /etc/pacman.conf.pacnew /tmp/our-pacnew
+          test ! -e /var/lib/pacman/db.lck
+          echo INSTALLED_PLASMA_CENTER_GHOSTTY_DEFER_PASS
+          echo AYUS_VM_LAB_PASS
+          GUEST
+          cat > lab/server.py <<'PY'
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from pathlib import Path
+          import os
+          result = Path(os.environ["LAB_RESULTS"])
+          class Handler(SimpleHTTPRequestHandler):
+              def do_POST(self):
+                  if self.path.startswith("/screenshot/"):
+                      name=self.path.rsplit("/",1)[1]
+                      if name not in ("center.png","review-dialog.png","offer.png","first-prompt.png","details-prompt.png"):
+                          self.send_error(400); return
+                      n=int(self.headers["Content-Length"])
+                      if not 0 < n <= 20_000_000: self.send_error(413); return
+                      (result/name).write_bytes(self.rfile.read(n))
+                      self.send_response(200); self.end_headers(); self.wfile.write(b"ok"); return
+                  if not self.path.startswith("/result/"):
+                      self.send_error(404); return
+                  rc = self.path.rsplit("/", 1)[1]
+                  if not rc.isdigit():
+                      self.send_error(400); return
+                  n = int(self.headers["Content-Length"])
+                  if not 0 <= n <= 20_000_000:
+                      self.send_error(413); return
+                  (result/"guest.log").write_bytes(self.rfile.read(n))
+                  (result/"exit.tmp").write_text(rc+"\n")
+                  (result/"exit.tmp").replace(result/"exit")
+                  self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+          ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+          PY
+          (cd lab && python3 server.py) >"$LAB_RESULTS/http.log" 2>&1 &
+          serverpid=$!
+          trap 'kill "$serverpid" 2>/dev/null || true' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8765/candidate.sha256
+          # Reuse the released ISO's Calamares automation, adding only post-install
+          # laboratory execution. The checked-out source is not published or changed.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("testcases/cachyos/dailylive/test_install_calamares")
+          s=p.read_text()
+          start=s.index("function test_installed_limine_editor()")
+          end=s.index("\nfunction test_launch_calamares()",start)
+          replacement=r'''function test_installed_limine_editor() {
+              local cdrom
+              cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+)([[:space:]]+[(][^)]*[)])?:.*ayusos[^ ]*\.iso.*/\1/p' | head -n 1)
+              [[ -n "$cdrom" ]] || return 1
+              qt_send_command "eject -f $cdrom"
+              qt_reboot_vm
+              qt_wait_for_text "$FUNCNAME" "[Aa]yustest\|[Pp]assword" 40 5 || return 1
+              qt_send_string_return "$test_password"
+              qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 30 5 || return 1
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "env GDK_BACKEND=x11 ghostty -e bash -c 'curl -fsS http://10.0.2.2:8765/guest.sh -o /tmp/ayus-vm-lab.sh && bash /tmp/ayus-vm-lab.sh $TEST_FILESYSTEM'"
+              for attempt in $(seq 1 180); do
+                  if [[ -f "$LAB_RESULTS/exit" ]]; then
+                      cat "$LAB_RESULTS/guest.log"
+                      [[ $(cat "$LAB_RESULTS/exit") = 0 ]] && grep -Fxq AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
+                      local rc=$?
+                      return "$rc"
+                  fi
+                  if (( attempt % 15 == 0 )); then qt_screenshot_ppm "$FUNCNAME"; fi
+                  qt_wait_for_seconds 10
+              done
+              qt_test_fail "No guest validation result"; return 1
+          }
+          '''
+          s=s[:start]+replacement+s[end:]
+          start=s.index('    if [[ ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then',s.index("function test_install_calamares()"))
+          end=s.index("    test_power_off_vm",start)
+          s=s[:start]+'''    qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60 || return 1
+              test_installed_limine_editor || return 1
+          '''+s[end:]
+          p.write_text(s)
+          PY
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          test "$(cat "$LAB_RESULTS/exit")" = 0
+          grep -Fx AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-vm-${{ matrix.fs }}-results
+          path: |
+            results/
+            lab-result/
+          retention-days: 7
