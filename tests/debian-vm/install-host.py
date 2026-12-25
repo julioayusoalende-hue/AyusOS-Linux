@@ -118,19 +118,37 @@ class VM:
             self.qmp("input-send-event",{"events":[{"type":"btn","data":{"button":"left","down":down}}]})
             time.sleep(.15)
     def terminal(self):
-        for i in range(15):
+        for i in range(10):
+            # Clear GNOME overview/search before launching. The terminal may
+            # otherwise be visible but keyboard input remain in Shell search.
+            self.key("esc");time.sleep(1)
             self.key("alt-f2");time.sleep(2)
             v,p=self.capture(f"run-{i:02}")
-            # The actual screenshot shows GNOME's centered dark run dialog,
-            # although full-frame OCR can miss its small white title.
             crop=results/(self.phase+f"-run-{i:02}-crop.png")
             subprocess.run(["convert",str(p),"-gravity","center","-crop","60%x45%+0+0","+repage","-resize","220%","-colorspace","gray","-auto-level",str(crop)],check=True)
             small=subprocess.check_output(["tesseract",str(crop),"stdout","-l","spa+eng","--psm","6"],text=True,stderr=subprocess.DEVNULL)
             print("RUN_DIALOG_CROP",small,flush=True)
-            if re.search(r"Ejecutar|[Cc]omando|Run (a |an )?[Cc]ommand",v+"\n"+small,re.I):break
-            time.sleep(8)
-        else:raise RuntimeError("GNOME run dialog not detected")
-        self.type("gnome-terminal");self.key("ret");time.sleep(5);self.capture("terminal")
+            if not re.search(r"Ejecutar|[Cc]omando|Run (a |an )?[Cc]ommand",v+"\n"+small,re.I):
+                time.sleep(5);continue
+            self.type("gnome-terminal");self.key("ret");time.sleep(5)
+            v,p=self.capture(f"terminal-{i:02}")
+            if not re.search(r"(?:user|ayuslab)@",v,re.I):continue
+            # Explicitly focus the shell's prompt, not the GNOME overview.
+            self.click("terminal-prompt",r".*(?:user|ayuslab)@.*",choice="bottom")
+            self.key("ctrl-l");time.sleep(1)
+            v,p=self.capture("terminal-focused")
+            if re.search(r"(?:user|ayuslab)@",v,re.I):return
+        raise RuntimeError("GNOME terminal prompt not focused")
+    def submit_guest(self,command):
+        for i in range(3):
+            self.terminal()
+            self.type(command)
+            # Verify command actually entered a terminal BEFORE sending Enter.
+            v,p=self.capture(f"guest-command-{i:02}")
+            if re.search(r"(?:user|ayuslab)@",v,re.I) and re.search(r"curl|lab\.sh",v,re.I):
+                self.key("ret");return
+            self.key("esc")
+        raise RuntimeError("Guest command not entered in terminal")
     def wait_result(self,key,tries=120):
         for i in range(tries):
             if (results/(key+".exit")).exists():break
@@ -178,8 +196,7 @@ vm=None
 try:
     vm=VM("calamares",True)
     vm.wait_text("boot",r"AyusOS",tries=18);vm.key("ret");time.sleep(45)
-    vm.terminal()
-    vm.type("curl -fs http://10.0.2.2:8765/guest.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode);vm.key("ret")
+    vm.submit_guest("curl -fs http://10.0.2.2:8765/guest.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode)
     vm.wait_result("result")
     vm.wait_text("welcome",r"Primeros pasos|bienvenida|Welcome|Instalador de AyusOS Linux",tries=30)
     vm.click("next-welcome",r"Siguiente|Next")
@@ -223,8 +240,8 @@ try:
     if vm.proc.poll() is None:
         vm.terminal();vm.type("sudo systemctl poweroff");vm.key("ret")
     vm.exit_clean();vm.close();vm=None
-    vm=VM("installed",False);login(vm);vm.terminal()
-    vm.type("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" installed");vm.key("ret")
+    vm=VM("installed",False);login(vm)
+    vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" installed")
     vm.wait_result("installed")
     vm.capture("installed-restored")
     # Guest helper has submitted a real restore; reboot without install ISO
@@ -234,8 +251,8 @@ try:
         v,p=vm.capture("reboot-password")
         if re.search(r"password|contrase.a",v,re.I):vm.type("ayuslab2026");vm.key("ret")
     vm.exit_clean();vm.close();vm=None
-    vm=VM("recovery",False);login(vm);vm.terminal()
-    vm.type("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" recover");vm.key("ret")
+    vm=VM("recovery",False);login(vm)
+    vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" recover")
     vm.wait_result("recover")
     assert f"REAL_DEBIAN20_RESTORATION_PASS:{mode}" in (results/"recover.log").read_text()
     print("REAL_DEBIAN20_INSTALL_RECOVERY_PASS:"+mode,flush=True)
