@@ -20,5 +20,12 @@ class SpanishDefaultsTests(unittest.TestCase):
         self.assertIn('XKBLAYOUT="es"', hook)
         self.assertIn("Europe/Madrid", hook)
 
+    def test_rtc_tool_is_installed_and_protected(self):
+        packages = (ROOT / "config/package-lists/escritorio.list.chroot").read_text().splitlines()
+        self.assertIn("util-linux-extra", packages)
+        build = (ROOT / "remaster/crear-iso-debian-gnome.sh").read_text()
+        self.assertIn("    util-linux-extra\n", build)
+        self.assertIn('test -x "$raiz/usr/sbin/hwclock"', build)
+
 if __name__ == "__main__":
     unittest.main()

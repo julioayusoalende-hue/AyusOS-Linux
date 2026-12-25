@@ -139,6 +139,7 @@ paquetes_protegidos=(
     system-config-printer-udev
     thunderbird
     timeshift
+    util-linux-extra
     udisks2
     wireplumber
     xdg-desktop-portal
@@ -482,7 +483,7 @@ done
 montajes=()
 
 echo 'Validando los paquetes y archivos críticos...'
-for paquete in base-files gnome-shell gdm3 network-manager live-boot live-config live-config-systemd calamares google-chrome-stable gnome-terminal timeshift aio-debian-gui ayusos-control-center ayusos-branding ayusos-release; do
+for paquete in base-files gnome-shell gdm3 network-manager live-boot live-config live-config-systemd calamares google-chrome-stable gnome-terminal timeshift util-linux-extra aio-debian-gui ayusos-control-center ayusos-branding ayusos-release; do
     [[ "$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}' "$paquete" 2>/dev/null)" == installed ]] || {
         echo "Falta el paquete obligatorio: $paquete" >&2
         exit 1
@@ -561,6 +562,7 @@ fi
 [[ -s "$raiz/etc/os-release.debian" ]]
 dpkg-divert --admindir="$raiz/var/lib/dpkg" --listpackage /etc/os-release | grep -qx ayusos-release
 grep -Fxq "AYUSOS_VERSION=\"$version\"" "$raiz/etc/ayusos-release"
+test -x "$raiz/usr/sbin/hwclock"
 grep -Fq "version: \"$version\"" "$raiz/etc/calamares/branding/ayusos/branding.desc"
 grep -Fq 'picture-uri-dark=' "$raiz/etc/dconf/db/local.d/10-ayusos-branding"
 grep -Fq 'ayusos-oscuro.jpg' "$raiz/etc/dconf/db/local.d/10-ayusos-branding"

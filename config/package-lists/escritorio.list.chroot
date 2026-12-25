@@ -56,3 +56,6 @@ flatpak
 acl
 python3-apt
 dconf-cli
+
+# Calamares establece el reloj RTC durante la instalación (Debian 13).
+util-linux-extra
