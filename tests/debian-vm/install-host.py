@@ -45,6 +45,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 class VM:
     def __init__(self,phase,cdrom):
         self.phase=phase
+        self.spanish=True
         qmp_path.unlink(missing_ok=True)
         cmd=["qemu-system-x86_64","-enable-kvm","-machine","q35","-cpu","host","-smp","4","-m","4096",
              "-drive",f"file={disk},format=qcow2,if=virtio","-netdev","user,id=n0","-device","virtio-net-pci,netdev=n0",
@@ -86,7 +87,8 @@ class VM:
     def key(self,combo):
         self.qmp("human-monitor-command",{"command-line":"sendkey "+combo+" 80"})
         time.sleep(.14)
-    def type(self,text,spanish=True):
+    def type(self,text,spanish=None):
+        if spanish is None:spanish=self.spanish
         mapping={"/":"shift-7",":":"shift-dot","-":"slash","&":"shift-6",".":"dot"," ":"spc"} if spanish else {"/":"slash",":":"shift-semicolon","-":"minus","&":"shift-7",".":"dot"," ":"spc"}
         for ch in text:
             if ch.isascii() and ch.isalnum():self.key(("shift-" if ch.isupper() else "")+ch.lower())
@@ -141,7 +143,16 @@ class VM:
                 time.sleep(5);continue
             self.type("gnome-terminal");self.key("ret");time.sleep(5)
             v,p=self.capture(f"terminal-{i:02}")
-            if not re.search(r"(?:user|ayuslab)@",v,re.I):continue
+            if not re.search(r"(?:user|ayuslab)@",v,re.I):
+                # A visible gnome/terminal means the US physical map was
+                # active at that moment. Adapt the fixture's keystrokes, not
+                # the user's configured layout.
+                if re.search(r"gnome/terminal",v,re.I):
+                    self.spanish=False
+                    print("FIXTURE_KEYMAP_US",flush=True)
+                elif re.search(r"gnome[/.-]terminal|Comando no encontrado|Command not found",v,re.I):
+                    self.spanish=not self.spanish
+                continue
             # Explicitly focus the shell's prompt, not the GNOME overview.
             self.click("terminal-prompt",r".*(?:user|ayuslab)@.*",choice="bottom")
             self.key("ctrl-l");time.sleep(1)
