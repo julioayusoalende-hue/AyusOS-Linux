@@ -242,7 +242,7 @@ try:
     # The only writable disk is the newly created 40G qcow2. Never target a
     # host block device. Select automatic erase, default Btrfs.
     vm.click("erase-blank",r"Borrar|Eliminar|Erase",choice="center")
-    vm.wait_text("partition-selected",r"Encrypt system|Cifrar sistema|No swap|Sin intercambio|EFI system|Sistema EFI",tries=12)
+    vm.wait_text("partition-selected",r"Encrypt system|Cifrar sistema|No swap|Sin intercambio|EFI system|Sistema EFI|Registro de arranque principal|MBR.*vda",tries=12)
     vm.click("next-partition",r"Siguiente|Next")
     vm.wait_text("users",r"nombre|What is your name|full name|computer|equipo|contrase.a",tries=12)
     vm.type("ayuslab");vm.key("tab");vm.key("ctrl-a");vm.type("ayuslab");vm.key("tab");vm.key("ctrl-a");vm.type("ayuslab");vm.key("tab")
