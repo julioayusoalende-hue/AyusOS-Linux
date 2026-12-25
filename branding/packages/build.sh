@@ -13,6 +13,15 @@ AYUSOS_PACKAGE_STAGE=$(mktemp -d)
 trap 'rm -rf -- "$AYUSOS_PACKAGE_STAGE"' EXIT
 stage=$AYUSOS_PACKAGE_STAGE
 apps="$stage/apps"
+# Optional publisher-provided release token; never reuse a release on rebuild.
+release_suffix=${AYUSOS_RELEASE_SUFFIX:-}
+[[ -z $release_suffix || $release_suffix =~ ^[1-9][0-9]{0,20}$ ]]
+bump_pkgrel() {
+    local file=$1
+    [[ -n $release_suffix ]] || return 0
+    [[ $(grep -Ec '^pkgrel=[0-9]+$' "$file") == 1 ]]
+    sed -Ei "s/^pkgrel=([0-9]+)$/pkgrel=\\1.$release_suffix/" "$file"
+}
 install -d "$apps" "$output"
 
 while IFS='|' read -r name package version source revision; do
@@ -132,6 +141,7 @@ install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/
 install -Dm755 "$project/branding/packages/refresh-boot-art" "$stage/branding/usr/lib/ayusos/refresh-boot-art"
 install -Dm644 "$project/branding/packages/migrate.desktop" "$stage/branding/etc/xdg/autostart/ayusos-migrate.desktop"
 cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
+bump_pkgrel "$stage/PKGBUILD"
 (cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)
 
 # Limine Editor se compila desde la etiqueta de su release y se publica en el
@@ -141,10 +151,12 @@ limine_version=${LIMINE_EDITOR_VERSION:?Falta la versión de Limine Editor}
 limine_src="$stage/limine-editor-src"
 git clone --quiet --depth 1 --branch "v$limine_version" \
     https://github.com/julioayusoalende-hue/limine-editor.git "$limine_src"
+bump_pkgrel "$limine_src/packaging/PKGBUILD"
 bash "$limine_src/packaging/build.sh" arch
-limine_package="$limine_src/dist/limine-editor-$limine_version-1-any.pkg.tar.zst"
+limine_rel=1${release_suffix:+.$release_suffix}
+limine_package="$limine_src/dist/limine-editor-$limine_version-$limine_rel-any.pkg.tar.zst"
 [[ -f $limine_package ]]
-[[ $(pacman -Qp "$limine_package") == "limine-editor $limine_version-1" ]]
+[[ $(pacman -Qp "$limine_package") == "limine-editor $limine_version-$limine_rel" ]]
 install -m644 "$limine_package" "$output/"
 
 # Snapshots arrancables con Limine: limine-snapper-sync se compila desde su
@@ -158,7 +170,7 @@ if [[ -n ${SNAPPER_REVISION:-} ]]; then [[ $(git -C "$snapper_src" rev-parse HEA
 # release. A newer upstream must be re-audited before the patch is rebased.
 grep -Fxq 'pkgver=1.33.3' "$snapper_src/PKGBUILD"
 grep -Fxq 'pkgrel=1' "$snapper_src/PKGBUILD"
-sed -i 's/^pkgrel=1$/pkgrel=1.1/' "$snapper_src/PKGBUILD"
+sed -i "s/^pkgrel=1$/pkgrel=1.${release_suffix:-1}/" "$snapper_src/PKGBUILD"
 (
     cd "$snapper_src"
     PKGDEST="$output" makepkg --nodeps --noconfirm --nobuild
@@ -171,6 +183,7 @@ snapper_package=$(printf '%s\n' "$output"/limine-snapper-sync-*.pkg.tar.zst)
 
 # Construir en el entorno temporal, sin escribir en el árbol de fuentes.
 cp -a "$project/branding/control-center" "$stage/control-center"
+bump_pkgrel "$stage/control-center/PKGBUILD"
 (cd "$stage/control-center" && PKGDEST="$output" makepkg --noconfirm --cleanbuild)
 control=("$output"/ayusos-control-center-*.pkg.tar.zst)
 [[ ${#control[@]} == 1 && $(pacman -Qqp "${control[0]}") == ayusos-control-center ]]
