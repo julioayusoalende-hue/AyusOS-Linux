@@ -36,9 +36,15 @@ test -x /usr/local/libexec/ayusos-instalar
 test -x /usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery
 grep -Fx 'URIs: https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/' /etc/apt/sources.list.d/ayusos.sources
 grep -Fx 'Signed-By: /usr/share/keyrings/ayusos-archive.gpg' /etc/apt/sources.list.d/ayusos.sources
-curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/InRelease -o /tmp/ayus-v3-InRelease
-gpgv --keyring /usr/share/keyrings/ayusos-archive.gpg /tmp/ayus-v3-InRelease
-# No package changes in this live check. Verify the signed source through APT.
-sudo -n apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any update
+# The recovery entry is intended to work even when network access fails.
+# The same ISO has already passed normal Live signed APT update in BIOS/UEFI;
+# here exercise the shipped privileged snapshot status helper offline.
+sudo -n /usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery snapshot-status | tee /tmp/recovery-status.json
+python3 - <<'PY'
+import json
+s=json.load(open("/tmp/recovery-status.json"))
+assert s["success"] and "status" in s,s
+assert not s["status"]["btrfs_root"],s
+PY
 dpkg --audit
 echo "REAL_DEBIAN20_RECOVERY_LIVE_PASS:$mode"
