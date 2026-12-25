@@ -1,0 +1,94 @@
+name: Publicar y verificar ISO Debian 2.0 completa en SourceForge
+on:
+  push:
+    branches: [ci/sourceforge-debian-2.0]
+    paths: ['.github/workflows/sourceforge-debian-2.0.yml']
+permissions:
+  contents: read
+concurrency:
+  group: sourceforge-debian-2.0
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      TAG: v2.0
+      ISO: AyusOS-Linux-2.0-amd64.iso
+      PUBLIC: AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso
+      SHA: 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f
+      SIZE: "4898357248"
+      SF_BASE: https://downloads.sourceforge.net/project/ayusos-linux
+    steps:
+      - name: Esperar versión pública y recuperar partes exactas
+        shell: bash
+        run: |
+          set -euo pipefail
+          ready=0
+          for n in $(seq 1 60); do
+            if gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets | jq -e '(.isDraft|not) and (.isPrerelease|not) and .tagName=="v2.0" and (.assets|length)==5' >/dev/null; then ready=1; break; fi
+            sleep 15
+          done
+          test "$ready" = 1
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx 3e56c33ea84151e8312e8d468c77426fa601dcda
+          mkdir upload
+          cd upload
+          url=https://github.com/$GH_REPO/releases/download/$TAG
+          curl -fsSL --retry 5 --retry-all-errors "$url/$ISO.sha256" -o original.sha256
+          printf '%s  %s\n' "$SHA" "$ISO" | cmp - original.sha256
+          : > "$PUBLIC"
+          for part in "$ISO".part-0{1,2,3,4}; do
+            curl -fsSL --retry 5 --retry-all-errors "$url/$part" -o "$part"
+            cat "$part" >> "$PUBLIC"
+            rm "$part"
+          done
+          test "$(stat -c %s "$PUBLIC")" = "$SIZE"
+          printf '%s  %s\n' "$SHA" "$PUBLIC" > "$PUBLIC.sha256"
+          sha256sum --strict -c "$PUBLIC.sha256"
+      - name: Subir ISO completa con SSH verificado
+        shell: bash
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$ssh_dir/known_hosts"
+          cd upload
+          for delay in 0 90 300; do
+            sleep "$delay"
+            if rsync -tc --timeout=240 --partial-dir=.rsync-partial --chmod=F644,D755 \
+              -e "ssh -i $ssh_dir/key -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+              -- "$PUBLIC" "$PUBLIC.sha256" "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/"; then
+              echo DEBIAN20_SF_UPLOAD_COMPLETE
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Descargar públicamente todos los bytes y verificar SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upload
+          ready=0
+          for n in $(seq 1 20); do
+            if curl -fsSL --max-time 30 --max-filesize 512 "$SF_BASE/$PUBLIC.sha256" -o mirror.sha256 \
+               && cmp mirror.sha256 "$PUBLIC.sha256" \
+               && curl -fsSL --max-time 30 --max-filesize 64 --range 0-63 -D headers "$SF_BASE/$PUBLIC" -o first64 \
+               && tr -d '\r' < headers | grep -Fxiq "content-range: bytes 0-63/$SIZE" \
+               && cmp first64 <(head -c 64 "$PUBLIC"); then ready=1; break; fi
+            sleep 20
+          done
+          test "$ready" = 1
+          # Actual complete public download, not only a range or published checksum.
+          rm "$PUBLIC"
+          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 30 --max-time 3600 "$SF_BASE/$PUBLIC" -o "$PUBLIC"
+          test "$(stat -c %s "$PUBLIC")" = "$SIZE"
+          sha256sum --strict -c "$PUBLIC.sha256"
+          echo "DEBIAN20_SOURCEFORGE_FULL_VERIFIED $SF_BASE/$PUBLIC"
