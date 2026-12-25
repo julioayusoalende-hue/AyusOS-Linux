@@ -73,7 +73,7 @@ fi
 # snapshot and different UUID, not a second claimed bootable installation.
 test "$(sudo -n blockdev --getsize64 /dev/vdb)" = 17179869184
 test "$(lsblk -nr -o NAME /dev/vdb)" = vdb
-! lsblk -nr -o FSTYPE /dev/vdb | grep -q '[[:alnum:]]'
+if lsblk -nr -o FSTYPE /dev/vdb | grep -q '[[:alnum:]]'; then echo 'Second test disk is not blank' >&2; exit 1; fi
 lsblk -nr -o FSTYPE /dev/vda | grep -Fx btrfs
 rootuuid=$(lsblk -nr -o UUID,FSTYPE /dev/vda | awk '$2=="btrfs"{print $1}')
 test -n "$rootuuid"
@@ -88,8 +88,12 @@ print(known[0]["id"])
 PY
 )
 sudo -n mkfs.btrfs -f -L RECOVERY_LAB_SECOND /dev/vdb
-seconduuid=$(lsblk -nr -o UUID /dev/vdb)
-test -n "$seconduuid" && test "$rootuuid" != "$seconduuid"
+sudo -n udevadm settle --timeout=30
+# Probe the new filesystem directly: unprivileged lsblk can see stale udev data.
+seconduuid=$(sudo -n blkid -p -s UUID -o value /dev/vdb)
+test -n "$seconduuid" || exit 1
+test "$rootuuid" != "$seconduuid" || exit 1
+echo "REAL_SECOND_UUID=$seconduuid"
 sudo -n mkdir -p /run/lab-primary /run/lab-second
 sudo -n mount -t btrfs -o ro,nologreplay,subvolid=5 /dev/vda2 /run/lab-primary
 sudo -n mount -t btrfs -o subvolid=5 /dev/vdb /run/lab-second
