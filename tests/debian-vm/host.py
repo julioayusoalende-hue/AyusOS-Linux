@@ -46,7 +46,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 cmd=["qemu-system-x86_64","-enable-kvm","-machine","q35","-cpu","host","-smp","4","-m","4096",
      "-cdrom",str(args.iso.resolve()),"-boot","d","-drive",f"file={results/'blank.qcow2'},format=qcow2,if=virtio",
      "-netdev","user,id=n0","-device","virtio-net-pci,netdev=n0",
-     "-device","virtio-vga","-device","qemu-xhci","-device","usb-tablet",
+     "-vga","virtio","-device","qemu-xhci","-device","usb-tablet",
      "-display","none","-qmp",f"unix:{qmp_path},server=on,wait=off","-serial",f"file:{results/'serial.log'}","-no-reboot"]
 subprocess.run(["qemu-img","create","-f","qcow2",str(results/"blank.qcow2"),"40G"],check=True)
 if mode=="uefi":
