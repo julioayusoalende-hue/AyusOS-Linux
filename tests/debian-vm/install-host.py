@@ -57,13 +57,22 @@ class VM:
             assert code.is_file() and vars.is_file()
             if cdrom:shutil.copyfile(vars,results/"OVMF_VARS.fd")
             cmd+=["-drive",f"if=pflash,format=raw,readonly=on,file={code}","-drive",f"if=pflash,format=raw,file={results/'OVMF_VARS.fd'}"]
+        # The hosted runner can reset the KVM device ACL after the previous
+        # QEMU process exits. Re-grant only this unprivileged CI account.
+        subprocess.run(["sudo","setfacl","-m",f"u:{__import__('os').getuid()}:rw","/dev/kvm"],check=True)
         self.log=(results/(phase+"-qemu.log")).open("w")
         self.proc=subprocess.Popen(cmd,stdout=self.log,stderr=subprocess.STDOUT)
         for _ in range(60):
-            if qmp_path.exists():break
-            assert self.proc.poll() is None
-            time.sleep(1)
-        self.socket=socket.socket(socket.AF_UNIX);self.socket.settimeout(30);self.socket.connect(str(qmp_path));self.stream=self.socket.makefile("rwb",buffering=0)
+            if self.proc.poll() is not None:
+                self.log.flush()
+                raise RuntimeError("QEMU failed: "+(results/(phase+"-qemu.log")).read_text())
+            self.socket=socket.socket(socket.AF_UNIX);self.socket.settimeout(30)
+            try:
+                self.socket.connect(str(qmp_path));break
+            except (FileNotFoundError,ConnectionRefusedError):
+                self.socket.close();time.sleep(1)
+        else:raise RuntimeError("QMP socket not ready")
+        self.stream=self.socket.makefile("rwb",buffering=0)
         assert "QMP" in json.loads(self.stream.readline())
         self.qmp("qmp_capabilities")
     def qmp(self,name,arguments=None):
@@ -233,10 +242,14 @@ try:
     # the explicit installation confirmation dialog. Only the test disk
     # is attached; pressing Enter here confirms the displayed plan.
     vm.key("ret")
-    vm.wait_text("installation-finished",r"Todo listo|All done|Instalaci.n (completada|finalizada)|Installation complete|Reiniciar ahora|Restart now",tries=240)
+    v,p=vm.wait_text("installation-finished",r"Hemos terminado|Todo listo|All done|Instalaci.n (completada|finalizada)|Installation complete|Reiniciar ahora|Restart now",tries=240)
     print("REAL_CALAMARES_INSTALL_UI_FINISHED:"+mode,flush=True)
-    vm.click("finish",r"Hecho|Finalizar|Terminar|Done")
-    time.sleep(12)
+    w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(p)],text=True).split())
+    assert abs(w/h-1.6)<.08,(w,h)
+    vm.point(round(w*.865),round(h*.96),w,h)
+    for _ in range(30):
+        if vm.proc.poll() is not None:break
+        time.sleep(2)
     if vm.proc.poll() is None:
         vm.terminal();vm.type("sudo systemctl poweroff");vm.key("ret")
     vm.exit_clean();vm.close();vm=None
