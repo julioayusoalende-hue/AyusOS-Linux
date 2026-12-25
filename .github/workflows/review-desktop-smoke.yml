@@ -278,11 +278,6 @@ jobs:
           }
           '''
           s=s[:start]+replacement+s[end:]
-          start=s.index('    if [[ ${TEST_FILESYSTEM:-btrfs} == btrfs ]]; then',s.index("function test_install_calamares()"))
-          end=s.index("    test_power_off_vm",start)
-          s=s[:start]+'''    qt_wait_else "test_calamares_finished" "test_calamares_failed" "$text_calamares_finished" 30 60 || return 1
-              test_installed_limine_editor || return 1
-          '''+s[end:]
           p.write_text(s)
           PY
           ./quicktest/quicktest test_install_calamares cachyos dailylive
