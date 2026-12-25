@@ -1,7 +1,7 @@
-name: Validar AyusOS Debian 2.0 en Live
+name: Validar AyusOS Debian 2.0 Recovery Live
 on:
   push:
-    branches: [ci/debian-2.0-live-vm]
+    branches: [ci/debian-2.0-recovery-live]
     paths: ['.github/workflows/debian-2.0-live-vm.yml','tests/debian-vm/**']
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi]
+        firmware: [uefi]
     steps:
       - uses: actions/checkout@v4
       - name: Preparar KVM y herramientas de prueba
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: debian-20-live-${{ matrix.firmware }}-evidence
+          name: debian-20-recovery-live-${{ matrix.firmware }}-evidence
           path: results/
           retention-days: 7
           if-no-files-found: ignore

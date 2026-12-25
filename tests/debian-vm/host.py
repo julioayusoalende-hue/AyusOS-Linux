@@ -102,9 +102,10 @@ try:
                 key(("shift-" if ch.isupper() else "")+ch.lower())
             elif ch in mapping:key(mapping[ch])
             else:raise ValueError(ch)
-    wait_text("boot",r"AyusOS",tries=18)
-    key("ret")
+    wait_text("boot",r"AyusOS Recovery",tries=18)
+    key("down");time.sleep(1);screen("recovery-selected");key("ret")
     time.sleep(45)
+    wait_text("recovery-ui",r"Recuperaci.n|Recovery|diagn.stico|Timeshift|GRUB",tries=24)
     # GNOME Alt+F2 opens the actual run dialog. Wait for this visual
     # confirmation rather than sending commands during boot.
     for i in range(18):
@@ -128,7 +129,7 @@ try:
     screen("guest-result")
     print((results/"guest.log").read_text(),flush=True)
     assert (results/"exit").read_text()=="0"
-    assert f"REAL_DEBIAN20_LIVE_PASS:{mode}" in (results/"guest.log").read_text()
+    assert f"REAL_DEBIAN20_RECOVERY_LIVE_PASS:{mode}" in (results/"guest.log").read_text()
 finally:
     if s:s.close()
     vm.terminate()

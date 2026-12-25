@@ -20,6 +20,8 @@ trap finish EXIT
 set -x
 test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
 grep -qw boot=live /proc/cmdline
+grep -qw ayusos-recovery /proc/cmdline
+pgrep -af "[a]io-debian-gui"
 if [[ "$mode" == uefi ]]; then test -d /sys/firmware/efi; else test ! -d /sys/firmware/efi; fi
 grep -Fx 'AYUSOS_VERSION="2.0"' /etc/os-release
 for pair in 'ayusos-release 2.0' 'ayusos-branding 2.0' 'aio-debian-gui 1:1.6.19' 'ayusos-control-center 1.6.19'; do
@@ -39,4 +41,4 @@ gpgv --keyring /usr/share/keyrings/ayusos-archive.gpg /tmp/ayus-v3-InRelease
 # No package changes in this live check. Verify the signed source through APT.
 sudo -n apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any update
 dpkg --audit
-echo "REAL_DEBIAN20_LIVE_PASS:$mode"
+echo "REAL_DEBIAN20_RECOVERY_LIVE_PASS:$mode"
