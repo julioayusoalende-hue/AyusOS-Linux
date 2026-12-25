@@ -1,0 +1,58 @@
+name: Candidato AyusOS Linux Debian 2.0
+on:
+  push:
+    branches: [feature/ayusos-debian-2.0]
+    paths:
+      - 'remaster/**'
+      - 'config/**'
+      - 'tests/**'
+      - '.github/workflows/debian-2.0-candidato.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar herramientas
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y xorriso squashfs-tools curl gpgv debian-keyring python3 ca-certificates initramfs-tools-core
+          bash -n remaster/crear-iso-debian-gnome.sh
+          python3 -m unittest discover -s tests -v
+      - name: Compilar candidato y verificar arranque y paquetes
+        run: |
+          set -euo pipefail
+          sudo ./construir.sh
+          iso=AyusOS-Linux-2.0-amd64.iso
+          sha256sum --check "$iso.sha256"
+          mkdir -p evidence
+          xorriso -osirrox on -indev "$iso" -report_el_torito plain \
+            -extract /live/filesystem.packages evidence/filesystem.packages \
+            -extract /boot/grub/grub.cfg evidence/grub.cfg \
+            -extract /isolinux/live.cfg evidence/live.cfg \
+            -extract /.disk/generator evidence/generator
+          grep -Eq '^aio-debian-gui[[:space:]]+1:1.6.19$' evidence/filesystem.packages
+          grep -Eq '^ayusos-control-center[[:space:]]+1.6.19$' evidence/filesystem.packages
+          grep -Eq '^ayusos-release[[:space:]]+2.0$' evidence/filesystem.packages
+          grep -Eq '^ayusos-branding[[:space:]]+2.0$' evidence/filesystem.packages
+          grep -F 'ayusos-recovery' evidence/grub.cfg
+          grep -F 'ayusos-recovery' evidence/live.cfg
+          cat evidence/generator
+          split -b 1200M -d -a 2 --numeric-suffixes=1 "$iso" "$iso.part-"
+          rm -- "$iso"
+          echo DEBIAN_20_CANDIDATE_BUILD_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          path: |
+            AyusOS-Linux-2.0-amd64.iso.part-*
+            AyusOS-Linux-2.0-amd64.iso.sha256
+            evidence/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

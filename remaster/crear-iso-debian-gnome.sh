@@ -4,7 +4,7 @@ export LC_ALL=C
 
 uso() {
     printf 'Uso: sudo %s [ISO oficial Debian Live GNOME] [ISO de salida]\n' "$0" >&2
-    printf 'Sin argumentos descarga la ISO GNOME actual de Debian 13 y crea la ISO de AyusOS junto al repositorio.\n' >&2
+    printf 'Sin argumentos descarga la ISO GNOME fijada de Debian 13.8 y crea la ISO de AyusOS junto al repositorio.\n' >&2
 }
 
 if (( EUID != 0 )); then
@@ -182,14 +182,9 @@ montar() {
     mount --make-private "$2"
 }
 
-echo 'Obteniendo la última publicación estable de AiO Debian GUI...'
+echo 'Obteniendo la versión estable fijada de AiO Debian GUI 1.6.19...'
 aio_releases=https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases
-aio_release=$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "$aio_releases/latest")
-tag_aio=${aio_release#"$aio_releases/tag/"}
-if [[ ! "$tag_aio" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    printf 'La publicación estable de AiO Debian GUI no tiene una etiqueta válida: %s\n' "$aio_release" >&2
-    exit 1
-fi
+tag_aio=v1.6.19
 version_aio=${tag_aio#v}
 paquetes_aio="$trabajo/aio-release"
 mkdir -- "$paquetes_aio"
@@ -200,6 +195,11 @@ for paquete in aio-debian-gui ayusos-control-center; do
     awk -v nombre="$nombre_deb" '$2 == nombre { print; n++ } END { exit n != 1 }' \
         "$paquetes_aio/SHA256SUMS" > "$paquetes_aio/$paquete.sha256"
     (cd "$paquetes_aio" && sha256sum --check --strict "$paquete.sha256")
+    case "$paquete" in
+        aio-debian-gui) hash_esperado=ba01c319b49933d09532641f528392578564820a4ae0eeae13f6a3f67cc648cb ;;
+        ayusos-control-center) hash_esperado=29446b46ef699e7d065aa4f75b65a6b4d52a09189cad406d93ab82c36a434007 ;;
+    esac
+    printf '%s  %s\n' "$hash_esperado" "$paquetes_aio/$nombre_deb" | sha256sum --check --strict
     [[ "$(dpkg-deb -f "$paquetes_aio/$nombre_deb" Package)" == "$paquete" ]]
 done
 aio_publicado="$paquetes_aio/aio-debian-gui_${version_aio}_all.deb"
@@ -211,26 +211,19 @@ dpkg-deb -f "$ayusos_publicado" Depends | grep -F "aio-debian-gui (>= $version_a
 
 echo 'Obteniendo y verificando la ISO oficial de Debian Live GNOME...'
 curl -fsSL --retry 3 "$base_url/SHA256SUMS" -o "$trabajo/SHA256SUMS"
+# Verificar la firma con el llavero de roles oficial de Debian antes de
+# confiar en el manifiesto; rechazar imágenes diferentes de la 13.8 GNOME.
+curl -fsSL --retry 3 "$base_url/SHA256SUMS.sign" -o "$trabajo/SHA256SUMS.sign"
+test -r /usr/share/keyrings/debian-role-keys.gpg
+gpgv --keyring /usr/share/keyrings/debian-role-keys.gpg --status-fd 1 \
+    "$trabajo/SHA256SUMS.sign" "$trabajo/SHA256SUMS" | tee "$trabajo/debian-signature"
+grep -Eq '^\[GNUPG:\] VALIDSIG .* (10460DAD76165AD81FBC0CE9988021A964E6EA7D|DF9B9C49EAA9298432589D76DA87E80D6294BE9B)$' "$trabajo/debian-signature"
+nombre_base=debian-live-13.8.0-amd64-gnome.iso
+hash_base=$(awk -v f="$nombre_base" '$2 == f { print $1; n++ } END { exit n != 1 }' "$trabajo/SHA256SUMS")
+[[ "$hash_base" =~ ^[0-9a-f]{64}$ ]]
 if (( $# >= 1 )); then
     base=$(realpath -- "$1")
-    nombre_base=$(basename -- "$base")
-    hash_base=$(awk -v f="$nombre_base" '$2 == f { print $1; exit }' "$trabajo/SHA256SUMS")
-    if [[ ! "$hash_base" =~ ^[0-9a-f]{64}$ ]]; then
-        hash_real=$(sha256sum -- "$base" | awk '{print $1}')
-        nombre_base=$(awk -v h="$hash_real" '$1 == h && $2 ~ /^debian-live-[0-9][^ ]*-amd64-gnome\.iso$/ { print $2; exit }' "$trabajo/SHA256SUMS")
-        [[ -n "$nombre_base" ]] || {
-            echo 'La ISO no coincide con ninguna ISO oficial GNOME amd64 publicada.' >&2
-            exit 1
-        }
-        hash_base=$hash_real
-    fi
 else
-    nombre_base=$(awk '$2 ~ /^debian-live-[0-9][^ ]*-amd64-gnome\.iso$/ { print $2; exit }' "$trabajo/SHA256SUMS")
-    [[ -n "$nombre_base" ]] || {
-        echo 'No se encontró la ISO GNOME amd64 en SHA256SUMS.' >&2
-        exit 1
-    }
-    hash_base=$(awk -v f="$nombre_base" '$2 == f { print $1; exit }' "$trabajo/SHA256SUMS")
     base="$cache/$nombre_base"
     if [[ ! -f "$base" ]]; then
         echo "Descargando $nombre_base..."
@@ -238,7 +231,6 @@ else
         mv -- "$base.part" "$base"
     fi
 fi
-[[ "$hash_base" =~ ^[0-9a-f]{64}$ ]]
 printf '%s  %s\n' "$hash_base" "$base" | sha256sum --check --strict
 
 libres_kb=$(df -Pk -- "$(dirname "$salida")" | awk 'NR == 2 { print $4 }')
@@ -261,6 +253,16 @@ xorriso -osirrox on -indev "$base" \
 unsquashfs -processors "${WORKERS:-$(nproc)}" -no-progress -d "$raiz" "$trabajo/base.squashfs"
 rm -- "$trabajo/base.squashfs"
 mkdir -p -- "$raiz/tmp"
+# Verify original kernel before updating the squashfs.
+kernels_base=("$raiz"/boot/vmlinuz-*)
+(( ${#kernels_base[@]} == 1 ))
+[[ -f "${kernels_base[0]}" ]]
+kernel_base=${kernels_base[0]##*/vmlinuz-}
+xorriso -osirrox on -indev "$base" \
+    -extract "/live/vmlinuz-$kernel_base" "$trabajo/vmlinuz.base" \
+    -extract /live/vmlinuz "$trabajo/vmlinuz.alias"
+cmp -- "${kernels_base[0]}" "$trabajo/vmlinuz.base"
+cmp -- "${kernels_base[0]}" "$trabajo/vmlinuz.alias"
 
 echo 'Preparando el chroot...'
 montar /dev "$raiz/dev"
@@ -283,7 +285,20 @@ deb http://deb.debian.org/debian trixie main non-free-firmware
 deb http://deb.debian.org/debian trixie-updates main non-free-firmware
 deb http://security.debian.org/debian-security trixie-security main non-free-firmware
 FUENTES
-opciones_apt=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/zz-sources.list -o Dir::Etc::sourceparts=-)
+opciones_apt=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/zz-sources.list -o Dir::Etc::sourceparts=- -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
+echo 'Actualizando Debian 13 estable y sus repositorios de seguridad...'
+chroot "$raiz" apt-get "${opciones_apt[@]}" -o APT::Update::Error-Mode=any update
+chroot "$raiz" apt-get "${opciones_apt[@]}" -s --with-new-pkgs --no-remove upgrade | tee "$trabajo/apt-upgrade-plan"
+if grep -Eq '^Remv ' "$trabajo/apt-upgrade-plan"; then
+    echo 'La actualización de la base propone retirar paquetes.' >&2
+    exit 1
+fi
+DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --with-new-pkgs --no-remove -o Dpkg::Options::=--force-confold upgrade
+chroot "$raiz" apt-get "${opciones_apt[@]}" -s --with-new-pkgs --no-remove upgrade | tee "$trabajo/apt-upgrade-final"
+if grep -Eq '^(Inst|Remv) ' "$trabajo/apt-upgrade-final"; then
+    echo 'La base aún tiene transacciones de actualización pendientes.' >&2
+    exit 1
+fi
 
 echo 'Incorporando identidad, aplicaciones y configuración de AyusOS...'
 cp -a --no-preserve=ownership -- "$repositorio/config/includes.chroot/." "$raiz/"
@@ -377,6 +392,14 @@ for deb in "$chrome_deb" "$aio_deb" "$ayusos_deb" "$raiz/tmp/ayusos-branding_${v
     DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-install-recommends --no-remove install "/tmp/$(basename -- "$deb")"
 done
 
+# La identidad y el llavero heredado ya están instalados: ejecutar ahora
+# la migración oficial del Centro de Control (su postinst pudo ir antes).
+chroot "$raiz" /usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_archive
+grep -Fxq 'URIs: https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/' "$raiz/etc/apt/sources.list.d/ayusos.sources"
+grep -Fxq 'Signed-By: /usr/share/keyrings/ayusos-archive.gpg' "$raiz/etc/apt/sources.list.d/ayusos.sources"
+curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/InRelease -o "$trabajo/ayusos-InRelease"
+gpgv --keyring "$raiz/usr/share/keyrings/ayusos-archive.gpg" "$trabajo/ayusos-InRelease"
+
 echo 'Retirando las aplicaciones descartadas sin tocar el núcleo de GNOME...'
 mapfile -t paquetes_a_retirar < <(
     for paquete in "${meta_paquetes[@]}" "${paquetes_omitidos[@]}"; do
@@ -420,17 +443,13 @@ rm -f -- "$raiz/tmp/gdm-dconf.test"
 
 echo 'Generando el initramfs Live con el tema de arranque de AyusOS...'
 chroot "$raiz" plymouth-set-default-theme ayusos
-kernels=("$raiz"/boot/vmlinuz-*)
-if (( ${#kernels[@]} != 1 )) || [[ ! -f "${kernels[0]}" ]]; then
-    echo 'Se esperaba un único kernel en la base Debian Live.' >&2
-    exit 1
-fi
-kernel=${kernels[0]##*/vmlinuz-}
-xorriso -osirrox on -indev "$base" \
-    -extract "/live/vmlinuz-$kernel" "$trabajo/vmlinuz.base" \
-    -extract /live/vmlinuz "$trabajo/vmlinuz.alias"
-cmp -- "${kernels[0]}" "$trabajo/vmlinuz.base"
-cmp -- "${kernels[0]}" "$trabajo/vmlinuz.alias"
+# El metapaquete firmado linux-image-amd64 determina el kernel vigente.
+kernel_paquete=$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${Depends}' linux-image-amd64 | grep -oE 'linux-image-[0-9][A-Za-z0-9.+~:-]*-amd64' | head -n1)
+kernel=${kernel_paquete#linux-image-}
+[[ -n "$kernel" && -f "$raiz/boot/vmlinuz-$kernel" && -d "$raiz/lib/modules/$kernel" ]]
+[[ "$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${db:Status-Status}' "$kernel_paquete")" == installed ]]
+cp -- "$raiz/boot/vmlinuz-$kernel" "$trabajo/vmlinuz"
+echo "KERNEL_BASE=$kernel_base KERNEL_LIVE=$kernel"
 # live-tools omite update-initramfs si el anfitrión también es una sesión Live.
 chroot "$raiz" mkinitramfs -o /tmp/ayusos-initrd.img "$kernel"
 mv -- "$raiz/tmp/ayusos-initrd.img" "$raiz/boot/initrd.img-$kernel"
@@ -614,10 +633,24 @@ grep -q 'menuentry "AyusOS Recovery"' "$iso/boot/grub/grub.cfg"
 grep -q 'ayusos-recovery' "$iso/boot/grub/grub.cfg"
 grep -q '^label ayusos-recovery' "$iso/isolinux/live.cfg"
 grep -q 'ayusos-recovery' "$iso/isolinux/live.cfg"
+if [[ "$kernel_base" != "$kernel" ]]; then
+    python3 - "$kernel_base" "$kernel" "$iso/boot/grub/grub.cfg" "$iso/isolinux/live.cfg" <<'PY'
+import sys
+from pathlib import Path
+old, new = (v.encode() for v in sys.argv[1:3])
+for file in sys.argv[3:]:
+    p = Path(file)
+    p.write_bytes(p.read_bytes().replace(old, new))
+PY
+    for manifiesto in "$trabajo/sha256sum.txt" "$trabajo/md5sum.txt"; do
+        awk -v kernel="$kernel_base" '$2 != "./live/vmlinuz-" kernel && $2 != "./live/initrd.img-" kernel' "$manifiesto" > "$manifiesto.new"
+        mv -- "$manifiesto.new" "$manifiesto"
+    done
+fi
 cp -- "$repositorio/config/includes.binary/boot/grub/splash.png" "$iso/boot/grub/splash.png"
 cp -- "$repositorio/config/includes.binary/isolinux/splash.png" "$iso/isolinux/splash.png"
 printf 'AyusOS Linux %s (base Debian Live GNOME)\n' "$version" > "$iso/.disk/info"
-printf 'Remastered from official Debian Live GNOME ISO\nBase: %s\nAyusOS version: %s\n' "$nombre_base" "$version" > "$iso/.disk/generator"
+printf 'Remastered from official Debian Live GNOME ISO\nBase: %s\nBase SHA-256: %s\nAyusOS version: %s\nAiO version: %s\nLive kernel: %s\n' "$nombre_base" "$hash_base" "$version" "$version_aio" "$kernel" > "$iso/.disk/generator"
 
 actualizar_suma() {
     local manifiesto=$1 archivo=$2 ruta_iso=$3 algoritmo=$4 hash
@@ -633,6 +666,8 @@ actualizar_suma() {
 modificados=(
     'live/filesystem.squashfs'
     'live/filesystem.packages'
+    'live/vmlinuz'
+    "live/vmlinuz-$kernel"
     'live/initrd.img'
     "live/initrd.img-$kernel"
     'boot/grub/grub.cfg'
@@ -648,6 +683,7 @@ for ruta in "${modificados[@]}"; do
     case "$ruta" in
         live/filesystem.squashfs) archivo=$trabajo/filesystem.squashfs ;;
         live/filesystem.packages) archivo=$trabajo/filesystem.packages ;;
+        live/vmlinuz|live/vmlinuz-"$kernel") archivo=$trabajo/vmlinuz ;;
         live/initrd.img|live/initrd.img-"$kernel") archivo=$trabajo/initrd.img ;;
         *) archivo=$iso/$ruta ;;
     esac
@@ -656,8 +692,15 @@ for ruta in "${modificados[@]}"; do
 done
 
 echo 'Reconstruyendo la ISO híbrida...'
+eliminar_kernel=()
+if [[ "$kernel_base" != "$kernel" ]]; then
+    eliminar_kernel=(-rm "/live/vmlinuz-$kernel_base" "/live/initrd.img-$kernel_base" --)
+fi
 xorriso -indev "$base" -outdev "$trabajo/resultado.iso" \
     -volid "AYUSOS_${version//./}" \
+    "${eliminar_kernel[@]}" \
+    -map "$trabajo/vmlinuz" /live/vmlinuz \
+    -map "$trabajo/vmlinuz" "/live/vmlinuz-$kernel" \
     -map "$trabajo/filesystem.squashfs" /live/filesystem.squashfs \
     -map "$trabajo/filesystem.packages" /live/filesystem.packages \
     -map "$trabajo/initrd.img" /live/initrd.img \
@@ -678,6 +721,11 @@ xorriso -osirrox on -indev "$trabajo/resultado.iso" -extract /sha256sum.txt "$tr
 xorriso -osirrox on -indev "$trabajo/resultado.iso" -extract /md5sum.txt "$trabajo/md5sum.final"
 cmp -- "$trabajo/sha256sum.txt" "$trabajo/sha256sum.final"
 cmp -- "$trabajo/md5sum.txt" "$trabajo/md5sum.final"
+xorriso -osirrox on -indev "$trabajo/resultado.iso" \
+    -extract /live/vmlinuz "$trabajo/vmlinuz.final" \
+    -extract /live/initrd.img "$trabajo/initrd.final"
+cmp -- "$trabajo/vmlinuz" "$trabajo/vmlinuz.final"
+cmp -- "$trabajo/initrd.img" "$trabajo/initrd.final"
 xorriso -indev "$trabajo/resultado.iso" -report_el_torito plain
 
 mv -- "$trabajo/resultado.iso" "$salida"
