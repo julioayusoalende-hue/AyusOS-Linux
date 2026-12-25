@@ -84,7 +84,7 @@ PY
 printf after | root tee /etc/ayus20-vm-marker
 printf after > "$HOME/ayus20-home-marker"
 root update-grub
-root grep -Fi "$snapshot" /boot/grub/grub.cfg /boot/grub/grub-btrfs.cfg
+if [[ -f /boot/grub/grub-btrfs.cfg ]]; then root grep -Fi "$snapshot" /boot/grub/grub-btrfs.cfg; else root grep -Fi "$snapshot" /boot/grub/grub.cfg; fi
 echo "REAL_DEBIAN20_INSTALLED_APT_SNAPSHOT_PASS:$mode"
 # Revert only this disposable VM's test transaction via the shipped helper.
 root "$helper" restore "$snapshot" | tee /tmp/ayus-restore.json
