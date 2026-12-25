@@ -40,7 +40,8 @@ grep -F 'apt-stable-v3/' /etc/apt/sources.list.d/ayusos.sources
 sha256sum /etc/apt/sources.list.d/ayusos.sources /usr/share/keyrings/ayusos-archive.gpg > "$lab/official.sha256"
 # Build the version package from the exact candidate source, no publication.
 mkdir -p "$lab/repo"
-(cd "$rootdir" && bash scripts/build-system-update.sh)
+# Commit timestamp for exact released ISO source 3e56c33ea84151e8312e8d468c77426fa601dcda.
+(cd "$rootdir" && SOURCE_DATE_EPOCH=1798238897 bash scripts/build-system-update.sh)
 cp "$rootdir/dist/ayusos-release_2.0_all.deb" "$lab/repo/"
 dpkg-deb -f "$lab/repo/ayusos-release_2.0_all.deb" Package Version
 cd "$lab/repo"
