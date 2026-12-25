@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios]
+        firmware: [uefi]
     steps:
       - uses: actions/checkout@v4
       - name: Preparar KVM y herramientas de prueba

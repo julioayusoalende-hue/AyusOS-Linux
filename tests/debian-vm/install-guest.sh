@@ -44,7 +44,21 @@ test "$(dpkg-query -W -f='${db:Status-Status}' "linux-image-$(uname -r)")" = ins
 [[ "$XDG_CURRENT_DESKTOP" == *GNOME* ]]
 gnome-shell --version
 root test -x /usr/sbin/hwclock
-root hwclock --show
+root hwclock --version
+test "$(dpkg-query -W -f='${db:Status-Status}' util-linux-extra)" = installed
+# On some CI runners the emulated RTC tick interrupt cannot be observed
+# by hwclock --show. Verify the device's actual sysfs date and time too.
+if ! root hwclock --show > /tmp/rtc-check.log 2>&1; then
+    cat /tmp/rtc-check.log
+    grep -Fq 'select() to /dev/rtc0 to wait for clock tick timed out' /tmp/rtc-check.log
+    test -r /sys/class/rtc/rtc0/date
+    test -r /sys/class/rtc/rtc0/time
+    cat /sys/class/rtc/rtc0/date /sys/class/rtc/rtc0/time
+    echo "RTC_EMULATED_TICK_TIMEOUT"
+else
+    cat /tmp/rtc-check.log
+fi
+echo "RTC_UTILITY_PRESENT"
 root /usr/local/libexec/ayusos-timeshift compatible
 helper=/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery
 if [[ "$phase" == recover ]]; then
