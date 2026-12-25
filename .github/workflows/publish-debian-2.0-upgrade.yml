@@ -1,0 +1,146 @@
+name: Publicar actualización firmada AyusOS Linux 2.0
+on:
+  push:
+    branches: [ci/publish-debian-2.0-upgrade]
+    paths: ['.github/workflows/publish-debian-2.0-upgrade.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ayusos-apt-stable-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      TARGET: 3e56c33ea84151e8312e8d468c77426fa601dcda
+      PACKAGE_SHA: ae0f4d9b5e649ce46bda0a0748a1aaca9a450095c5a6b183cc9023fe13f389eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e56c33ea84151e8312e8d468c77426fa601dcda
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: apt-stable-v3
+          path: apt-site
+      - uses: actions/download-artifact@v4
+        with:
+          name: ayusos-debian20-upgrade-final
+          run-id: 51864869156
+          github-token: ${{ github.token }}
+          path: verified
+      - name: Confirmar versiones y paquetes exactos
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C apt-site rev-parse HEAD)" = 134d40d1b225450dff066ff2e81138a5c356454b
+          grep -F REAL_SIGNED_DEBIAN20_FINAL_UPGRADE_PASS verified/upgrade-evidence/lab.log
+          cd verified/dist
+          printf '%s  %s\n' "$PACKAGE_SHA" ayusos-release_2.0_all.deb > /tmp/expected
+          cmp /tmp/expected SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          test "$(dpkg-deb -f ayusos-release_2.0_all.deb Version)" = 2.0
+          cd ../../apt-site
+          printf '%s  %s\n' bec9e9d917dbcb4df340f091c5e610923af69870719d6a755a40ff474cecafef ayusos-release_1.5.1_all.deb | sha256sum --strict -c
+          test ! -e ayusos-release_2.0_all.deb
+          gpg --batch --dearmor -o /tmp/official-key.gpg ayusos-archive.asc
+          gpgv --status-fd 1 --keyring /tmp/official-key.gpg InRelease | grep -F 'VALIDSIG D4556BDD015EBB368A903913B9EBD8201A2EEA9E '
+          gh release view v2.0.0 --repo julioayusoalende-hue/AIO-Debian-GUI --json isDraft,isPrerelease --jq '(.isDraft == false) and (.isPrerelease == false)' | grep -Fx true
+      - name: Preparar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils gnupg
+      - name: Firmar con la clave oficial existente y verificar antes de publicar
+        shell: bash
+        env:
+          PRIVATE_KEY: ${{ secrets.AYUSOS_GPG_PRIVATE_KEY || secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.AYUSOS_GPG_PASSPHRASE || secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$PRIVATE_KEY"
+          export GNUPGHOME="$RUNNER_TEMP/ayusos-20-gnupg"
+          mkdir -m700 -p "$GNUPGHOME"
+          printf '%s' "$PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --list-secret-keys D4556BDD015EBB368A903913B9EBD8201A2EEA9E >/dev/null
+          bash source/scripts/publish-system-update.sh verified/dist/ayusos-release_2.0_all.deb apt-site
+          cd apt-site
+          printf '%s  %s\n%s  %s\n' "$PACKAGE_SHA" ayusos-release_2.0_all.deb bec9e9d917dbcb4df340f091c5e610923af69870719d6a755a40ff474cecafef ayusos-release_1.5.1_all.deb | sha256sum --strict -c
+          gpgv --status-fd 1 --keyring /tmp/official-key.gpg InRelease | grep -F 'VALIDSIG D4556BDD015EBB368A903913B9EBD8201A2EEA9E '
+          gpgv --keyring /tmp/official-key.gpg Release.gpg Release
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,gzip
+          release=Path("Release").read_text()
+          records={}
+          for line in release.split("\nSHA256:\n",1)[1].splitlines():
+              if not line.startswith(" "): break
+              digest,size,name=line.split()
+              records[name]=(digest,int(size))
+          for name in ("Packages","Packages.gz"):
+              data=Path(name).read_bytes()
+              assert (hashlib.sha256(data).hexdigest(),len(data))==records[name],name
+          assert gzip.decompress(Path("Packages.gz").read_bytes())==Path("Packages").read_bytes()
+          expected={"1.5.1":"bec9e9d917dbcb4df340f091c5e610923af69870719d6a755a40ff474cecafef","2.0":"ae0f4d9b5e649ce46bda0a0748a1aaca9a450095c5a6b183cc9023fe13f389eb"}
+          found={}
+          for paragraph in Path("Packages").read_text().split("\n\n"):
+              row=dict(line.split(": ",1) for line in paragraph.splitlines() if ": " in line and not line.startswith((" ","\t")))
+              if row.get("Package")=="ayusos-release":
+                  found[row["Version"]]=row["SHA256"]
+          assert found==expected,found
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- Packages Packages.gz Release InRelease Release.gpg
+          git add -f -- ayusos-release_2.0_all.deb
+          git diff --cached --name-only
+          git commit -m 'Publicar actualización del sistema AyusOS Linux 2.0 firmada'
+          git push origin HEAD:apt-stable-v3
+          echo DEBIAN20_SIGNED_APT_PUBLISHED
+      - name: Verificar públicamente el canal firmado y la descarga exacta
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/apt-stable-v3
+          mkdir public
+          for n in 1 2 3 4 5; do
+            ok=1
+            for f in InRelease Release Release.gpg Packages Packages.gz ayusos-release_2.0_all.deb ayusos-release_1.5.1_all.deb; do
+              if ! curl -fsSL --retry 3 "$base/$f" -o "public/$f" || ! cmp "apt-site/$f" "public/$f"; then ok=0; break; fi
+            done
+            if [[ "$ok" == 1 ]]; then break; fi
+            sleep 15
+          done
+          test "$ok" = 1
+          cd public
+          gpgv --status-fd 1 --keyring /tmp/official-key.gpg InRelease | grep -F 'VALIDSIG D4556BDD015EBB368A903913B9EBD8201A2EEA9E '
+          printf '%s  %s\n' "$PACKAGE_SHA" ayusos-release_2.0_all.deb | sha256sum --strict -c
+          echo DEBIAN20_SIGNED_APT_PUBLIC_VERIFIED
+      - name: Publicar descarga separada sin sustituir la ISO estable
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd verified/dist
+          if gh release view v2.0-update >/dev/null 2>&1 || gh api "repos/$GH_REPO/git/ref/tags/v2.0-update" >/dev/null 2>&1; then
+            echo 'La publicación de actualización ya existe; no se sobrescribe'
+            exit 1
+          fi
+          cat >/tmp/notes.md <<'EOF'
+          Actualización de AyusOS Linux Debian a 2.0 para instalaciones existentes con el canal firmado v3.
+          
+          Con el gestor de actualizaciones AiO, actualiza normalmente. Se verificó el paso de 1.5.1 a 2.0 en Debian 13 con AiO 2.0.0 y Centro de Control 2.0.0, tres paquetes actualizados y ninguno retirado. No requiere reinstalar. Los ajustes del instalador Calamares de la nueva ISO se aplican a nuevas instalaciones, no a la instalación existente.
+          
+          El paquete mantiene la identidad del sistema y su canal firmado. El repositorio conserva el paquete anterior. Haz una copia de seguridad antes de actualizar y no desactives la verificación de firmas.
+          EOF
+          gh release create v2.0-update ayusos-release_2.0_all.deb SHA256SUMS --target "$TARGET" --title 'AyusOS Linux 2.0 — actualización del sistema' --notes-file /tmp/notes.md --draft
+          mkdir /tmp/draft
+          gh release download v2.0-update --dir /tmp/draft --pattern '*'
+          cmp ayusos-release_2.0_all.deb /tmp/draft/ayusos-release_2.0_all.deb
+          cmp SHA256SUMS /tmp/draft/SHA256SUMS
+          gh release edit v2.0-update --draft=false --latest=false
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0-update/ayusos-release_2.0_all.deb -o /tmp/public-update.deb
+          cmp ayusos-release_2.0_all.deb /tmp/public-update.deb
+          echo DEBIAN20_UPGRADE_RELEASE_VERIFIED
