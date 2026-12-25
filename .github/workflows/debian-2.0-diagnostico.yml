@@ -13,14 +13,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: debian-20-installed-uefi-evidence
-          run-id: 51816400367
+          run-id: 51822476212
           github-token: ${{ github.token }}
           path: evidence
       - run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
           find evidence -maxdepth 2 -type f | sort
-          for f in evidence/calamares-boot-00.png evidence/calamares-run-14.png evidence/calamares-run-00.png; do
+          for f in evidence/calamares-summary-00.png evidence/calamares-install-00.png evidence/calamares-confirm-00.png evidence/calamares-users-00.png; do
             if test -f "$f"; then
               echo "SCREEN:$f"
               convert "$f" -resize 800x600 -quality 62 jpg:- | base64 -w0
