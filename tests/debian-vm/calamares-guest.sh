@@ -40,4 +40,4 @@ gpgv --keyring /usr/share/keyrings/ayusos-archive.gpg /tmp/ayus-v3-InRelease
 sudo -n apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any update
 dpkg --audit
 echo "REAL_DEBIAN20_LIVE_PASS:$mode"
-nohup /usr/local/libexec/ayusos-instalar </dev/null >/tmp/calamares-lab.log 2>&1 &
+nohup env -u LC_ALL LANG=es_ES.UTF-8 /usr/local/libexec/ayusos-instalar </dev/null >/tmp/calamares-lab.log 2>&1 &
