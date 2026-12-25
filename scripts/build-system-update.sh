@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^Version: //p' remaster/release/DEBIAN/control)
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 cp -a remaster/release/. "$stage/"

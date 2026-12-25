@@ -1,0 +1,28 @@
+name: Ensayo de actualización 1.5.1 a 2.0
+on:
+  push:
+    branches: [ci/debian-2.0-upgrade-final]
+    paths: ['.github/workflows/debian-2.0-upgrade-lab.yml','tests/debian-vm/upgrade-lab.sh']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 45
+    steps:
+      - name: Preparar contenedor desechable
+        run: |
+          apt-get -o APT::Update::Error-Mode=any update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl git gnupg gpgv apt-utils python3 dpkg-dev
+      - uses: actions/checkout@v4
+      - name: Ensayo de paquetes en Debian 13
+        run: bash tests/debian-vm/upgrade-lab.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ayusos-debian20-upgrade-final
+          path: |
+            upgrade-evidence/
+            dist/
+          if-no-files-found: ignore
