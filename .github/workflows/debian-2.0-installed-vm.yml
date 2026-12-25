@@ -1,0 +1,52 @@
+name: Validar instalación Debian 2.0 y recuperación
+on:
+  push:
+    branches: [ci/debian-2.0-installed-vm]
+    paths: ['.github/workflows/debian-2.0-installed-vm.yml','tests/debian-vm/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [uefi]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar KVM y herramientas de prueba
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -m py_compile tests/debian-vm/install-host.py
+          bash -n tests/debian-vm/calamares-guest.sh tests/debian-vm/install-guest.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          run-id: 51813008531
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Reensamblar ISO exacta y verificar SHA-256
+        run: |
+          set -euxo pipefail
+          cd candidate
+          iso=AyusOS-Linux-2.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          sha256sum --strict -c "$iso.sha256"
+          printf '%s  %s\n' 9e0fbafe847b812c5a46e483ce59a8a19474b33250a0f3721f17da3c1e229559 "$iso" | sha256sum --strict -c
+          rm -- "$iso".part-*
+      - name: Instalar con Calamares y comprobar restauración real
+        run: |
+          python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.0-amd64.iso ${{ matrix.firmware }} results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debian-20-installed-${{ matrix.firmware }}-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
