@@ -1,0 +1,100 @@
+name: Publicar ISO estable AyusOS Linux Debian 2.0
+on:
+  push:
+    branches: [ci/publish-debian-2.0]
+    paths: ['.github/workflows/publish-debian-2.0.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-debian-2.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      TARGET: 3e56c33ea84151e8312e8d468c77426fa601dcda
+      TAG: v2.0
+      ISO: AyusOS-Linux-2.0-amd64.iso
+      EXPECTED: 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f
+    steps:
+      - name: Recuperar la ISO exacta validada
+        uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          run-id: 51859767447
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar artefacto y preparar publicación
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd candidate
+          mapfile -t parts < <(find . -maxdepth 1 -type f -name "$ISO.part-*" -printf '%f\n' | sort)
+          test "${#parts[@]}" -eq 4
+          for i in "${!parts[@]}"; do
+            printf -v expected '%s.part-%02d' "$ISO" "$((i+1))"
+            test "${parts[i]}" = "$expected"
+          done
+          printf '%s  %s\n' "$EXPECTED" "$ISO" > /tmp/expected
+          cmp /tmp/expected "$ISO.sha256"
+          cat -- "${parts[@]}" | sha256sum | grep -Fx "$EXPECTED  -"
+          size=$(stat -c %s -- "${parts[@]}" | awk '{s+=$1} END{printf "%.0f\n",s}')
+          echo "ISO_SIZE_BYTES=$size"
+          gh api "repos/$GH_REPO/commits/$TARGET" --jq .sha | grep -Fx "$TARGET"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'Ya existe la release; no se sobrescribe'; exit 1; fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then echo 'Ya existe la etiqueta; no se sobrescribe'; exit 1; fi
+          cat >/tmp/release-notes.md <<'EOF'
+          ## AyusOS Linux 2.0 (Debian)
+
+          Nueva versión estable de AyusOS Linux basada en Debian 13.8 Stable con GNOME 48.7, kernel 6.12.122 y AiO Debian GUI 2.0.0 integrado. Esta es la edición Debian, distinta de AyusOS Rolling.
+
+          - Base oficial Debian Live GNOME autenticada y actualizada con los repositorios estables y de seguridad.
+          - AiO Debian GUI y Centro de Control 2.0.0, verificados con el repositorio APT firmado.
+          - Instalador Calamares en español, región y teclado inicial de España, zona Europe/Madrid; instalación predeterminada Btrfs.
+          - Recuperación Timeshift instalada y desde el modo AyusOS Recovery Live: identificación de instalaciones Btrfs reconocibles, selección y confirmación de destino por UUID, protección de datos personales y exclusión de instantáneas incompatibles.
+
+          **Validación:** 11 pruebas de construcción y [matriz real BIOS y UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51861030836), instalación y arranque desde disco, mantenimiento APT, instantánea y restauración conservando los archivos personales. Recovery gráfico con dos destinos Btrfs reconocibles en UEFI, incluidos cancelación, restauración mediante Polkit y disco secundario intacto. Pruebas en máquinas virtuales; no certifican todo hardware ni la instalación manual en otros sistemas de archivos.
+
+          ### Descargar desde GitHub
+
+          Descarga las cuatro partes y el archivo SHA-256 en el mismo directorio. Reúne las partes sin descomprimir y comprueba la integridad:
+
+          ~~~bash
+          cat AyusOS-Linux-2.0-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0-amd64.iso
+          sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256
+          ~~~
+
+          SHA-256 de la ISO completa: 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f.
+
+          Las copias completas independientes en Internet Archive y SourceForge se enlazarán tras verificar su integridad. Haz una copia de seguridad antes de modificar particiones. La actualización del sistema existente se publicará en el canal APT firmado tras su comprobación.
+
+          [Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Guía de AyusOS](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)
+          EOF
+          gh release create "$TAG" "${parts[@]}" "$ISO.sha256" --target "$TARGET" --title "AyusOS Linux 2.0 (Debian)" --notes-file /tmp/release-notes.md --draft
+          gh release view "$TAG" --json isDraft,tagName,targetCommitish,assets | jq -e --arg target "$TARGET" '.isDraft and .tagName=="v2.0" and .targetCommitish==$target and (.assets|length)==5'
+          mkdir ../draft
+          for f in "${parts[@]}" "$ISO.sha256"; do
+            gh release download "$TAG" --dir ../draft --pattern "$f"
+            cmp "$f" "../draft/$f"
+            rm "../draft/$f"
+          done
+          echo DEBIAN20_DRAFT_ASSETS_IDENTICAL
+          gh release edit "$TAG" --draft=false --latest
+      - name: Comprobar las descargas públicas completas
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets | jq -e '.isDraft==false and .isPrerelease==false and .tagName=="v2.0" and (.assets|length)==5'
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$TARGET"
+          cd candidate
+          mkdir ../public
+          for f in "$ISO".part-0{1,2,3,4} "$ISO.sha256"; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/$GH_REPO/releases/download/$TAG/$f" -o "../public/$f"
+            cmp "$f" "../public/$f"
+            rm "../public/$f"
+          done
+          echo DEBIAN20_PUBLIC_RELEASE_ASSETS_IDENTICAL
