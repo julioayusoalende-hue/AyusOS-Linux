@@ -14,3 +14,7 @@ Validaciones pendientes antes de publicar: construcción, modo Live, Calamares e
 - [Actualización 1.5.1 a 2.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51815055310): actualización real de paquete mediante un repositorio local firmado en un contenedor Debian 13; sin retirar paquetes y conservando los archivos del canal firmado oficial. No es una prueba de escritorio ni de restauración Btrfs.
 
 La prueba de instalación en disco, funcionamiento posterior y restauración aún está en curso. No se publica automáticamente.
+
+## Recuperación en modo Live: incidencia bajo investigación
+
+La entrada UEFI AyusOS Recovery inicia GNOME y abre AiO 1.6.19 en la sesión real; el parámetro `ayusos-recovery` se verificó en el kernel y el proceso gráfico. En un disco virtual vacío, el helper `snapshot-status` de la versión estable devuelve un error de Timeshift/libgee en vez de un estado vacío. [Registro y capturas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51818568213/artifacts/17862025033). No afecta a la comprobación de arranque Live normal, pero antes de publicar debe verificarse la recuperación con un sistema Btrfs instalado y snapshots reales. No se ha modificado AiO ni el repositorio firmado.
