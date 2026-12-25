@@ -183,19 +183,32 @@ class VM:
 
 def login(vm):
     time.sleep(35)
-    # GDM may use automatic login for first-boot onboarding. If a password
-    # dialog is actually visible, authenticate with the disposable account.
-    v,p=vm.capture("login")
-    if re.search(r"ayuslab|Contraseña|Password",v,re.I):
-        if not re.search(r"Contraseña|Password",v,re.I):
+    for i in range(3):
+        v,p=vm.capture(f"login-{i:02}")
+        if re.search(r"Lugares|Actividades|Activities|Bienvenida|Bienvenido|Welcome",v,re.I) and not re.search(r"No est. en la lista",v,re.I):
+            break
+        if not re.search(r"ayuslab",v,re.I):
+            time.sleep(10);continue
+        if re.search(r"No est. en la lista|Not listed",v,re.I):
             vm.click("select-user",r"ayuslab",choice="center");time.sleep(3)
         v,p=vm.capture("password")
-        if re.search(r"Contraseña|Password",v,re.I):
-            vm.type("ayuslab2026");vm.key("ret")
-        time.sleep(15)
-    # The optional wizard may be displayed in the GNOME session; record and
-    # take the offered skip route only if it is visibly present.
-    time.sleep(10)
+        # A visible GDM account name after selection identifies the password
+        # form. Its small placeholder was missed by OCR. The actual capture
+        # has the focused field at (400,306) in an 800x500 image.
+        assert re.search(r"ayuslab",v,re.I) and not re.search(r"No est. en la lista|Not listed",v,re.I),v
+        w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(p)],text=True).split())
+        assert abs(w/h-1.6)<.08,(w,h)
+        vm.point(round(w*.5),round(h*.612),w,h)
+        vm.type("ayuslab2026");vm.key("ret")
+        time.sleep(25)
+        v,p=vm.capture("first-desktop")
+        if re.search(r"Lugares|Actividades|Activities|Bienvenida|Bienvenido|Welcome",v,re.I) and not re.search(r"No est. en la lista",v,re.I):
+            break
+        if re.search(r"incorrect|err.ne|fallido|failed",v,re.I):
+            raise RuntimeError("GDM authentication failed for fixture account")
+    else:raise RuntimeError("GDM session not established")
+    print("REAL_GDM_SESSION:"+vm.phase,flush=True)
+    time.sleep(8)
     v,p=vm.capture("first-desktop")
     if re.search(r"Bienvenida|Bienvenido|Configuraci.n inicial|Welcome",v,re.I) and re.search(r"Omitir|Saltar|Skip",v,re.I):
         vm.click("skip-onboarding",r"Omitir|Saltar|Skip")
