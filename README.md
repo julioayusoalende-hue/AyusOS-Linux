@@ -4,11 +4,13 @@
 
 # AyusOS Linux
 
-**Debian 13 estable · GNOME en español · AiO Debian GUI**
+**Debian 13.8 estable · GNOME 48.7 en español · AiO Debian GUI 2.0.0**
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
 
-**[Descargar AyusOS Linux 1.5 (amd64)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery)**
+**[Descargar AyusOS Linux 2.0 (amd64) desde GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0)**
+
+[Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian)
 
@@ -18,7 +20,14 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 ---
 
-La guía de AyusOS Linux 1.5 corresponde a la etiqueta `v1.5-recovery`.
+## Novedades de AyusOS Linux 2.0
+
+- Debian 13.8 estable y seguridad actualizadas, GNOME 48.7 y kernel 6.12.122.
+- AiO Debian GUI 2.0.0 y Centro de Control integrados, con su repositorio APT firmado.
+- Instalador Calamares en español, teclado inicial español y zona horaria Europe/Madrid; Btrfs predeterminado.
+- Timeshift y AyusOS Recovery Live: selección del disco por UUID, confirmación explícita de la restauración y conservación de datos personales en las pruebas.
+
+La ISO exacta superó [11 pruebas de construcción](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51859767447) y [dos máquinas virtuales reales BIOS y UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51861030836), incluida la recuperación gráfica con dos destinos Btrfs. No se certifican todas las combinaciones de hardware ni otros sistemas de archivos. [Versiones anteriores](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases).
 
 ## AyusOS en imágenes
 
@@ -41,13 +50,13 @@ La guía de AyusOS Linux 1.5 corresponde a la etiqueta `v1.5-recovery`.
 
 </details>
 
-*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión actual 1.5. En algunas se ve Kitty en el dock.*
+*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión actual 2.0. En algunas se ve Kitty en el dock.*
 
 ## Probar desde un USB
 
 Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz primero una copia de lo que haya en ella: **grabar la ISO borra todo el contenido del USB**.
 
-1. **Descarga la ISO completa de AyusOS 1.5** desde el enlace a SourceForge que aparece en la [publicación oficial](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.5-recovery). Descarga también el archivo SHA‑256 y guárdalos juntos. En Linux, abre una terminal en esa carpeta y ejecuta `sha256sum -c -- *.iso.sha256` con solo los archivos de esta descarga. Si la suma no coincide, vuelve a descargar la imagen.
+1. **Descarga AyusOS Linux 2.0** desde la [publicación oficial](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0). La ISO completa mide 4.898.357.248 bytes; en GitHub está dividida en cuatro partes. Descarga las cuatro y el archivo SHA-256. En una terminal Bash, desde la misma carpeta, ejecuta `cat AyusOS-Linux-2.0-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. Se añadirán las copias completas independientes cuando estén verificadas.
 2. **Graba la imagen en el USB.** En GNOME Discos, selecciona la memoria USB y usa **Restaurar imagen de disco** para elegir la ISO. En Windows puedes usar Rufus. Antes de confirmar, comprueba el nombre y la capacidad de la unidad elegida: debe ser el USB, no el disco interno. No basta con copiar el archivo `.iso` a la memoria.
 3. **Arranca desde el USB.** Reinicia con la memoria conectada y elígela en el menú de arranque del equipo. La tecla depende del fabricante; suele ser **F12**, **Esc** o **F9**.
 4. **Prueba el escritorio en modo Live.** Elige la opción de arranque Live para explorar GNOME sin instalar el sistema. Si solo quieres probarlo, no abras **Instalar AyusOS** (Calamares). Al terminar, apaga el equipo y retira el USB para volver a tu sistema habitual.
@@ -63,7 +72,7 @@ Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz
 
 ## AiO Debian GUI
 
-AyusOS 1.5 incluye **AiO Debian GUI 1.6.8**. La receta de la 1.5 descarga en cada compilación la última versión estable publicada y comprueba su SHA-256 antes de incorporarla al sistema Live. La aplicación reconoce AyusOS y utiliza el icono de la distribución en su interfaz.
+AyusOS 2.0 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS 2.0.0. La receta fija estas versiones y comprueba los SHA-256 exactos antes de incorporarlas al sistema Live. La aplicación reconoce AyusOS y utiliza el icono de la distribución en su interfaz.
 
 ![Vista de mantenimiento de AiO Debian GUI con las opciones de actualización y limpieza](https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/v1.1.6/docs/capturas/mantenimiento.png)
 
@@ -83,28 +92,32 @@ AyusOS 1.5 incluye **AiO Debian GUI 1.6.8**. La receta de la 1.5 descarga en cad
 
 [Proyecto AiO Debian GUI y guía de uso](https://github.com/julioayusoalende-hue/AIO-Debian-GUI)
 
+## Actualizar instalaciones existentes
+
+El paso de AyusOS 1.5.1 a 2.0 se ha probado en Debian 13 con tres paquetes actualizados y ninguno retirado. AiO 2.0.0 ya está disponible en su canal APT firmado. La distribución del paquete de versión `ayusos-release` 2.0 en el canal de AyusOS está pendiente de publicación con la clave original. No desactives la verificación de firmas ni reinstales solamente por esta pendiente.
+
 ## Construir la ISO
 
-Estas instrucciones reconstruyen **AyusOS Linux 1.5** desde la etiqueta `v1.5-recovery`. La receta remasteriza la ISO Live oficial de Debian 13 con GNOME y conserva su base de escritorio e instalador Calamares.
+Estas instrucciones construyen **AyusOS Linux 2.0** desde la etiqueta `v2.0`. La receta fija la ISO oficial Debian 13.8 Live GNOME y verifica su firma, actualiza paquetes desde Debian estable y seguridad y fija los paquetes AiO 2.0.0. Las actualizaciones de Debian posteriores pueden cambiar el resultado de una reconstrucción; para instalar la imagen exacta probada, usa la publicación oficial.
 
 Necesitas Debian 13 amd64, conexión a Internet, permisos de administrador y **al menos 22 GB libres**. En una carpeta donde todavía no exista `AyusOS-Linux`, ejecuta:
 
 ```bash
 sudo apt update
-sudo apt install git xorriso squashfs-tools curl gpgv python3 ca-certificates initramfs-tools-core
-git clone --branch v1.5-recovery --depth 1 https://github.com/julioayusoalende-hue/AyusOS-Linux.git
+sudo apt install git xorriso squashfs-tools curl gpgv debian-keyring python3 ca-certificates initramfs-tools-core
+git clone --branch v2.0 --depth 1 https://github.com/julioayusoalende-hue/AyusOS-Linux.git
 cd AyusOS-Linux
 sudo ./construir.sh
-sha256sum -c AyusOS-Linux-1.5-amd64.iso.sha256
+sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256
 ```
 
-La imagen **AyusOS-Linux-1.5-amd64.iso** y su archivo SHA-256 quedan en el directorio del repositorio. La receta obtiene la versión del paquete `ayusos-release`, que en esta etiqueta es `1.5`.
+La imagen **AyusOS-Linux-2.0-amd64.iso** y su archivo SHA-256 quedan en el directorio del repositorio. La receta obtiene la versión del paquete `ayusos-release`, que en esta etiqueta es `2.0`.
 
-La etiqueta conserva documentación anterior que menciona la 1.4; para compilar la 1.5, utiliza los comandos de esta página. La rama `main` conserva también recetas anteriores: clona la etiqueta indicada para utilizar el código de la versión 1.5.
+La rama `main` conserva documentación y recetas históricas: clona la etiqueta `v2.0` para utilizar el código de la versión 2.0. La versión anterior se conserva en `v1.5-recovery`.
 
 ### Referencias históricas
 
-Las recetas de las versiones 0.1 y 1.2 se conservan en el historial del repositorio. No corresponden al procedimiento de compilación de AyusOS 1.5. Las capturas de la galería corresponden a una prueba de la 1.3.
+Las recetas de las versiones 0.1 y 1.2 se conservan en el historial del repositorio. No corresponden al procedimiento de compilación de AyusOS 2.0. Las capturas de la galería corresponden a una prueba de la 1.3.
 
 ### Probar en GNOME Cajas
 
@@ -114,4 +127,4 @@ Las recetas de las versiones 0.1 y 1.2 se conservan en el historial del reposito
 
 ### Personalizar la imagen
 
-Para personalizar la versión 1.5, trabaja sobre la etiqueta `v1.5-recovery`. Consulta la [receta de remasterizado](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/v1.5-recovery/remaster/crear-iso-debian-gnome.sh), la [configuración de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery/config) y el [paquete de versión](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery/remaster/release).
+Para personalizar la versión 2.0, trabaja sobre la etiqueta `v2.0`. Consulta la [receta de remasterizado](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/v2.0/remaster/crear-iso-debian-gnome.sh), la [configuración de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v2.0/config) y el [paquete de versión](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v2.0/remaster/release).
