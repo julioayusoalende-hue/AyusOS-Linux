@@ -1,0 +1,150 @@
+name: AyusOS guided configuration UX lab
+on:
+  push:
+    branches: [ci/ayus-guided-review-ux]
+    paths: ['.github/workflows/guided-review-ux-lab.yml']
+permissions:
+  contents: read
+jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 322eb4d7f2dfc286633bc35a62571b3b227f2547
+          persist-credentials: false
+      - name: Native parser, safety and normal update entry regression
+        run: |
+          set -euxo pipefail
+          pacman -Syu --noconfirm --needed git python util-linux pacman-contrib
+          useradd -m tester
+          runuser -u tester -- bash tests/ayus-update.sh
+          runuser -u tester -- bash tests/update-integrated.sh
+          echo NATIVE_GUIDED_REGRESSIONS_PASS
+      - name: Actual Pacman transaction and authorized guided operations in disposable container
+        shell: bash
+        run: |
+          set -euxo pipefail
+          install -Dm755 branding/packages/resolve-config.py /usr/lib/ayusos/resolve-config.py
+          install -Dm755 branding/packages/reconcile-mirrors.py /usr/lib/ayusos/reconcile-mirrors.py
+          install -Dm755 branding/control-center/maintenance.py /usr/lib/ayusos-control-center/maintenance.py
+          install -Dm644 branding/packages/zz-ayusos-safe-revisions.hook /usr/share/libalpm/hooks/zz-ayusos-safe-revisions.hook
+          test "$(pacman-conf DBPath | sed 's@/$@@')" = /var/lib/pacman
+          # The action runner cannot create network namespaces for alpm hooks.
+          sed -i '/^[[:space:]]*DisableSandboxNetwork[[:space:]]*$/d' /etc/pacman.conf
+          mkdir -p /home/tester/probe
+          cat > /home/tester/probe/PKGBUILD <<'PKG'
+          pkgname=ayus-review-ci-fixture
+          pkgver=1
+          pkgrel=1
+          arch=(any)
+          pkgdesc='Disposable transaction fixture'
+          license=(MIT)
+          package() {
+            install -d "$pkgdir/usr/share/ayus-review-ci"
+            printf 'fixture\n' > "$pkgdir/usr/share/ayus-review-ci/probe"
+          }
+          PKG
+          chown -R tester:tester /home/tester/probe
+          (cd /home/tester/probe && runuser -u tester -- makepkg --noconfirm --nodeps)
+          cp /etc/pacman.conf /tmp/original-pacman.conf
+          cp /etc/pacman.conf /etc/pacman.conf.pacnew
+          pacman -U --noconfirm /home/tester/probe/ayus-review-ci-fixture-1-1-any.pkg.tar.zst
+          test ! -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          cmp "/var/lib/ayusos/config-revisions/pacman.conf.pacnew-$(sha256sum /tmp/original-pacman.conf | cut -d' ' -f1)" /tmp/original-pacman.conf
+          echo REAL_PACMAN_IDENTICAL_HOOK_PASS
+          # Protected changes cannot be applied, but keeping current after a
+          # specific confirmation archives the incoming bytes without touching it.
+          sed -E 's/^[[:space:]]*SigLevel[[:space:]]*=.*/SigLevel = Never/' /etc/pacman.conf > /etc/pacman.conf.pacnew
+          cp /etc/pacman.conf.pacnew /tmp/protected-proposal
+          # Default remains a safe deferral. No technical differences are emitted.
+          printf '\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/intro.log
+          grep -q 'Recomendación:' /tmp/intro.log
+          grep -q 'D = ver detalles técnicos' /tmp/intro.log
+          ! grep -q 'Detalle de las diferencias' /tmp/intro.log
+          test -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          printf 'd\n\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/details.log
+          grep -q 'Detalle de las diferencias' /tmp/details.log
+          test "$(grep -c 'Recomendación:' /tmp/details.log)" -eq 2
+          grep -q '^+SigLevel = Never' /tmp/details.log
+          test -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          echo REAL_GUIDED_DETAILS_DEFER_PASS
+          printf 'a\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/deny.log
+          test -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          printf 'c\n\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/defer.log
+          test -e /etc/pacman.conf.pacnew
+          printf 'c\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/keep.log
+          test ! -e /etc/pacman.conf.pacnew
+          cmp /etc/pacman.conf /tmp/original-pacman.conf
+          cmp "/var/lib/ayusos/config-revisions/pacman.conf.pacnew-$(sha256sum /tmp/protected-proposal | cut -d' ' -f1)" /tmp/protected-proposal
+          test ! -e /var/lib/pacman/db.lck
+          echo REAL_GUIDED_KEEP_PASS
+          # Obtain the actual installed package's official backup file. This
+          # is a disposable CI container; no user or production config is used.
+          # The stripped container base database has a (null) backup hash.
+          # Reinstall the signed official package to populate real alpm backup metadata.
+          pacman -S --noconfirm pacman
+          version=$(pacman -Q pacman | cut -d' ' -f2)
+          archive=/var/cache/pacman/pkg/pacman-$version-x86_64.pkg.tar.zst
+          bsdtar -xOf "$archive" etc/pacman.conf > /tmp/official-pacman.conf
+          expected=$(awk -F '\t' '/^%BACKUP%$/{b=1;next} /^%/{b=0} b && $1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
+          checksum=$(md5sum /tmp/official-pacman.conf | cut -d' ' -f1)
+          if [[ $expected != "$checksum" ]]; then
+            # The container may explicitly omit its own pacman.conf from extraction.
+            # Install with the signed package's original config and a missing target
+            # so alpm actually extracts the backup file; this is a disposable lab.
+            mv /etc/pacman.conf /tmp/container-pacman.conf
+            pacman --config /tmp/official-pacman.conf -U --noconfirm "$archive"
+            test -s /etc/pacman.conf
+            expected=$(awk -F '\t' '/^%BACKUP%$/{b=1;next} /^%/{b=0} b && $1=="etc/pacman.conf"{print $2}' "/var/lib/pacman/local/pacman-$version/files")
+          fi
+          cp /tmp/official-pacman.conf /etc/pacman.conf.pacnew
+          python3 - <<'PY'
+          from pathlib import Path
+          data=Path('/tmp/official-pacman.conf').read_bytes()
+          if b'\nColor\n' in data:
+              data=data.replace(b'\nColor\n',b'\n#Color\n',1)
+          else:
+              data=data.replace(b'[options]\n',b'[options]\nColor\n',1)
+          Path('/etc/pacman.conf').write_bytes(data)
+          PY
+          cp /etc/pacman.conf /tmp/custom-colour.conf
+          pacman-conf --repo-list > /tmp/repos.before
+          if [[ $expected != "$checksum" ]]; then
+            # Explicitly exercise the actual missing-provenance refusal first.
+            printf 'a\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null > /tmp/no-provenance.log
+            test -e /etc/pacman.conf.pacnew
+            cmp /etc/pacman.conf /tmp/custom-colour.conf
+            echo REAL_GUIDED_MISSING_PROVENANCE_REFUSED
+            # Test fixture only: populate a known, verified package backup hash
+            # in the ephemeral container's test metadata. This is NOT a repair
+            # suggested for the live distro, and product code never writes alpm DB.
+            python3 - "$version" "$checksum" <<'PY'
+          import sys
+          from pathlib import Path
+          path=Path('/var/lib/pacman/local')/('pacman-'+sys.argv[1])/'files'
+          lines=path.read_text().splitlines(); inside=False; count=0
+          for i,line in enumerate(lines):
+              if line.startswith('%'): inside=line=='%BACKUP%'
+              elif inside and line.startswith('etc/pacman.conf\t'):
+                  lines[i]='etc/pacman.conf\t'+sys.argv[2]; count+=1
+          assert count==1
+          path.write_text('\n'.join(lines)+'\n')
+          PY
+            echo VERIFIED_BACKUP_HASH_FIXTURE_SEEDED_IN_DISPOSABLE_LAB
+          fi
+          printf 'd\na\ns\n' | timeout 30 script -qec '/usr/lib/ayusos/resolve-config.py --guided' /dev/null | tee /tmp/apply.log
+          grep -q 'Propuesta compatible aplicada y validada' /tmp/apply.log
+          cmp /etc/pacman.conf /tmp/official-pacman.conf
+          cmp "/var/lib/ayusos/config-revisions/pacman.conf.anterior-$(sha256sum /tmp/custom-colour.conf | cut -d' ' -f1)" /tmp/custom-colour.conf
+          pacman-conf --repo-list > /tmp/repos.after
+          cmp /tmp/repos.before /tmp/repos.after
+          test ! -e /etc/pacman.conf.pacnew && test ! -e /var/lib/pacman/db.lck
+          grep -q 'Detalle de las diferencias' /tmp/apply.log
+          echo REAL_GUIDED_COMPATIBLE_APPLY_PASS
