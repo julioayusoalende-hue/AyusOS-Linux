@@ -100,7 +100,7 @@ jobs:
           QUICKEMU_VM_DIR: ./machines
         run: |
           set -euo pipefail
-          rootdir=$PWD
+          export rootdir=$PWD
           export LAB_RESULTS="$rootdir/lab-result"
           mkdir -p "$LAB_RESULTS"
           cat > lab/guest.sh <<'GUEST'
@@ -131,7 +131,7 @@ jobs:
           [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* || ${XDG_CURRENT_DESKTOP:-} == *Plasma* ]]
           echo "Desktop: $XDG_CURRENT_DESKTOP"
           systemctl --user stop arch-update.timer arch-update.service || true
-          root pacman -Syu --noconfirm --needed xdotool xorg-xwd imagemagick tesseract-data-eng
+          root pacman -Syu --noconfirm
           mkdir -p /tmp/review-smoke; cd /tmp/review-smoke
           base=http://10.0.2.2:8765
           for p in ayusos-apps-2026.12.24.93-1-x86_64.pkg.tar.zst ayusos-control-center-1.0.0-7-x86_64.pkg.tar.zst; do
@@ -157,63 +157,22 @@ jobs:
           root cp /etc/pacman.conf /tmp/original-pacman.conf
           root bash -c 'cat /etc/pacman.conf > /etc/pacman.conf.pacnew; printf "\n# Ayus disposable review UX fixture\n" >> /etc/pacman.conf.pacnew'
           root cp /etc/pacman.conf.pacnew /tmp/our-pacnew
-          # Run the actual signed Control Center executable in Plasma using
-          # XWayland for deterministic screenshot/OCR-driven native clicks.
-          export QT_QPA_PLATFORM=xcb GDK_BACKEND=x11
+          # Open actual signed Control Center in the native Plasma session.
+          # The host QEMU monitor performs real tablet clicks on the composited
+          # display, not synthetic XWayland clicks or a direct helper launch.
           export XDG_STATE_HOME=/tmp/ayus-vm-review-state
           mkdir -p "$XDG_STATE_HOME"
           arch-update --revisiones </dev/null
           grep -Fq 'pacman.conf.pacnew' "$XDG_STATE_HOME/arch-update/pendientes.json"
           ayusos-control-center >/tmp/center.log 2>&1 & centerpid=$!
-          wait_window() {
-              for n in $(seq 1 30); do
-                  id=$(xdotool search --onlyvisible --name "$1" | tail -1 || true)
-                  if [[ -n $id ]]; then echo "$id"; return 0; fi
-                  sleep 1
-              done
-              return 1
-          }
-          center=$(wait_window '^AyusOS Control Center$')
-          snapshot() {
-              local id=$1 name=$2
-              xwd -silent -id "$id" -out "$name.xwd"
-              magick "$name.xwd" "$name.png"
-              tesseract "$name.png" "$name" --psm 11 >/dev/null 2>&1
-              cat "$name.txt"
-              curl -fsS -X POST --data-binary @"$name.png" "$base/screenshot/$name.png"
-          }
-          click_word() {
-              local id=$1 name=$2 word=$3 xy
-              snapshot "$id" "$name"
-              tesseract "$name.png" stdout --psm 11 tsv 2>/dev/null > "$name.tsv"
-              xy=$(awk -F '\t' -v w="$word" 'tolower($12)==tolower(w){x=int($7+$9/2); y=int($8+$10/2); if(y>best){best=y; xy=x" "y}} END{print xy}' "$name.tsv")
-              test -n "$xy"
-              read -r x y <<<"$xy"
-              xdotool windowactivate --sync "$id"
-              xdotool mousemove --window "$id" "$x" "$y" click 1
+          sleep 5
+          kill -0 "$centerpid"
+          curl -fsS -X POST --data-binary ready "$base/stage/ready"
+          for n in $(seq 1 100); do
+              if curl -fsS "$base/done" 2>/dev/null | grep -Fxq done; then break; fi
               sleep 2
-          }
-          click_word "$center" center Revisiones
-          click_word "$center" review-dialog Comprobar
-          terminal=$(wait_window '^AyusOS Update$')
-          sleep 3
-          snapshot "$terminal" offer
-          grep -iE 'resolver.*configuraci|forma guiada|guiada' offer.txt
-          xdotool windowactivate --sync "$terminal"
-          xdotool type s; xdotool key Return
-          sleep 3
-          snapshot "$terminal" first-prompt
-          grep -iE 'recomendaci|recomendacion' first-prompt.txt
-          grep -i 'detalles' first-prompt.txt
-          if grep -Fqi 'Detalle de las diferencias' first-prompt.txt; then exit 31; fi
-          root cmp /etc/pacman.conf /tmp/original-pacman.conf
-          root cmp /etc/pacman.conf.pacnew /tmp/our-pacnew
-          xdotool type d; xdotool key Return
-          sleep 2
-          snapshot "$terminal" details-prompt
-          grep -iE 'detalle de las diferencias|fixture' details-prompt.txt
-          xdotool key Return
-          sleep 2
+          done
+          curl -fsS "$base/done" | grep -Fxq done
           root cmp /etc/pacman.conf /tmp/original-pacman.conf
           root cmp /etc/pacman.conf.pacnew /tmp/our-pacnew
           test ! -e /var/lib/pacman/db.lck
@@ -227,6 +186,12 @@ jobs:
           result = Path(os.environ["LAB_RESULTS"])
           class Handler(SimpleHTTPRequestHandler):
               def do_POST(self):
+                  if self.path == '/stage/ready':
+                      n=int(self.headers['Content-Length'])
+                      if n!=5: self.send_error(400); return
+                      if self.rfile.read(n)!=b'ready': self.send_error(400); return
+                      (result/'ready').write_text('ready\n')
+                      self.send_response(200); self.end_headers(); self.wfile.write(b'ok'); return
                   if self.path.startswith("/screenshot/"):
                       name=self.path.rsplit("/",1)[1]
                       if name not in ("center.png","review-dialog.png","offer.png","first-prompt.png","details-prompt.png"):
@@ -253,6 +218,68 @@ jobs:
           serverpid=$!
           trap 'kill "$serverpid" 2>/dev/null || true' EXIT
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8765/candidate.sha256
+          export QMP_PATH="$rootdir/desktop-smoke-qmp.sock"
+          export extra_args="-qmp unix:$QMP_PATH,server=on,wait=off"
+          cat > lab/desktop_click.py <<'PY'
+          import json, os, re, socket, subprocess, sys, time
+          from pathlib import Path
+          qmp=socket.socket(socket.AF_UNIX)
+          qmp.settimeout(15)
+          qmp.connect(os.environ['QMP_PATH'])
+          stream=qmp.makefile('rwb',buffering=0)
+          greeting=json.loads(stream.readline()); assert 'QMP' in greeting
+          def command(name,arguments=None):
+              req={'execute':name}
+              if arguments is not None: req['arguments']=arguments
+              stream.write(json.dumps(req).encode()+b'\n')
+              while True:
+                  reply=json.loads(stream.readline())
+                  if 'event' in reply: continue
+                  if 'error' in reply: raise RuntimeError(reply['error'])
+                  return reply['return']
+          command('qmp_capabilities')
+          action,name,pattern=sys.argv[1:4]
+          results=Path(os.environ['LAB_RESULTS'])
+          ppm=results/(name+'.ppm')
+          png=results/(name+'.png')
+          def capture():
+              command('screendump',{'filename':str(ppm)})
+              subprocess.run(['magick',str(ppm),str(png)],check=True)
+              text=subprocess.check_output(['tesseract',str(png),'stdout','--psm','11'],text=True,stderr=subprocess.DEVNULL)
+              return text
+          for n in range(10):
+              text=capture()
+              if re.search(pattern,text,re.I): break
+              time.sleep(2)
+          else:
+              print(text); raise RuntimeError('No verified visible text: '+pattern)
+          print(text)
+          if action=='click':
+              mice=command('query-mice')
+              print('QMP mice',mice)
+              assert any(m.get('absolute') and m.get('current') for m in mice), 'No active absolute pointing device'
+              dimensions=subprocess.check_output(['magick','identify','-format','%w %h',str(png)],text=True)
+              w,h=map(int,dimensions.split())
+              tsv=subprocess.check_output(['tesseract',str(png),'stdout','--psm','11','tsv'],text=True,stderr=subprocess.DEVNULL)
+              positions=[]
+              for line in tsv.splitlines()[1:]:
+                  parts=line.split('\t')
+                  if len(parts)>=12 and re.fullmatch(pattern,parts[11],re.I):
+                      left,top,width,height=map(int,parts[6:10])
+                      positions.append((left+width//2,top+height//2))
+              assert positions, 'Visible label not found as OCR word'
+              x,y=max(positions,key=lambda p:p[1])
+              print(f'Framebuffer click {name} x={x} y={y} ({w}×{h})',flush=True)
+              events=[{'type':'abs','data':{'axis':'x','value':round(x*32767/(w-1))}},{'type':'abs','data':{'axis':'y','value':round(y*32767/(h-1))}}]
+              command('input-send-event',{'events':events})
+              time.sleep(.5)
+              command('input-send-event',{'events':[{'type':'btn','data':{'down':True,'button':'left'}}]})
+              time.sleep(.2)
+              command('input-send-event',{'events':[{'type':'btn','data':{'down':False,'button':'left'}}]})
+          if name=='first-prompt':
+              assert re.search('recomendaci',text,re.I), 'Recommendation missing'
+              assert not re.search('Detalle de las diferencias',text,re.I), 'Technical diff visible before requested'
+          PY
           # Reuse the released ISO's Calamares automation, adding only post-install
           # laboratory execution. The checked-out source is not published or changed.
           python3 - <<'PY'
@@ -272,8 +299,22 @@ jobs:
               qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 30 5 || return 1
               qt_send_key_combo "alt-f2"
               qt_wait_for_seconds 2
-              qt_send_string_return "env GDK_BACKEND=x11 ghostty -e bash -c 'curl -fsS http://10.0.2.2:8765/guest.sh -o /tmp/ayus-vm-lab.sh && bash /tmp/ayus-vm-lab.sh $TEST_FILESYSTEM'"
+              qt_send_string_return "ghostty -e bash -c 'curl -fsS http://10.0.2.2:8765/guest.sh -o /tmp/ayus-vm-lab.sh && bash /tmp/ayus-vm-lab.sh $TEST_FILESYSTEM'"
+              local ui_done=false
               for attempt in $(seq 1 180); do
+                  if [[ -f "$LAB_RESULTS/ready" && $ui_done == false ]]; then
+                      python3 "$rootdir/lab/desktop_click.py" click center Revisiones || return 1
+                      python3 "$rootdir/lab/desktop_click.py" click review-dialog Comprobar || return 1
+                      python3 "$rootdir/lab/desktop_click.py" see offer 'resolver.*configuraci|forma guiada|guiada' || return 1
+                      qt_send_string_return "s"
+                      python3 "$rootdir/lab/desktop_click.py" see first-prompt 'detalles' || return 1
+                      qt_send_string_return "d"
+                      python3 "$rootdir/lab/desktop_click.py" see details-prompt 'Detalle de las diferencias|fixture' || return 1
+                      qt_send_key "return"
+                      python3 "$rootdir/lab/desktop_click.py" see deferred 'conserva.*propuesta.*pendiente|se conserva.*pendiente' || return 1
+                      printf 'done\n' > "$rootdir/lab/done"
+                      ui_done=true
+                  fi
                   if [[ -f "$LAB_RESULTS/exit" ]]; then
                       cat "$LAB_RESULTS/guest.log"
                       [[ $(cat "$LAB_RESULTS/exit") = 0 ]] && grep -Fxq AYUS_VM_LAB_PASS "$LAB_RESULTS/guest.log"
