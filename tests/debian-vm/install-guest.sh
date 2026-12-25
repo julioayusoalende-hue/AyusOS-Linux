@@ -67,7 +67,8 @@ assert s["success"] and s["snapshots"],s
 PY
 test ! -e /etc/ayus20-vm-marker
 ! dpkg-query -W -f='${db:Status-Status}' hello 2>/dev/null | grep -Fxq installed
-printf before | root tee /etc/ayus20-vm-marker
+root sh -c 'printf %s before > /etc/ayus20-vm-marker'
+test "$(cat /etc/ayus20-vm-marker)" = before
 printf before > "$HOME/ayus20-home-marker"
 sleep 2
 # Benign real APT install, not a simulator, exercises the snapshot hook.
@@ -85,7 +86,8 @@ assert len(new)==1,new
 print(new[0]["id"])
 PY
 )
-printf after | root tee /etc/ayus20-vm-marker
+root sh -c 'printf %s after > /etc/ayus20-vm-marker'
+test "$(cat /etc/ayus20-vm-marker)" = after
 printf after > "$HOME/ayus20-home-marker"
 root update-grub
 if [[ -f /boot/grub/grub-btrfs.cfg ]]; then root grep -Fi "$snapshot" /boot/grub/grub-btrfs.cfg; else root grep -Fi "$snapshot" /boot/grub/grub.cfg; fi
