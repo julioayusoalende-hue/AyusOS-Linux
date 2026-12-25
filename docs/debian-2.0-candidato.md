@@ -5,3 +5,12 @@ Esta rama independiente parte del código de AyusOS Linux 1.5.1. No sustituye a 
 Objetivo: base Debian 13.8 GNOME autenticada mediante firma de Debian, actualizaciones de Debian estable y seguridad, AiO Debian GUI y AyusOS Control Centre 1.6.19 estables, canal APT oficial v3 y mismo escritorio e instalador de AyusOS. El kernel de la imagen debe corresponder al metapaquete vigente instalado.
 
 Validaciones pendientes antes de publicar: construcción, modo Live, Calamares en BIOS y UEFI, instalación y primer arranque en Btrfs, mantenimiento firmado, recuperación Timeshift/GRUB y compatibilidad en ext4 si se ofrece. No se publica automáticamente. La actualización de sistemas 1.5/1.5.1 será una tarea separada y deberá probarse antes de poner un nuevo paquete en el canal firmado.
+
+## Resultados verificados de la primera compilación
+
+- [Construcción](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51813008531): 8 pruebas, manifiesto Debian firmado, 271 paquetes actualizados y 4 instalados, ninguno pendiente tras el upgrade de base. GNOME 48.7, kernel Live 6.12.122+deb13, AiO y Centro de Control 1.6.19. Se verificó el canal AyusOS firmado v3.
+- SHA-256 de la ISO exacta: `9e0fbafe847b812c5a46e483ce59a8a19474b33250a0f3721f17da3c1e229559`. [Artefacto temporal de CI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51813008531/artifacts/17859996500).
+- [Pruebas Live BIOS y UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51814359368): arranque real en máquinas virtuales desechables, kernel correcto, identidad AyusOS 2.0, paquetes exactos, GNOME y actualización del índice APT oficial validada.
+- [Actualización 1.5.1 a 2.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51815055310): actualización real de paquete mediante un repositorio local firmado en un contenedor Debian 13; sin retirar paquetes y conservando los archivos del canal firmado oficial. No es una prueba de escritorio ni de restauración Btrfs.
+
+La prueba de instalación en disco, funcionamiento posterior y restauración aún está en curso. No se publica automáticamente.
