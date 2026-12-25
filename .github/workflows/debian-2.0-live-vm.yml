@@ -28,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: AyusOS-Linux-Debian-2.0-candidato
-          run-id: 51825753426
+          run-id: 51838757536
           github-token: ${{ github.token }}
           path: candidate
       - name: Reensamblar ISO exacta y verificar SHA-256
@@ -38,7 +38,7 @@ jobs:
           iso=AyusOS-Linux-2.0-amd64.iso
           cat "$iso".part-* > "$iso"
           sha256sum --strict -c "$iso.sha256"
-          printf '%s  %s\n' 3f64cbc5e2911b1c3297c526eabaf75197f01ec490620f3e39705376df0943d5 "$iso" | sha256sum --strict -c
+          printf '%s  %s\n' 085517cc73cd8a8b18b895d5282f3d4dbb2a5cee0bacec183851545ec4098985 "$iso" | sha256sum --strict -c
           rm -- "$iso".part-*
       - name: Arrancar la ISO y comprobar GNOME y el canal oficial
         run: |
