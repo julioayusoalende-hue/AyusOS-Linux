@@ -388,14 +388,15 @@ C.ApplicationWindow {
             }
             C.ProgressBar { Layout.fillWidth: true; indeterminate: true; visible: maintenance.busy }
             C.Label { textFormat: Text.PlainText; text: maintenance.data.note || ""; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            C.Label { visible: !manualReview.service && manualReview.rows.length>0; text: manualReview.rows.length+" elementos · "+cleaning.sizeText(maintenance.data.size)+" instalados. El espacio recuperado puede ser menor." }
+            C.Label { visible: !manualReview.service && manualReview.rows.length>0; text: manualReview.rows.length+(manualReview.rows.length===1 ? " elemento · " : " elementos · ")+cleaning.sizeText(maintenance.data.size)+" instalados. El espacio recuperado puede ser menor." }
             ListView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                 model: manualReview.rows
                 C.ScrollBar.vertical: C.ScrollBar {}
-                delegate: C.ItemDelegate {
+                delegate: C.Button {
                     required property int index
                     required property var modelData
+                    Accessible.name: modelData.label
                     width: ListView.view.width
                     text: modelData.label
                     contentItem: RowLayout {
@@ -405,6 +406,12 @@ C.ApplicationWindow {
                     }
                     onClicked: { confirmResource.row=index; confirmResource.label=modelData.label; confirmResource.open() }
                 }
+            }
+            C.Button {
+                visible: manualReview.service && maintenance.data.reminders===true
+                text: "Reinicios pendientes…"
+                enabled: !maintenance.busy
+                onClicked: maintenance.review(4)
             }
             C.Button { text: "Volver a analizar"; enabled: !maintenance.busy; onClicked: maintenance.review(manualReview.mode) }
         }

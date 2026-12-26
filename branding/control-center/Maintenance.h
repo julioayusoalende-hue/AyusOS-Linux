@@ -39,7 +39,7 @@ public:
     QVariantMap data() const { return state; }
     bool busy() const { return running; }
     Q_INVOKABLE void review(int index, int row=-1){
-        const QStringList modes={"pacman","user","system","services"};
+        const QStringList modes={"pacman","user","system","services","reminders"};
         if(running || index<0 || index>=modes.size()) return;
         QStringList args={"-I","/usr/lib/ayusos-control-center/resources.py",modes[index]};
         if(row>=0){
@@ -51,7 +51,7 @@ public:
         running=true;
         state["note"]=row<0 ? "Analizando…" : "Comprobando y aplicando la selección…";
         emit changed();
-        job.setProperty("scope",index);
+        job.setProperty("scope",index==4 ? 3 : index);
         job.start("/usr/bin/python3",args);
     }
     Q_INVOKABLE void request(bool clean){

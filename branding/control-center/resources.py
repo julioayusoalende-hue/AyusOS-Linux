@@ -173,7 +173,14 @@ def services():
         state = query('/usr/bin/systemctl','show','-p','ActiveState','--value',name)
         if state==['active']:
             rows.append(dict(name=name, label=name))
-    return dict(rows=rows, note='Solo reinicia si el servicio falla o necesita recargar bibliotecas. '
+    # Earlier versions of the tray do not understand --review.
+    reminders = False
+    if os.path.isfile(RESTART) and 'pending' in runpy.run_path(RESTART):
+        result = sp.run([RESTART,'pending'],capture_output=True,timeout=15)
+        if result.returncode:
+            raise ValueError('No se pudieron comprobar los avisos pendientes. Repite el análisis.')
+        reminders = bool(result.stdout.strip())
+    return dict(rows=rows, reminders=reminders, note='Solo reinicia si el servicio falla o necesita recargar bibliotecas. '
                 +'Los demás servicios requieren revisión manual. Fallidos: '
                 +(', '.join(line.split()[0] for line in failed) or 'ninguno detectado.'))
 
@@ -187,10 +194,20 @@ def main(args):
         if sys.stdin.buffer.readline(4)!=b'go\n':
             raise ValueError('Operación cancelada.')
         runpy.run_path(RESTART)['idle']()
-        apply(scope,*rest)
+        if scope=='system':
+            transaction = runpy.run_path('/usr/lib/ayusos-control-center/maintenance.py')['transaction']
+            with transaction():
+                apply(scope,*rest)
+        else:
+            apply(scope,*rest)
         return {}
     if rest and not os.access(RESTART, os.X_OK):
         raise ValueError('Se necesita AyusOS Software con protección de operaciones. No se hizo ningún cambio.')
+    if scope=='reminders' and not rest:
+        if 'pending' not in runpy.run_path(RESTART):
+            raise ValueError('Esta versión de Software no ofrece avisos guardados.')
+        sp.run(['/usr/bin/ayusos-software-tray','--review'], check=True)
+        return services()
     if scope=='services':
         if not rest:
             return services()

@@ -48,6 +48,7 @@ for lock in operation consulta; do
     u flock /home/tester/.local/state/arch-update/$lock.lock bash -c '/usr/lib/ayusos/software-restart probe; test $? = 17'
 done
 echo LOCKS_DENIED
+u flock /home/tester/.local/state/arch-update/operation.lock bash -c '/usr/lib/ayusos-control-center/resources.py user invalid demo 2> /home/tester/locked; grep -F "otra operación" /home/tester/locked'
 mkdir -p runtime/files runtime/usr/share/test
 for id in org.ayusos.Unused org.ayusos.Pinned; do
     echo "$id" >runtime/usr/share/test/value

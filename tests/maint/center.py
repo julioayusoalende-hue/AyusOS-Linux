@@ -60,10 +60,10 @@ for attempt in range(40):
             continue
         if exe!='ayusos-control-center':
             continue
-        for node in visit(app):
+        for node in reversed(list(visit(app))):
             label=(node.get_name() or "").replace("&","")
             if attempt in (5,20) and label:
-                print("NODE",label[:230],flush=True)
+                print("NODE",label[:230],node.get_role_name(),flush=True)
             if not node.get_state_set().contains(Atspi.StateType.SHOWING):
                 continue
             if mode=="wait" and sys.argv[2] in label:
