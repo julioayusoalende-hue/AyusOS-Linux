@@ -117,13 +117,22 @@ while IFS='|' read -r desktop name icon; do
     brand_launcher "$apps/usr/share/applications/$desktop.desktop" "$name" "$icon"
 done <<'DESKTOPS'
 cachyos-hello|AyusOS Bienvenida|ayusos-bienvenida
-arch-update|AyusOS Update|ayusos-update
-arch-update-tray|AyusOS Update (bandeja)|ayusos-update
+arch-update|AyusOS Software (actualizaciones)|ayusos-software
+arch-update-tray|AyusOS Software (bandeja)|ayusos-software
 org.cachyos.KernelManager|AyusOS Gestor de núcleos|ayusos-kernel
 org.cachyos.scx-manager|AyusOS Planificador|ayusos-planificador
 DESKTOPS
 brand_launcher "$apps/etc/skel/.config/autostart/cachyos-hello.desktop" 'AyusOS Bienvenida' ayusos-bienvenida
-brand_launcher "$apps/etc/xdg/autostart/arch-update-tray.desktop" 'AyusOS Update (bandeja)' ayusos-update
+brand_launcher "$apps/etc/xdg/autostart/arch-update-tray.desktop" 'AyusOS Software (bandeja)' ayusos-software
+# Keep old desktop IDs for pinned launchers, but only expose the actual Software app.
+for launcher in arch-update arch-update-tray; do
+    entry="$apps/usr/share/applications/$launcher.desktop"
+    if grep -q '^NoDisplay=' "$entry"; then
+        sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$entry"
+    else
+        printf '\nNoDisplay=true\n' >> "$entry"
+    fi
+done
 bash "$project/branding/packages/labels.sh" "$apps"
 
 profile="$stage/branding/usr/share/ayusos-profile"

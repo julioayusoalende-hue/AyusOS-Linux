@@ -20,6 +20,12 @@ for name in ['cachyos-hello', 'cachyos-pi', 'org.cachyos.KernelManager',
     for line in Path(str(path) + '.desktop').read_text().splitlines():
         if re.match(r'^(Name|Comment|GenericName|Keywords|Icon)(\[.*\])?=', line):
             check(line)
+for alias in ['arch-update', 'arch-update-tray']:
+    desktop = (share / 'applications' / (alias + '.desktop')).read_text().splitlines()
+    assert 'NoDisplay=true' in desktop
+    assert any(line.startswith('Name=AyusOS Software') for line in desktop)
+assert 'Exec=/usr/bin/cachyos-pi --updates' in (share / 'applications/arch-update.desktop').read_text()
+assert 'Exec=/usr/bin/ayusos-software-tray' in (root / 'etc/xdg/autostart/arch-update-tray.desktop').read_text()
 for policy in ['KernelManager.pkexec', 'cachyos-pi']:
     xml = ET.parse(share / f'polkit-1/actions/org.cachyos.{policy}.policy')
     assert xml.findtext('vendor') == 'AyusOS'
