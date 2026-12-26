@@ -284,6 +284,14 @@ run_build() {
         chmod 755 "$overlay/usr/local/bin/"* "$overlay/usr/local/lib/arch-update/arch-update-tray"
     )
 
+    # Live-only Calamares ABI. Keep the current system Boost package intact.
+    local compat="$work_dir/boost-libs-1.92.0-2-x86_64.pkg.tar.zst"
+    local url="https://archive.archlinux.org/packages/b/boost-libs/${compat##*/}"
+    curl -fsSL --retry 4 "$url" -o "$compat"
+    curl -fsSL --retry 4 "$url.sig" -o "$compat.sig"
+    echo "17ff6bb952bc2432680b050feac2ae61c1aec83110b80dd5a7f01c60cdafd14a  $compat" | sha256sum -c - || die "Hash Boost"
+    sudo pacman-key --verify "$compat.sig" "$compat" || die "Firma Boost"
+    bsdtar -xf "$compat" -C "$live_root" usr/lib/libboost_python314.so.1.92.0
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
     sudo cmp "$built_root/usr/share/ayusos/arranque.png" "$built_root/usr/share/grub/themes/AyusOS/aurora.png" || die "Los fondos de Limine y GRUB difieren"
