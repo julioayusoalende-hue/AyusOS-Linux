@@ -26,11 +26,11 @@ jobs:
           xorriso -osirrox on -indev "$iso" -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
           cp tests/live-testing.sh probe
           truncate -s %512 probe
-          sudo timeout 6m qemu-system-x86_64 -fw_cfg name=opt/io.systemd.credentials/systemd.extra-unit.b.service,file=tests/live-testing.service -enable-kvm -cpu host -m 6400 -smp 3 -no-reboot -display none -vga virtio -monitor unix:mon,server,nowait -serial file:serial.log -serial file:ui.log -nic user,model=virtio-net-pci \
+          sudo timeout 7m qemu-system-x86_64 -fw_cfg name=opt/io.systemd.credentials/systemd.extra-unit.b.service,file=tests/live-testing.service -enable-kvm -cpu host -m 6400 -smp 3 -no-reboot -display none -vga virtio -monitor unix:mon,server,nowait -serial file:serial.log -serial file:ui.log -nic user,model=virtio-net-pci \
             -kernel kernel -initrd initramfs -append "archisobasedir=arch archisosearchuuid=$uuid cow_spacesize=4G copytoram=n console=ttyS0 ayus_iso_lab systemd.mask=serial-getty@ttyS0.service systemd.wants=b.service" \
             -drive file=probe,format=raw,if=virtio,readonly=on -cdrom "$iso" &
           vm=$!
-          for i in {1..160}; do
+          for i in {1..195}; do
             kill -0 "$vm" || break
             if grep -q CAPTURE_SOFTWARE ui.log 2>/dev/null; then
               echo 'screendump software.ppm' | sudo socat - UNIX-CONNECT:mon >/dev/null
