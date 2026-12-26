@@ -10,7 +10,7 @@ cp "$here/packages" "$dest/"
 printf '%s\n' snapper btrfs-assistant grub-btrfs-support > "$dest/btrfs"
 mapfile -t selection < <(cat "$dest/packages" "$dest/btrfs")
 pacman --config "$config" --dbpath "$dest/db" --cachedir "$dest/pkg" --logfile /dev/null \
-    --noconfirm -Syw "${selection[@]}"
+    --noconfirm -Syw limine-snapper-sync "${selection[@]}"
 manifest=$(realpath "$here/five.sha256")
 cd "$dest"
 test -s db/sync/ayusos-testing.db.sig

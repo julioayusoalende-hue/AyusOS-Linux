@@ -26,7 +26,8 @@ grep -Fxq 'Image=file:///usr/share/ayusos/aurora.png' /usr/lib/plasmalogin/plasm
 grep -Fxq 'theme = AyusOS' "$HOME/.config/ghostty/config.ghostty"
 ghostty +validate-config
 test "$(pacman-conf --repo-list | head -1)" = ayusos-testing
-test "$(pacman -Q ayusos-apps ayusos-branding ayusos-control-center limine-editor limine-snapper-sync | grep -c '519526620440001$')" = 5
+test "$(pacman -Q ayusos-apps ayusos-branding ayusos-control-center limine-editor | grep -c '519526620440001$')" = 4
+if pacman -Qq limine-snapper-sync; then pacman -Q limine-snapper-sync | grep -F 519526620440001; fi
 test -x /usr/bin/ayusos-software-tray
 test ! -e /usr/share/arch-update/lib/check_updates.sh
 echo "Defaults verified"
