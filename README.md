@@ -8,7 +8,9 @@
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
 
-**[Descargar AyusOS Linux 2.0 (amd64) desde GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0)**
+**[Descargar AyusOS Linux 2.0 (amd64) · ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso)**
+
+[Descarga alternativa en GitHub (cuatro partes)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0) · [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso.sha256)
 
 [Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
 
@@ -56,7 +58,7 @@ La ISO exacta superó [11 pruebas de construcción](https://github.com/julioayus
 
 Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz primero una copia de lo que haya en ella: **grabar la ISO borra todo el contenido del USB**.
 
-1. **Descarga AyusOS Linux 2.0** desde la [publicación oficial](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0). La ISO completa mide 4.898.357.248 bytes; en GitHub está dividida en cuatro partes. Descarga las cuatro y el archivo SHA-256. En una terminal Bash, desde la misma carpeta, ejecuta `cat AyusOS-Linux-2.0-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. Se añadirán las copias completas independientes cuando estén verificadas.
+1. **Descarga AyusOS Linux 2.0** como [ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso) (4.898.357.248 bytes, sin unir partes) y comprueba su SHA-256: `554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f`. Como alternativa, la [publicación oficial en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0) incluye cuatro partes y su archivo SHA-256. Descarga las cuatro y el archivo SHA-256. En una terminal Bash, desde la misma carpeta, ejecuta `cat AyusOS-Linux-2.0-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. La copia de SourceForge se ha descargado íntegramente y verificado; la de Internet Archive está pendiente de verificación.
 2. **Graba la imagen en el USB.** En GNOME Discos, selecciona la memoria USB y usa **Restaurar imagen de disco** para elegir la ISO. En Windows puedes usar Rufus. Antes de confirmar, comprueba el nombre y la capacidad de la unidad elegida: debe ser el USB, no el disco interno. No basta con copiar el archivo `.iso` a la memoria.
 3. **Arranca desde el USB.** Reinicia con la memoria conectada y elígela en el menú de arranque del equipo. La tecla depende del fabricante; suele ser **F12**, **Esc** o **F9**.
 4. **Prueba el escritorio en modo Live.** Elige la opción de arranque Live para explorar GNOME sin instalar el sistema. Si solo quieres probarlo, no abras **Instalar AyusOS** (Calamares). Al terminar, apaga el equipo y retira el USB para volver a tu sistema habitual.
