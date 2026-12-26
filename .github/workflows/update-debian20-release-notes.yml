@@ -12,22 +12,34 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: julioayusoalende-hue/AyusOS-Linux
     steps:
-      - name: Enlazar actualización firmada sin modificar archivos
+      - name: Enlazar ISO completa de SourceForge verificada
         shell: bash
         run: |
           set -euo pipefail
-          gh release view v2.0 --json body,tagName,isDraft,assets > release.json
-          jq -e '.tagName=="v2.0" and (.isDraft|not) and (.assets|length)==5' release.json
-          gh release view v2.0-update --json tagName,isDraft,assets | jq -e '.tagName=="v2.0-update" and (.isDraft|not) and (.assets|length)==2'
+          gh api repos/$GH_REPO/releases/tags/v2.0 > before.json
+          jq -e '.id==497834830 and .tag_name=="v2.0" and (.draft|not) and (.prerelease|not) and (.assets|length)==5' before.json
           python3 - <<'PY'
           from pathlib import Path
           import json
-          body=json.loads(Path("release.json").read_text())["body"]
-          old="La actualización del sistema existente se publicará en el canal APT firmado tras su comprobación."
-          new="La [actualización del sistema existente](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0-update) ya está disponible mediante el canal APT v3 firmado con su clave original. No requiere reinstalar AyusOS 1.5.1; utiliza AiO o el gestor de actualizaciones habitual."
+          body=json.loads(Path("before.json").read_text())["body"]
+          old="Las copias completas independientes en Internet Archive y SourceForge se enlazarán tras verificar su integridad."
+          new="**[Descargar ISO completa desde SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso)** (4.898.357.248 bytes, sin unir partes) · [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso.sha256). La copia completa se ha descargado y comprobado íntegramente. Internet Archive está pendiente de verificación."
           assert body.count(old)==1
           Path("notes.md").write_text(body.replace(old,new))
           PY
           gh release edit v2.0 --notes-file notes.md
-          gh release view v2.0 --json body --jq .body | grep -F 'ya está disponible mediante el canal APT v3 firmado'
-          echo DEBIAN20_RELEASE_UPDATE_LINK_VERIFIED
+          gh api repos/$GH_REPO/releases/tags/v2.0 > after.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          before=json.loads(Path("before.json").read_text())
+          after=json.loads(Path("after.json").read_text())
+          for k in ("id","tag_name","target_commitish","draft","prerelease"):
+              assert before[k]==after[k], k
+          def assets(r):
+              return sorted((a["id"],a["name"],a["size"],a["digest"]) for a in r["assets"])
+          assert assets(before)==assets(after)
+          assert "https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso" in after["body"]
+          assert "ya está disponible mediante el canal APT v3 firmado" in after["body"]
+          PY
+          echo DEBIAN20_RELEASE_SOURCEFORGE_LINK_VERIFIED
