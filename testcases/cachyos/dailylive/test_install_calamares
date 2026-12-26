@@ -82,7 +82,7 @@ function test_limine_editor_window() {
 
 function test_installed_limine_editor() {
     local cdrom
-    cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+)([[:space:]]+[(][^)]*[)])?:.*ayusos[^ ]*\.iso.*/\1/p' | head -n 1)
+    cdrom=$(echo 'info block' | $QEMU_SOCKET_COMMAND | sed -nE 's/^([^ :]+)([[:space:]]+[(][^)]*[)])?:.*AyusOS-Rolling-2[.]0-TESTING[^ ]*\.iso.*/\1/p' | head -n 1)
     if [[ -z "$cdrom" ]]; then
         qt_test_fail "Could not identify the live ISO in the VM"
         return 1
@@ -120,6 +120,13 @@ function test_installed_limine_editor() {
     qt_send_string_return "/usr/local/bin/ayusos-app bienvenida"
     qt_wait_for_text "$FUNCNAME" "Welcome to AyusOS Rolling" 12 5 || return 1
     qt_send_key_combo "alt-f4"
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "cachyos-pi --updates"
+    qt_wait_for_seconds 14
+    qt_screenshot_ppm "installed_software"
+    qt_send_key_combo "alt-f4"
+    qt_wait_for_seconds 2
     test_limine_editor_window "test_limine_editor_installed"
 }
 
