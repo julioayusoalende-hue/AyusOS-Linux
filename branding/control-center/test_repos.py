@@ -13,6 +13,16 @@ class Tests(unittest.TestCase):
         self.assertIn((r.INCLUDE+'\n[core]').encode(), new)
         self.assertEqual(new,r.plan(new,None))
 
+    def test_priority(self):
+        start=b'[options]\n[ayusos-testing]\nServer = https://example.invalid\n'
+        other=b'[cachyos]\n[extra]\n'
+        line=(r.INCLUDE+'\n').encode()
+        desired=start+line+other
+        for original in (desired,start+other+line,start+other):
+            self.assertEqual(r.plan(original,r.OFFICIAL),desired)
+        with self.assertRaises(ValueError):
+            r.plan(start+other+line+b'# local\n',r.OFFICIAL)
+
     def test_custom(self):
         for main,repo in [(MAIN,b'custom'),(MAIN+b'[ayusos]\n',None),
                           (MAIN+(r.INCLUDE+'\n').encode()*2,None),(b'',None)]:

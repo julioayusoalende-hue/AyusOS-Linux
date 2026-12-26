@@ -36,11 +36,20 @@ def plan(main, repo):
     if len(refs) > 1:
         raise ValueError('Hay varias inclusiones de AyusOS.')
     if refs:
-        return main
+        # Only the exact vendor include may move, and only in the confirmed
+        # repair action. Never move or rewrite custom sections.
+        cachy = re.search(r'(?m)^\[cachyos(?:-[^]]+)?\][ \t]*$', text)
+        if not cachy or text.index(refs[0]) < cachy.start():
+            return main
+        if refs[0]!=INCLUDE or not text.endswith(INCLUDE+'\n'):
+            raise ValueError('Prioridad personalizada. Revisa el orden de los repositorios.')
+        if re.search(r'(?m)^\[ayusos-testing\]', text[cachy.start():]):
+            raise ValueError('Sitúa primero el canal de pruebas si lo utilizas.')
+        return (text[:cachy.start()]+INCLUDE+'\n'+text[cachy.start():-len(INCLUDE)-1]).encode()
     sections = list(re.finditer(r'(?m)^[ \t]*\[([^]]+)\]', text))
     if len(sections)<2 or sections[0][1].lower() != 'options':
         raise ValueError('Estructura de pacman.conf no reconocida.')
-    pos = sections[1].start()
+    pos = next((m.start() for m in sections[1:] if m[1]!='ayusos-testing'),len(text))
     return (text[:pos]+INCLUDE+'\n'+text[pos:]).encode()
 
 def candidate():
@@ -148,6 +157,10 @@ def diagnose(network):
         root=Path(conf('DBPath')[0])
         if (root/'db.lck').exists():
             lines.append('Pacman tiene un bloqueo activo.')
+        first = next((i for i,n in enumerate(names) if n=='cachyos' or n.startswith('cachyos-')),len(names))
+        for channel in ('ayusos-testing','ayusos'):
+            if channel in names and names.index(channel)>first:
+                lines.append(channel+' · prioridad inferior a CachyOS. Revisa el orden antes de actualizar.')
         if 'ayusos' in names:
             try:
                 validate(MAIN)

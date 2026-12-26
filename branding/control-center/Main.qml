@@ -719,7 +719,7 @@ C.ApplicationWindow {
         standardButtons: C.Dialog.Cancel | C.Dialog.Ok
         contentItem: C.Label {
             wrapMode: Text.Wrap
-            text: "Se guardará una copia de pacman.conf en /etc y se repondrá el archivo o la línea de inclusión que falte. No se cambiarán las claves ni se instalarán paquetes. Se solicitará autorización."
+            text: "Se guardará una copia de pacman.conf en /etc y se restaurará la inclusión oficial de AyusOS con prioridad sobre CachyOS. No se cambiarán las claves ni se instalarán paquetes. Se solicitará autorización."
         }
         onAccepted: backend.restore()
     }

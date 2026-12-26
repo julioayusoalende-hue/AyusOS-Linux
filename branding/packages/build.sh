@@ -97,6 +97,7 @@ install -Dm644 "$project/branding/packages/zz-ayusos-safe-revisions.hook" "$apps
 install -Dm644 "$project/branding/packages/zz-ayusos-mirror-revisions.hook" "$apps/usr/share/libalpm/hooks/zz-ayusos-mirror-revisions.hook"
 install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$apps/usr/share/icons/hicolor/scalable/apps/ayusospending.svg"
 bash "$builds/software/packaging/install-updater.sh" "$apps"
+install -m644 "$builds/software/packaging/ayusos-apps.install" "$stage/ayusos-apps.install"
 hooks_version=$(pacman -Spdd --print-format %v cachyos/cachyos-hooks)
 bash "$project/branding/packages/reboot.sh" "$apps" "$cache/cachyos-hooks-$hooks_version-any.pkg.tar.zst"
 install -m755 "$builds/kernel/build/cachyos-kernel-manager" "$apps/usr/bin/cachyos-kernel-manager"
