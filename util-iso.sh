@@ -291,7 +291,7 @@ run_build() {
     curl -fsSL --retry 4 "$url.sig" -o "$compat.sig"
     echo "17ff6bb952bc2432680b050feac2ae61c1aec83110b80dd5a7f01c60cdafd14a  $compat" | sha256sum -c - || die "Hash Boost"
     sudo pacman-key --verify "$compat.sig" "$compat" || die "Firma Boost"
-    bsdtar -xf "$compat" -C "$live_root" usr/lib/libboost_python314.so.1.92.0
+    bsdtar -xf "$compat" -C "$live_root" 'usr/lib/libboost_*.so.1.92.0'
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
     sudo cmp "$built_root/usr/share/ayusos/arranque.png" "$built_root/usr/share/grub/themes/AyusOS/aurora.png" || die "Los fondos de Limine y GRUB difieren"
