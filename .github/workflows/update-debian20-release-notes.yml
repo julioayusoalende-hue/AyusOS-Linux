@@ -12,7 +12,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: julioayusoalende-hue/AyusOS-Linux
     steps:
-      - name: Enlazar ISO completa de SourceForge verificada
+      - name: Publicar enlaces de las dos copias completas verificadas
         shell: bash
         run: |
           set -euo pipefail
@@ -22,10 +22,12 @@ jobs:
           from pathlib import Path
           import json
           body=json.loads(Path("before.json").read_text())["body"]
-          old="Las copias completas independientes en Internet Archive y SourceForge se enlazarán tras verificar su integridad."
-          new="**[Descargar ISO completa desde SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso)** (4.898.357.248 bytes, sin unir partes) · [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso.sha256). La copia completa se ha descargado y comprobado íntegramente. Internet Archive está pendiente de verificación."
+          old="**[Descargar ISO completa desde SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso)** (4.898.357.248 bytes, sin unir partes) · [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso.sha256). La copia completa se ha descargado y comprobado íntegramente. Internet Archive está pendiente de verificación."
+          new="### Descargar la ISO completa (sin unir partes)\n\n**[Internet Archive](https://archive.org/details/ayusos-linux-2.0-amd64-554888aca3a3)** · [Descarga directa](https://archive.org/download/ayusos-linux-2.0-amd64-554888aca3a3/AyusOS-Linux-2.0-amd64.iso) · [SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso) · [SHA-256](https://archive.org/download/ayusos-linux-2.0-amd64-554888aca3a3/AyusOS-Linux-2.0-amd64.iso.sha256). Ambas copias completas de 4.898.357.248 bytes se han descargado y verificado íntegramente con el mismo SHA-256."
           assert body.count(old)==1
-          Path("notes.md").write_text(body.replace(old,new))
+          body=body.replace(old,"").replace("### Descargar desde GitHub",new+"\n\n### Descargar desde GitHub (alternativa)")
+          body=body.replace("\n\n Haz una copia","\n\nHaz una copia")
+          Path("notes.md").write_text(body)
           PY
           gh release edit v2.0 --notes-file notes.md
           gh api repos/$GH_REPO/releases/tags/v2.0 > after.json
@@ -39,7 +41,8 @@ jobs:
           def assets(r):
               return sorted((a["id"],a["name"],a["size"],a["digest"]) for a in r["assets"])
           assert assets(before)==assets(after)
-          assert "https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso" in after["body"]
-          assert "ya está disponible mediante el canal APT v3 firmado" in after["body"]
+          for s in ("https://archive.org/details/ayusos-linux-2.0-amd64-554888aca3a3","https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso","ya está disponible mediante el canal APT v3 firmado","554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f"):
+              assert s in after["body"], s
+          assert "pendiente de verificación" not in after["body"]
           PY
-          echo DEBIAN20_RELEASE_SOURCEFORGE_LINK_VERIFIED
+          echo DEBIAN20_RELEASE_BOTH_MIRRORS_VERIFIED
