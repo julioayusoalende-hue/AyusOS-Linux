@@ -9,7 +9,7 @@ install -d "$(dirname "$hook")" "$(dirname "$script")"
 bsdtar -xOf "$archive" usr/share/libalpm/hooks/cachyos-reboot-required.hook |
     sed 's@^Exec = /usr/share/libalpm/scripts/cachyos-reboot-required$@Exec = /usr/share/libalpm/scripts/ayusos-reboot-required@' > "$hook"
 bsdtar -xOf "$archive" usr/share/libalpm/scripts/cachyos-reboot-required |
-    sed -e 's/local header="CachyOS Update"/local header="AyusOS Update"/' \
+    sed -e 's/local header=[$]\{0,1\}"CachyOS Update"/local header="AyusOS Update"/' \
         -e 's/^            system-reboot /            ayusos-update /' \
         -e '/^    local msg=/a\
     case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in\
