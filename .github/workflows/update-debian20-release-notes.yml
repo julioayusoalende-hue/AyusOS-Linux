@@ -1,0 +1,33 @@
+name: Actualizar notas de publicación AyusOS Debian 2.0
+on:
+  push:
+    branches: [ci/update-debian20-release-notes]
+    paths: ['.github/workflows/update-debian20-release-notes.yml']
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+    steps:
+      - name: Enlazar actualización firmada sin modificar archivos
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view v2.0 --json body,tagName,isDraft,assets > release.json
+          jq -e '.tagName=="v2.0" and (.isDraft|not) and (.assets|length)==5' release.json
+          gh release view v2.0-update --json tagName,isDraft,assets | jq -e '.tagName=="v2.0-update" and (.isDraft|not) and (.assets|length)==2'
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          body=json.loads(Path("release.json").read_text())["body"]
+          old="La actualización del sistema existente se publicará en el canal APT firmado tras su comprobación."
+          new="La [actualización del sistema existente](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0-update) ya está disponible mediante el canal APT v3 firmado con su clave original. No requiere reinstalar AyusOS 1.5.1; utiliza AiO o el gestor de actualizaciones habitual."
+          assert body.count(old)==1
+          Path("notes.md").write_text(body.replace(old,new))
+          PY
+          gh release edit v2.0 --notes-file notes.md
+          gh release view v2.0 --json body --jq .body | grep -F 'ya está disponible mediante el canal APT v3 firmado'
+          echo DEBIAN20_RELEASE_UPDATE_LINK_VERIFIED
