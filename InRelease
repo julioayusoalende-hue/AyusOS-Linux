@@ -1,27 +1,29 @@
 -----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
+Hash: SHA512
 
 Origin: AyusOS
 Label: AyusOS
 Architectures: amd64 all
 Description: Canal estable de AyusOS Linux
-Date: Mon, 30 Nov 2026 11:26:04 +0000
+Date: Fri, 25 Dec 2026 23:53:45 +0000
 MD5Sum:
- 6262d87d9b31b788b242f7f535e8c042              703 Packages
- d0bc9ff5e4dede52ac60c5c976d2955f              492 Packages.gz
+ e53d7374b3e676491ecdc1a9b04ba5ff             1402 Packages
+ 88eba383799277b6b7a0828c84047988              618 Packages.gz
 SHA1:
- 68ea0e1080d5ae3a63b7ae6e0e06f0fd2608256b              703 Packages
- 272163773dddb54919a358e27c9ccd9d5ab64275              492 Packages.gz
+ c711fbdeb5dc14bf6ae474bdadd203a7eb07a342             1402 Packages
+ 6065ac03523c82a06c618e44a6e3e3bc3d3fd31e              618 Packages.gz
 SHA256:
- 8254940a5ec2443a0ab397f6d6a059ae0b5e2b4e8b83646e1c0fd8de4975b34f              703 Packages
- b33b7917de501fae55de3bf233454e71a612d5bc59a194874ab7289ae664dbdd              492 Packages.gz
+ d475e467a7f89b926a6b960146ab52f6bc8947304f88c622a11f3b227933ef06             1402 Packages
+ d9503c3965c341c6e2e0d1078025432101e5f0eca3d7746f1b4349263ed9ef10              618 Packages.gz
 SHA512:
- 833ab49d31cff82db20d2a64fd031d98ee0f26db205e68636a09c3b6dd2da962c5982f7b84b01e94f8f03a216a018ee48d6b2e3c000d90e5ed4bf3b74769316a              703 Packages
- 3e18ac655b1deef09195211f23c24cd2e2640a4b7f9d209685dd0da20909f3132ac3e3eaca0a2bb74a2f28046357a66ac08a577b0e682f81d7f115af6792e539              492 Packages.gz
+ a2f0d3e9e3fdbc8e1c19a0d1a7af61d5ed98b651fcf476510fd1f85677557432ffd9bc46260c67e9cd78e5cc665c39e267d021f54eef103d7ed39fd941c95515             1402 Packages
+ ac3ca966beec0636975ad63d2298394bdc4b3aae71f81aaa49c405cad6c71afffc64e20615bae6a6671836e4e8334eba628a5ab4be3ac8ea6ebc1dbda354bd0f              618 Packages.gz
+
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYIAB0WIQTUVWvdAV67NoqQORO569ggGi7qngUCaw1dTAAKCRC569ggGi7q
-nkEEAQCnMDVjAjdaY3evVc1EQhUzZz+pv42UnlzWMBd6JjttqgD+J/dnNU00LbFW
-snL5eAFF43+4dd+b5x2Itqxj7azx4gg=
-=l/GL
+wr0EARYKAG8FgmsvA/cJELnr2CAaLuqeRxQAAAAAAB4AIHNhbHRAbm90YXRpb25z
+LnNlcXVvaWEtcGdwLm9yZzdJio/YgXGRAJ4fGlHW7AqdC7kZak+Gfbh+PhuJ/So3
+FiEE1FVr3QFeuzaKkDkTuevYIBou6p4AAGwjAQD56I/2hjP7GW7KIrdk1jQyDMDX
+p4jOBIAQttFABLuL2wD+OE7+A5i+aFPyKP3ARotzaxPMN52GTyYXvuHGyxFGDQ0=
+=gmn0
 -----END PGP SIGNATURE-----
