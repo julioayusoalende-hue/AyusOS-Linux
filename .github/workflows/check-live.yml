@@ -1,0 +1,55 @@
+name: Verificar escritorio TESTING
+on:
+  push:
+    branches: [ci/check-live-51952662044]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52005173312
+          name: AyusOS-Rolling-2.0-TESTING
+          github-token: ${{ github.token }}
+      - run: |
+          sha256sum -c SHA256SUMS
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso socat imagemagick tesseract-ocr
+          iso=$(echo *.iso)
+          uuid=$(blkid -p -s UUID -o value "$iso")
+          xorriso -osirrox on -indev "$iso" -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
+          cp tests/live-testing.sh probe
+          truncate -s %512 probe
+          sudo timeout 6m qemu-system-x86_64 -fw_cfg name=opt/io.systemd.credentials/systemd.extra-unit.b.service,file=tests/live-testing.service -enable-kvm -cpu host -m 6400 -smp 3 -no-reboot -display none -vga virtio -monitor unix:mon,server,nowait -serial file:serial.log -serial file:ui.log -nic user,model=virtio-net-pci \
+            -kernel kernel -initrd initramfs -append "archisobasedir=arch archisosearchuuid=$uuid cow_spacesize=4G copytoram=n console=ttyS0 ayus_iso_lab systemd.mask=serial-getty@ttyS0.service systemd.wants=b.service" \
+            -drive file=probe,format=raw,if=virtio,readonly=on -cdrom "$iso" &
+          vm=$!
+          for i in {1..160}; do
+            kill -0 "$vm" || break
+            if grep -q CAPTURE_SOFTWARE ui.log 2>/dev/null; then
+              echo 'screendump software.ppm' | sudo socat - UNIX-CONNECT:mon >/dev/null
+              sleep 2
+              convert software.ppm software.png
+              tesseract software.png stdout
+              break
+            fi
+            sleep 2
+          done
+          wait "$vm"
+          cat ui.log
+          grep LIVE_UI_PASS ui.log
+          test -s software.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-evidence
+          path: |
+            software.png
+            ui.log
+            serial.log

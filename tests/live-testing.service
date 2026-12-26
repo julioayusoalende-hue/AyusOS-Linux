@@ -1,0 +1,13 @@
+[Unit]
+Description=AyusOS disposable ISO installation
+ConditionKernelCommandLine=ayus_iso_lab
+Requires=dev-vda.device
+After=dev-vda.device local-fs.target
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/dd if=/dev/vda of=/run/iso-install.sh status=none
+ExecStart=/usr/bin/bash /run/iso-install.sh
+ExecStopPost=/usr/bin/systemctl --no-block poweroff
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=16min
