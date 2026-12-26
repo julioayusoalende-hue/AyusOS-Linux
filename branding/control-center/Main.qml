@@ -340,13 +340,100 @@ C.ApplicationWindow {
         onAccepted: appearance.request(undo ? "undo" : "apply",skin.checked,bar.checked,backgroundChoice.checked)
     }
     C.Dialog {
+        id: maintMenu
+        anchors.centerIn: parent
+        width: Math.min(490,win.width-32)
+        title: "Mantenimiento"
+        modal: true
+        standardButtons: C.Dialog.Close
+        contentItem: ColumnLayout {
+            spacing: 10
+            C.Label { text: "Solo la caché admite limpieza semanal opcional."; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            C.Button { Layout.fillWidth: true; text: "Caché de Pacman"; enabled: !maintenance.busy; onClicked: cleaning.open() }
+            Repeater {
+                model: ["Dependencias huérfanas", "Flatpak del usuario", "Flatpak del sistema", "Servicios"]
+                C.Button {
+                    required property int index
+                    required property string modelData
+                    text: modelData
+                    Layout.fillWidth: true
+                    enabled: !maintenance.busy
+                    onClicked: {
+                        manualReview.mode=index
+                        manualReview.title=modelData
+                        manualReview.open()
+                    }
+                }
+            }
+            C.Label { text: "Comprueba tus puntos de recuperación en Instantáneas. No sustituyen una copia externa."; Layout.fillWidth: true; wrapMode: Text.Wrap }
+        }
+    }
+    C.Dialog {
+        id: manualReview
+        property int mode: 0
+        readonly property var rows: maintenance.data.rows || []
+        readonly property bool service: mode===3
+        anchors.centerIn: parent
+        width: Math.min(640,win.width-32)
+        height: Math.min(520,win.height-32)
+        modal: true
+        standardButtons: C.Dialog.Close
+        onOpened: maintenance.review(mode)
+        contentItem: ColumnLayout {
+            C.Label {
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: manualReview.service ? "Servicios activos que puedes reiniciar por separado." :
+                    manualReview.mode===0 ? "Pacman y AUR · Dependencias sin usuarios declarados. Si las usas directamente, consérvalas." :
+                    "Componentes de ejecución sin uso según Flatpak. Se conservan los fijados y los datos de aplicaciones."
+            }
+            C.ProgressBar { Layout.fillWidth: true; indeterminate: true; visible: maintenance.busy }
+            C.Label { textFormat: Text.PlainText; text: maintenance.data.note || ""; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            C.Label { visible: !manualReview.service && manualReview.rows.length>0; text: manualReview.rows.length+" elementos · "+cleaning.sizeText(maintenance.data.size)+" instalados. El espacio recuperado puede ser menor." }
+            ListView {
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                model: manualReview.rows
+                C.ScrollBar.vertical: C.ScrollBar {}
+                delegate: C.ItemDelegate {
+                    required property int index
+                    required property var modelData
+                    width: ListView.view.width
+                    text: modelData.label
+                    contentItem: RowLayout {
+                        C.Label { Layout.fillWidth: true; textFormat: Text.PlainText; text: modelData.label; elide: Text.ElideMiddle }
+                        C.Label { visible: !manualReview.service; text: cleaning.sizeText(modelData.size) }
+                        C.Label { text: manualReview.service ? "Reiniciar…" : "Retirar…" }
+                    }
+                    onClicked: { confirmResource.row=index; confirmResource.label=modelData.label; confirmResource.open() }
+                }
+            }
+            C.Button { text: "Volver a analizar"; enabled: !maintenance.busy; onClicked: maintenance.review(manualReview.mode) }
+        }
+    }
+    C.Dialog {
+        id: confirmResource
+        property int row: -1
+        property string label
+        anchors.centerIn: parent
+        modal: true
+        width: Math.min(490,win.width-40)
+        title: manualReview.service ? "¿Reiniciar el servicio?" : "¿Retirar este elemento?"
+        standardButtons: C.Dialog.Cancel | C.Dialog.Ok
+        contentItem: C.Label {
+            textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere
+            text: manualReview.title+" · "+confirmResource.label+"\n\n"+(manualReview.service ?
+                "Se interrumpirá brevemente. Espera a que finalicen los trabajos activos." :
+                "Solo se retirará este elemento. Para recuperarlo tendrás que reinstalarlo.")
+        }
+        onAccepted: maintenance.review(manualReview.mode,row)
+    }
+    C.Dialog {
         id: cleaning
         anchors.centerIn: parent
         width: Math.min(720,win.width-24)
         height: Math.min(580,win.height-24)
         padding: 18
         modal: true
-        title: "Mantenimiento y limpieza"
+        title: "Caché de Pacman"
         standardButtons: C.Dialog.Close
         onOpened: maintenance.request(false)
         readonly property var files: maintenance.data.rows || []
@@ -688,7 +775,7 @@ C.ApplicationWindow {
                         C.Label { text: moduleButton.text; elide: Text.ElideRight; Layout.minimumWidth: 0 }
                         Item { Layout.fillWidth: true }
                     }
-                    onClicked: [diagnosis,looks,cleaning,recovery,repos,reviews][index].open()
+                    onClicked: [diagnosis,looks,maintMenu,recovery,repos,reviews][index].open()
                     C.ToolTip.visible: hovered || visualFocus
                     C.ToolTip.text: text
                     background: Rectangle {

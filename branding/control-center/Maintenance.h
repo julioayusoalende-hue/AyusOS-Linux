@@ -31,12 +31,29 @@ public:
                 return;
             }
             state=QJsonDocument::fromJson(out).object().toVariantMap();
+            state["scope"]=job.property("scope");
             finish(state.value("note","Respuesta no válida.").toString());
             emit completed();
         });
     }
     QVariantMap data() const { return state; }
     bool busy() const { return running; }
+    Q_INVOKABLE void review(int index, int row=-1){
+        const QStringList modes={"pacman","user","system","services"};
+        if(running || index<0 || index>=modes.size()) return;
+        QStringList args={"-I","/usr/lib/ayusos-control-center/resources.py",modes[index]};
+        if(row>=0){
+            auto rows=state.value("rows").toList();
+            if(row>=rows.size() || state.value("scope").toInt()!=index) return;
+            args << state.value("token").toString() << rows[row].toMap().value("name").toString();
+        }
+        state.clear();
+        running=true;
+        state["note"]=row<0 ? "Analizando…" : "Comprobando y aplicando la selección…";
+        emit changed();
+        job.setProperty("scope",index);
+        job.start("/usr/bin/python3",args);
+    }
     Q_INVOKABLE void request(bool clean){
         auto token=state.value("token").toString();
         if(running || (clean && token.isEmpty())) return;
@@ -44,6 +61,7 @@ public:
         running=true;
         state["note"]=clean ? "Esperando autorización o limpieza…" : "Analizando la caché…";
         emit changed();
+        job.setProperty("scope",-1);
         if(clean) job.start("/usr/bin/pkexec",{helper,"clean",token});
         else job.start("/usr/bin/python3",{"-I",helper,"scan"});
     }
