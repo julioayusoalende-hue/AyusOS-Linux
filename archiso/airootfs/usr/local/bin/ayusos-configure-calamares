@@ -58,9 +58,12 @@ if pacman -Qq ayusos-apps ayusos-branding >/dev/null 2>&1; then
     before_online="$modules/shellprocess-before-online.conf"
     if ! grep -Fq /etc/pacman.d/ayusos.conf "$before_online"; then
         cat >> "$before_online" <<'EOF'
+    - command: "cp /etc/pacman.d/ayusos-testing.conf ${ROOT}/etc/pacman.d/ayusos-testing.conf"
+    - command: "cp /etc/ayusos-iso-channel ${ROOT}/etc/ayusos-iso-channel"
     - command: "cp /etc/pacman.d/ayusos.conf ${ROOT}/etc/pacman.d/ayusos.conf"
     - command: "mkdir -p ${ROOT}/usr/share/pacman/keyrings && cp /usr/share/pacman/keyrings/ayusos.gpg /usr/share/pacman/keyrings/ayusos-trusted /usr/share/pacman/keyrings/ayusos-revoked ${ROOT}/usr/share/pacman/keyrings/"
     - command: "grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' ${ROOT}/etc/pacman.conf || sed -i '/^\\[options\\]$/!b; :options; n; /^\\[/!b options; i Include = /etc/pacman.d/ayusos.conf\\n' ${ROOT}/etc/pacman.conf"
+    - command: "grep -Fxq 'Include = /etc/pacman.d/ayusos-testing.conf' ${ROOT}/etc/pacman.conf || sed -i '/^Include = .*ayusos.conf$/iInclude = /etc/pacman.d/ayusos-testing.conf' ${ROOT}/etc/pacman.conf"
     - command: "systemctl --root=${ROOT} enable firewalld.service || true"
 EOF
     fi
@@ -80,7 +83,7 @@ install -Dm644 "$generated" "$modules/netinstall.conf"
 packages=/etc/calamares/modules/pacstrap.conf
 base_apps=(fastfetch papirus-icon-theme)
 if "$managed_apps"; then
-    base_apps+=(ayusos-apps ayusos-branding limine-editor ayusos-control-center qt5-wayland
+    base_apps+=(ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center qt5-wayland
                 fwupd firewalld sbctl)
     sed -i -E '/^  - (cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' "$packages"
 else

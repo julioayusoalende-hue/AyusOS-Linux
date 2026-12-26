@@ -63,7 +63,7 @@ def configure(base):
     write('modules/shellprocess_initialize_pacman.conf',init)
     before = load('modules/shellprocess-before-online.conf')
     before['script'] = [s for s in before['script'] if s['command'].startswith(
-        ('cp ', 'mkdir -p ${ROOT}/usr/share/pacman/keyrings ', "grep -Fxq 'Include = /etc/pacman.d/ayusos.conf'"))]
+        ('cp ', "grep -Fxq 'Include = /etc/pacman.d/ayusos-testing.conf'", 'mkdir -p ${ROOT}/usr/share/pacman/keyrings ', "grep -Fxq 'Include = /etc/pacman.d/ayusos.conf'"))]
     if not any('ayusos.gpg' in s['command'] for s in before['script']):
         raise ValueError('Falta el llavero de AyusOS en el destino.')
     before['i18n'] = {'name':'AyusOS · Preparar el sistema sin conexión'}

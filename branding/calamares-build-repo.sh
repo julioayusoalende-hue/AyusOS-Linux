@@ -10,6 +10,7 @@ while read -r name checksum; do
     curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 \
         --proto '=https' --proto-redir '=https' --output "$repo/$archive" "$url"
     (cd "$repo" && printf '%s  %s\n' "$checksum" "$archive" | sha256sum --strict --check)
+    curl -fsSL --retry 3 --proto "=https" --proto-redir "=https" "$url.sig" -o "$repo/$archive.sig"
     repo-add "$repo/ayusos-iso-local.db.tar.gz" "$repo/$archive"
 done <<'PACKAGES'
 kpmcore 1316a7049e3f722e4d5108a9908d1bea1acd1e4574612ffcf57c756d2970c057

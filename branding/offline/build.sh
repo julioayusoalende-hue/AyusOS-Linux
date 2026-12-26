@@ -11,7 +11,10 @@ printf '%s\n' snapper btrfs-assistant grub-btrfs-support > "$dest/btrfs"
 mapfile -t selection < <(cat "$dest/packages" "$dest/btrfs")
 pacman --config "$config" --dbpath "$dest/db" --cachedir "$dest/pkg" --logfile /dev/null \
     --noconfirm -Syw "${selection[@]}"
+manifest=$(realpath "$here/five.sha256")
 cd "$dest"
+test -s db/sync/ayusos-testing.db.sig
+grep 'pkg.tar.zst$' "$manifest" | (cd pkg && sha256sum -c -)
 test -s db/sync/ayusos.db.sig
 # No network servers, and no unsigned substitute index created from local files.
 cat > local.conf <<'CONF'
@@ -19,6 +22,9 @@ cat > local.conf <<'CONF'
 Architecture = auto
 SigLevel = Required DatabaseOptional
 NoExtract = usr/share/wallpapers/cachyos-wallpapers/* usr/share/wallpapers/Next/*
+[ayusos-testing]
+SigLevel = PackageRequired DatabaseRequired TrustedOnly
+Server = file:///opt/ayusos-offline/pkg
 [ayusos]
 SigLevel = PackageRequired DatabaseRequired TrustedOnly
 Server = file:///opt/ayusos-offline/pkg
