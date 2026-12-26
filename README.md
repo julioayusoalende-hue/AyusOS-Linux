@@ -94,7 +94,14 @@ AyusOS 2.0 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS 2
 
 ## Actualizar instalaciones existentes
 
-El paso de AyusOS 1.5.1 a 2.0 se ha probado en Debian 13 con tres paquetes actualizados y ninguno retirado. AiO 2.0.0 ya está disponible en su canal APT firmado. La distribución del paquete de versión `ayusos-release` 2.0 en el canal de AyusOS está pendiente de publicación con la clave original. No desactives la verificación de firmas ni reinstales solamente por esta pendiente.
+El paso de AyusOS 1.5.1 a 2.0 se ha probado en Debian 13 con tres paquetes actualizados y ninguno retirado. AiO 2.0.0 y el paquete de versión `ayusos-release` 2.0 ya están disponibles en sus canales APT firmados. Si tienes AyusOS Debian 1.5.1, abre AiO y ejecuta la actualización habitual. También puedes hacerlo desde una terminal:
+
+```bash
+sudo apt update
+sudo apt upgrade
+```
+
+No hace falta reinstalar. El canal oficial v3 conserva la clave de firma original y el paquete 1.5.1. Si tu instalación antigua no detecta la actualización, consulta primero la [guía de mantenimiento Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian). No desactives la verificación de firmas. Los cambios del instalador Calamares se aplican a nuevas instalaciones.
 
 ## Construir la ISO
 
