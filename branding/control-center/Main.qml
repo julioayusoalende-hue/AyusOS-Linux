@@ -371,7 +371,7 @@ C.ApplicationWindow {
     C.Dialog {
         id: manualReview
         property int mode: 0
-        readonly property var rows: maintenance.data.rows || []
+        readonly property var rows: maintenance.data.scope===mode ? (maintenance.data.rows || []) : []
         readonly property bool service: mode===3
         anchors.centerIn: parent
         width: Math.min(640,win.width-32)
@@ -436,7 +436,7 @@ C.ApplicationWindow {
         title: "Caché de Pacman"
         standardButtons: C.Dialog.Close
         onOpened: maintenance.request(false)
-        readonly property var files: maintenance.data.rows || []
+        readonly property var files: maintenance.data.scope===-1 ? (maintenance.data.rows || []) : []
         function sizeText(bytes) {
             if (bytes === undefined) return "—"
             return Qt.locale("es_ES").formattedDataSize(bytes,1)

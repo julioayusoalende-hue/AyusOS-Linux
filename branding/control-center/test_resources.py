@@ -30,17 +30,18 @@ class Tests(unittest.TestCase):
             remove.assert_not_called()
 
     @patch('resources.os.geteuid',return_value=1000)
-    def test_service(self,uid):
+    @patch('resources.os.access',return_value=True)
+    def test_service(self,access,uid):
         for s in ['sddm.service','systemd-logind.service','dbus.service','NetworkManager.service']:
             with self.assertRaises(ValueError):
                 r.main(['services','',s])
-        with patch('resources.sp.run') as run:
+        with patch('resources.sp.run',return_value=Mock(returncode=0)) as run, patch.object(r,'query',return_value=['active']):
             r.main(['services','','cups.service'])
-            run.assert_called_once_with([r.RESTART,'cups.service'],check=True)
+            run.assert_called_once_with([r.RESTART,'cups.service'],capture_output=True)
 
     @patch('resources.os.geteuid',return_value=1000)
     def test_absent_and_busy(self,uid):
-        with patch('resources.os.path.exists',return_value=False):
+        with patch('resources.os.stat',side_effect=FileNotFoundError):
             self.assertIn('no está instalado',r.main(['user'])['note'])
         with patch('resources.os.path.lexists',return_value=True):
             with self.assertRaises(BlockingIOError):

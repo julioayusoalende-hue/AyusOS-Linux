@@ -43,6 +43,11 @@ PY
 then exit 1; fi
 pacman -D --asdeps aaa-unused
 echo STALE_PLAN_DENIED
+u mkdir -p /home/tester/.local/state/arch-update
+for lock in operation consulta; do
+    u flock /home/tester/.local/state/arch-update/$lock.lock bash -c '/usr/lib/ayusos/software-restart probe; test $? = 17'
+done
+echo LOCKS_DENIED
 mkdir -p runtime/files runtime/usr/share/test
 for id in org.ayusos.Unused org.ayusos.Pinned; do
     echo "$id" >runtime/usr/share/test/value

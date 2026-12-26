@@ -18,6 +18,7 @@ jobs:
           bash tests/center-sources.sh
           mkdir packages
           docker run --rm -v "$PWD/branding/control-center:/src:ro" -v "$PWD/packages:/packages" -v "$PWD/tests/maint:/scripts:ro" cachyos/cachyos:latest bash /scripts/build.sh "$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")"
+          sudo chown -R "$(id -u):$(id -g)" packages
           (cd packages && sha256sum *.pkg.tar.zst >SHA256SUMS && cat SHA256SUMS)
           tar -C packages -cf packages.raw .
       - uses: actions/upload-artifact@v4

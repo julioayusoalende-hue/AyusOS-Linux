@@ -189,16 +189,27 @@ def main(args):
         runpy.run_path(RESTART)['idle']()
         apply(scope,*rest)
         return {}
+    if rest and not os.access(RESTART, os.X_OK):
+        raise ValueError('Se necesita AyusOS Software con protección de operaciones. No se hizo ningún cambio.')
     if scope=='services':
         if not rest:
             return services()
         if len(rest)!=2 or rest[1] not in SAFE:
             raise ValueError('Servicio no permitido.')
-        sp.run([RESTART,rest[1]],check=True)
+        result = sp.run([RESTART,rest[1]], capture_output=True)
+        if result.returncode==17:
+            raise BlockingIOError()
+        if result.returncode==126:
+            raise ValueError('Reinicio cancelado.')
+        if result.returncode or query('/usr/bin/systemctl','show','-p','ActiveState','--value',rest[1])!=['active']:
+            raise ValueError('No se pudo confirmar el reinicio del servicio.')
         return dict(note='Solicitud de reinicio completada. Vuelve a comprobar el estado.')
     if not rest:
-        if scope in ('user','system') and not os.path.exists(FLAT):
-            return dict(note='Flatpak no está instalado.')
+        if scope in ('user','system'):
+            try:
+                os.stat(FLAT)
+            except FileNotFoundError:
+                return dict(note='Flatpak no está instalado.')
         if os.path.lexists(DB/'db.lck'):
             raise BlockingIOError()
         rows = scan(scope)
