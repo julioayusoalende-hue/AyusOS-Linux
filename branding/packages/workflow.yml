@@ -29,7 +29,7 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt qt6-svg pacman-contrib vulkan-headers imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf
 
       - uses: actions/checkout@v6
         with:
@@ -51,7 +51,7 @@ jobs:
               printf '%s\n' "$source_sha"
               cat upstream.tsv
               pacman -Spdd --print-format "%n %v" cachyos/cachyos-hooks
-              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
+              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt flatpak rust
               printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
           } > candidate/input.lock
           previous='https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64/input.lock'
@@ -69,7 +69,7 @@ jobs:
           chown -R builder:builder source candidate
           install -d -o builder -g builder /tmp/ayusos-apps /tmp/ayusos-debian
           manifest="$GITHUB_WORKSPACE/upstream.tsv"
-          mapfile -t upstream_packages < <(awk -F'|' '{ print "cachyos/" $2 }' "$manifest")
+          mapfile -t upstream_packages < <(awk -F'|' '$1 != "software" { print "cachyos/" $2 }' "$manifest")
           pacman -Swdd --noconfirm "${upstream_packages[@]}" cachyos/cachyos-hooks
           runuser -u builder -- git -C /tmp/ayusos-debian init -q
           runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
@@ -90,7 +90,12 @@ jobs:
           install -d -m755 /usr/share/doc /usr/share/man
           pacman -U --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
-          bash source/tests/check-tray.sh
+          test -x /usr/lib/ayusos/software-check.py
+          test ! -e /usr/share/arch-update/lib/check_updates.sh
+          test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
+          grep -Fxq 'Exec=/usr/bin/cachyos-pi --updates' /usr/share/applications/arch-update.desktop
+          grep -Fxq 'ExecStart=/usr/bin/python3 -I /usr/lib/ayusos/software-check.py' /usr/lib/systemd/user/arch-update.service
+          grep -Fxq 'Unit=ayusos-software-check.service' /usr/lib/systemd/user/arch-update.timer
           python3 source/tests/check-labels.py
           pacman -Qkk ayusos-apps
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \

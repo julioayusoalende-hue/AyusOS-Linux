@@ -3,6 +3,13 @@ set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 while IFS='|' read -r name package baseline source revision; do
+    # AyusOS Software owns source and version selection independently.
+    if [[ $name == software ]]; then
+        [[ $package == cachyos-packageinstaller && $source == https://github.com/julioayusoalende-hue/AyusOS-Software.git ]]
+        [[ $revision =~ ^[a-f0-9]{40}$ && $baseline =~ ^([0-9]+:)?[0-9][a-zA-Z0-9._+]*-[0-9]+(\.[0-9]+)?$ ]]
+        printf '%s|%s|%s|%s|%s\n' "$name" "$package" "$baseline" "$source" "$revision"
+        continue
+    fi
     version=$(pacman -Spdd --print-format '%v' "cachyos/$package")
     [[ $version =~ ^([0-9]+:)?[0-9][a-zA-Z0-9._+]*-[0-9]+(\.[0-9]+)?$ ]]
     if [[ "$version" != "$baseline" ]]; then

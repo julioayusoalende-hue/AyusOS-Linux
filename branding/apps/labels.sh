@@ -9,7 +9,6 @@ sed -i 's/Enable CachyOS config/Enable base kernel config/g' kernel/src/conf-opt
 sed -i 's/CachyOS default Scheduler/Default kernel scheduler/g' kernel/src/conf-window.cpp
 sed -i '/QApplication::setApplicationName/a\    QApplication::setApplicationDisplayName("AyusOS Gestor de núcleos");' kernel/src/main.cpp
 sed -i '/QApplication::setApplicationName/a\    QApplication::setApplicationDisplayName("AyusOS Planificador");' planificador/src/main.cpp
-sed -i 's/Arch and CachyOS mirrors/Arch and base system mirrors/g' software/src/transaction.cpp
 # Match the patched source strings, keeping Qt context IDs and resource paths.
 sed -i '
     s/Enable CachyOS config/Enable base kernel config/g
@@ -21,15 +20,3 @@ sed -i '
     s/CachyOS Configure sched-ext/AyusOS Planificador/g
     s/CachyOS/AyusOS/g
 ' kernel/lang/*.ts planificador/lang/*.ts
-sed -i '
-    /<name>SourceBadge<\/name>/,/<\/context>/s/>CachyOS</>Base repository</g
-    s/Optimised packages from the CachyOS and Arch repositories, plus the AUR when you want it\./Optimised packages from the base system and Arch repositories, plus the AUR./g
-    s/Arch and CachyOS mirrors/Arch and base system mirrors/g
-    s/If CachyOS published/If the base distribution published/g
-    s/Arch y CachyOS/Arch y del sistema base/g
-    s/repositorios de CachyOS y Arch/repositorios del sistema base y de Arch/g
-    s/Si CachyOS publicó/Si la distribución base publicó/g
-    s/Instalador de paquetes de CachyOS/AyusOS Software/g
-    s/CachyOS/AyusOS/g
-' software/i18n/*.ts
-sed -i 's@<translation>Base repository</translation>@<translation>Repositorio base</translation>@g' software/i18n/*_es.ts

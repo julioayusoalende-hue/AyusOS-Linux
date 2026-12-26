@@ -47,8 +47,7 @@ jobs:
           useradd -m tester
           runuser -u tester -- bash tests/center-sources.sh
           runuser -u tester -- bash tests/center-repo-fixtures.sh
-          runuser -u tester -- bash tests/ayus-update.sh
-          runuser -u tester -- bash tests/update-integrated.sh
+          runuser -u tester -- bash tests/software-contract.sh
           cp -a branding/control-center /home/tester/center
           chown -R tester:tester /home/tester/center
           cd /home/tester/center

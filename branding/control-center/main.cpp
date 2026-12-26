@@ -46,7 +46,7 @@ Tool systemMonitor() {
 }
 const QList<Tool> tools = {
     {"Software","Instalar y quitar aplicaciones","ayusos-software","Aplicaciones",wrapper,{"software"},"/usr/bin/cachyos-pi"},
-    {"Actualizaciones","Abrir AyusOS Update en Ghostty","ayusos-update","Aplicaciones","/usr/bin/ghostty",{"-e",wrapper,"update"},"/usr/bin/arch-update"},
+    {"Actualizaciones","Ver las actualizaciones en AyusOS Software","ayusos-update","Aplicaciones","/usr/bin/cachyos-pi",{"--updates"},"/usr/bin/cachyos-pi"},
     {"Bienvenida","Primeros pasos y utilidades","ayusos-bienvenida","Aplicaciones",wrapper,{"bienvenida"},"/usr/bin/cachyos-hello"},
     {"Limine Editor","Configurar el menú de arranque","limine-editor","Sistema","/usr/bin/limine-editor"},
     {"Núcleos","Gestionar versiones de Linux","ayusos-kernel","Sistema",wrapper,{"kernel"},"/usr/bin/cachyos-kernel-manager"},

@@ -24,7 +24,30 @@ bump_pkgrel() {
 }
 install -d "$apps" "$output"
 
+software_stage="$builds/software/stage"
+software_metadata="$builds/software/stage.runtime.tsv"
+software_version="$builds/software/stage.version.tsv"
+test -d "$software_stage/usr"
+test -f "$software_metadata"
+test -f "$software_version"
+software_dep_re='^[a-zA-Z0-9@._+<>=:-]+$'
 while IFS='|' read -r name package version source revision; do
+    if [[ $name == software ]]; then
+        [[ $package == cachyos-packageinstaller && $source == https://github.com/julioayusoalende-hue/AyusOS-Software.git ]]
+        grep -Fxq "compatible-upstream|$version" "$software_version"
+        [[ $(git -C "$builds/software" rev-parse HEAD) == "$revision" ]]
+        while IFS='|' read -r kind dependency; do
+            case "$kind" in
+                '#'*) continue ;;
+                depend) [[ $dependency =~ $software_dep_re ]]; printf '%s\n' "$dependency" >> "$stage/apps.depends" ;;
+                optdepend) [[ "$dependency" == *': '* && "$dependency" != *$'\r'* ]]; printf '%s\n' "$dependency" >> "$stage/apps.optdepends" ;;
+                *) printf 'Metadato de software inválido: %s\n' "$kind" >&2; exit 1 ;;
+            esac
+        done < "$software_metadata"
+        printf '%s=%s\n' "$package" "$version" >> "$stage/apps.provides"
+        printf '%s\n' "$package" >> "$stage/apps.replaces"
+        continue
+    fi
     found=false
     for archive in "$cache/$package-"*.pkg.tar.zst; do
         [[ -f "$archive" ]] || continue
@@ -50,26 +73,30 @@ sort -u -o "$stage/apps.depends" "$stage/apps.depends"
 sort -u -o "$stage/apps.optdepends" "$stage/apps.optdepends"
 
 install -m755 "$builds/bienvenida/build/src/cachyos-hello" "$apps/usr/bin/cachyos-hello"
-install -m755 "$builds/software/build/cachyos-pi" "$apps/usr/bin/cachyos-pi"
-install -m755 "$builds/software/build/cachyos-pi-scan" "$apps/usr/bin/cachyos-pi-scan"
-install -m755 "$builds/software/build/cachyos-pi-helper" "$apps/usr/lib/cachyos-pi/cachyos-pi-helper"
-install -m755 "$builds/update/src/tray/target/release/arch-update-tray" "$apps/usr/lib/arch-update/arch-update-tray"
-install -m755 "$builds/update/src/arch-update.sh" "$apps/usr/bin/arch-update"
-sed -i '/^\s*source ".*full_upgrade[.]sh"$/i\    /usr/lib/ayusos-control-center/doctor.py check || exit 1' "$apps/usr/bin/arch-update"
-[[ $(grep -Fc "/doctor.py check" "$apps/usr/bin/arch-update") -ge 1 ]]
-sed -i 's/^_name="Arch-Update"$/_name="AyusOS Update"/' "$apps/usr/bin/arch-update"
-install -m644 -t "$apps/usr/share/arch-update/lib" "$builds/update/src/lib/"*.sh
-install -m644 "$builds/update/src/lib/review.py" "$apps/usr/share/arch-update/lib/"
+# Transfer only the fork's independently compiled files. A conflict with
+# other app payloads is a release blocker, never an overwrite.
+find "$software_stage" -mindepth 1 -print0 > "$stage/software-files"
+while IFS= read -r -d '' entry; do
+    relative=${entry#"$software_stage/"}
+    [[ "$relative" == usr || "$relative" == usr/* ]]
+    if [[ -d "$entry" && ! -L "$entry" ]]; then
+        [[ ! -L "$apps/$relative" ]]
+        if [[ -e "$apps/$relative" ]]; then [[ -d "$apps/$relative" ]]; fi
+        continue
+    fi
+    [[ -f "$entry" || -L "$entry" ]]
+    if [[ -e "$apps/$relative" || -L "$apps/$relative" ]]; then
+        printf 'Colisión del staging de AyusOS Software: %s\n' "$relative" >&2
+        exit 1
+    fi
+done < "$stage/software-files"
+cp -a -- "$software_stage/usr/." "$apps/usr/"
 install -Dm755 "$project/branding/packages/reconcile-mirrors.py" "$apps/usr/lib/ayusos/reconcile-mirrors.py"
 install -Dm755 "$project/branding/packages/resolve-config.py" "$apps/usr/lib/ayusos/resolve-config.py"
 install -Dm644 "$project/branding/packages/zz-ayusos-safe-revisions.hook" "$apps/usr/share/libalpm/hooks/zz-ayusos-safe-revisions.hook"
 install -Dm644 "$project/branding/packages/zz-ayusos-mirror-revisions.hook" "$apps/usr/share/libalpm/hooks/zz-ayusos-mirror-revisions.hook"
-install -d "$apps/usr/share/locale/es/LC_MESSAGES"
-msgfmt -o "$apps/usr/share/locale/es/LC_MESSAGES/Arch-Update.mo" "$builds/update/po/es.po"
-# systemd-run executes the notification helper directly, unlike sourced libraries.
-chmod 755 "$apps/usr/share/arch-update/lib/notification.sh"
 install -Dm644 "$project/branding/packages/ayusos-update-pending.svg" "$apps/usr/share/icons/hicolor/scalable/apps/ayusospending.svg"
-install -Dm644 "$project/branding/packages/arch-update.timer" "$apps/usr/lib/systemd/user/arch-update.timer"
+bash "$builds/software/packaging/install-updater.sh" "$apps"
 hooks_version=$(pacman -Spdd --print-format %v cachyos/cachyos-hooks)
 bash "$project/branding/packages/reboot.sh" "$apps" "$cache/cachyos-hooks-$hooks_version-any.pkg.tar.zst"
 install -m755 "$builds/kernel/build/cachyos-kernel-manager" "$apps/usr/bin/cachyos-kernel-manager"
@@ -89,7 +116,6 @@ while IFS='|' read -r desktop name icon; do
     brand_launcher "$apps/usr/share/applications/$desktop.desktop" "$name" "$icon"
 done <<'DESKTOPS'
 cachyos-hello|AyusOS Bienvenida|ayusos-bienvenida
-cachyos-pi|AyusOS Software|ayusos-software
 arch-update|AyusOS Update|ayusos-update
 arch-update-tray|AyusOS Update (bandeja)|ayusos-update
 org.cachyos.KernelManager|AyusOS Gestor de núcleos|ayusos-kernel
