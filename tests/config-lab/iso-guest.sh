@@ -48,12 +48,40 @@ for i in {1..370}; do [[ -f /run/desktop/done || -f /run/desktop/ui-ready ]] && 
 tail -25 /run/desktop/plasma.log || :
 cat /run/desktop/output
 grep -Fxq UI_DONE /run/desktop/output
-cd /etc/pacman.d
-sha256sum -c /probe/check
-for f in /etc/pacman.conf.pacnew /etc/resolv.conf.pacnew cachyos-mirrorlist.pacnew; do
-    test ! -e "$f"
-    file=$(basename "$f")
-    cmp "/probe/$file" "/var/lib/ayusos/config-revisions/$file-$(sha256sum "/probe/$file"|cut -d' ' -f1)"
+cd /probe
+for file in *.anterior *.pacnew;do
+    cmp "$file" "/var/lib/ayusos/config-revisions/$file-$(sha256sum "$file"|cut -d' ' -f1)"
 done
+grep -Fx CheckSpace /etc/pacman.conf
+grep -Fx '[ayusos]' /etc/pacman.conf
+pacman-conf --repo-list |cmp - repos.before
+pacman-conf |grep SigLevel|cmp - signatures.before
+for m in cachyos{,-v3,-v4}-mirrorlist; do
+    f=/etc/pacman.d/$m
+    grep -Fx "# $(cat "$m.disabled")" "$f"
+    grep -Fx '# mi orden' "$f"
+    first=$(grep -m1 '^Server = https://' "$f")
+    grep -Fx "$first" "$m.pacnew"
+    if [[ $m != cachyos-v4-mirrorlist ]]; then
+        grep -Fx 'Server = https://custom.example.invalid/$arch/$repo' "$f"
+    fi
+done
+mkdir db
+cat >verified.conf <<'END'
+[options]
+Architecture = auto
+SigLevel = Required TrustedOnly
+[cachyos]
+Include = /etc/pacman.d/cachyos-mirrorlist
+[cachyos-v3]
+Include = /etc/pacman.d/cachyos-v3-mirrorlist
+[cachyos-v4]
+Include = /etc/pacman.d/cachyos-v4-mirrorlist
+END
+pacman --config verified.conf --dbpath /probe/db -Sy
+pacman --config verified.conf --dbpath /probe/db -Si cachyos/cachyos-mirrorlist
+echo THREE_SIGNED_DATABASES_PASS
+pacman --config probe.conf -Syu --noconfirm
+pacman -Q |cmp - after
 test ! -e /var/lib/pacman/db.lck
 echo CONFIG_UI_PASS

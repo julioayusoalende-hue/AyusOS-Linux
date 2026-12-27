@@ -5,7 +5,7 @@ pacman -Syu --noconfirm --needed libnotify diffutils base-devel qt6-base qt6-dec
 useradd -m builder
 cd /home/builder
 cp -r /src center
-sed -i "s/^pkgrel=11$/pkgrel=11.$1/" center/PKGBUILD
+sed -i "s/^pkgrel=12$/pkgrel=12.$1/" center/PKGBUILD
 chown -R builder center /packages
 cd center
 runuser -u builder -- env PKGDEST=/packages makepkg --cleanbuild --noconfirm

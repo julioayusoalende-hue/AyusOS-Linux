@@ -72,7 +72,7 @@ C.ApplicationWindow {
                             wrapMode: Text.WrapAnywhere
                         }
                         C.Button {
-                            text: "Revisar"
+                            text: modelData.repair ? "Reparar…" : "Revisar"
                             visible: !!modelData.detail
                             Accessible.name: "Revisar "+modelData.path
                             onClicked: { reviews.selected=modelData; decision.open() }
@@ -116,6 +116,14 @@ C.ApplicationWindow {
                     "\n\nConservar y archivar guarda ambas versiones y retira la propuesta de la lista. Tu configuración sigue activa. Si tienes dudas, elige Más tarde." :
                     "\n\nTu configuración sigue activa. No se ha podido validar el cambio. AyusOS volverá a comprobarlo en la próxima actualización.")
                 wrapMode: Text.Wrap
+            }
+            C.Button {
+                visible: !!reviews.selected.repair
+                Layout.fillWidth: true
+                highlighted: true
+                enabled: !backend.reviewing
+                text: "Aplicar solución recomendada"
+                onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
             }
             C.Button { id: detailsToggle; checkable: true; text: checked ? "Ocultar detalles" : "Ver detalles" }
             Item { visible: !detailsToggle.checked; Layout.fillHeight: true }

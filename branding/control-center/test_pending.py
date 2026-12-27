@@ -35,5 +35,47 @@ class TestPending(unittest.TestCase):
         f.query.assert_not_called()
 
 
-if __name__=='__main__':
+
+class RepairTests(unittest.TestCase):
+    a='https://a.org/$arch/$repo'
+    b='https://b.org/$arch/$repo'
+    c='https://custom.org/$arch/$repo'
+    def policy(self,active,disabled):
+        f=Mock()
+        f.parse.side_effect=[(active,set()),([self.b],disabled)]
+        import re
+        f.DIRECTIVE=re.compile(r'(?P<comment># )?Server = (?P<url>.*)')
+        return f
+
+    def test_retired_and_custom(self):
+        f=self.policy([self.a,self.c],{self.a})
+        data=f'Server = {self.a}\n# local\nServer = {self.c}\n'.encode()
+        result=p.repair.mirrors(f,data,b'',None,lambda url:True)
+        self.assertEqual(result,b'# '+data+f'Server = {self.b}\n'.encode())
+
+    def test_offline(self):
+        with self.assertRaisesRegex(ValueError,'conexión'):
+            p.repair.mirrors(self.policy([self.a],{self.a}),b'',b'',None,lambda url:False)
+
+    def test_no_official(self):
+        f=self.policy([],set())
+        f.parse.side_effect=[([],set()),([],{self.a})]
+        with self.assertRaisesRegex(ValueError,'activos'):
+            p.repair.mirrors(f,b'',b'',None,lambda url:True)
+
+    def test_preserve_policy(self):
+        local=b'[options]\nSigLevel = Required\nParallelDownloads = 2\n[ayusos]\n'
+        vendor=b'[options]\nCheckSpace\nParallelDownloads = 5\nSigLevel = Optional\n'
+        self.assertEqual(p.repair.pacman(local,vendor,None),local.replace(b'SigLevel',b'CheckSpace\nSigLevel'))
+        self.assertIn(b'ParallelDownloads = 5',p.repair.pacman(local,vendor,local))
+        self.assertIn(b'ParallelDownloads = 2',p.repair.pacman(local,vendor,vendor))
+
+    def test_corrupt(self):
+        f=Mock()
+        f.query.return_value="pacman 1-1"
+        with patch.dict(p.repair.prepare.__globals__,template=lambda *a:b'signed'):
+            with self.assertRaisesRegex(ValueError,'difiere'):
+                p.repair.prepare(dict(files=f),'pacman.conf',(b'',None,b'other',None,None),None)
+
+if __name__=="__main__":
     unittest.main()

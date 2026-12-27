@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Native review. The only manual decision is keep, never replace."""
+"""Native review. Explicit repairs require a verified package and an unchanged preview."""
 import contextlib, io
 import hashlib
 import json
@@ -8,6 +8,10 @@ from pathlib import Path
 import runpy
 import subprocess as sp
 import sys
+import tempfile
+from types import SimpleNamespace
+
+repair=SimpleNamespace(**runpy.run_path(str(Path(__file__).with_name('repair.py'))))
 
 LIB = Path('/usr/lib/ayusos')
 SELF = '/usr/lib/ayusos-control-center/pending.py'
@@ -77,8 +81,15 @@ def keep(mod, path, token, maintenance, lock):
         if fingerprint(preview)!=token:
             raise ValueError('Los archivos han cambiado. Vuelve a comprobar.')
         if name in MIRRORS:
-            mirror_policy(f,name,preview[0],preview[2])
-            verify_mirror(f,name,preview[2])
+            if name in repair.TARGETS:
+                with tempfile.TemporaryDirectory() as tmp:
+                    version=f.query('/usr/bin/pacman','-Q',name).split()[1]
+                    vendor=repair.template(f,Path(tmp),name,version,'etc/pacman.d/'+name)
+                    if vendor!=preview[2] or f.backup_md5('/var/lib/pacman',name)!=hashlib.md5(vendor,usedforsecurity=False).hexdigest():
+                        raise ValueError('No se confirmó la plantilla oficial.')
+            else:
+                mirror_policy(f,name,preview[0],preview[2])
+                verify_mirror(f,name,preview[2])
         maintenance['check_lock'](lock)
         with mod['archive_dir']() as archive:
             if name not in MIRRORS:
@@ -121,11 +132,32 @@ def scan(mod,state):
                 item['detail']='\n'.join(mod['diff_lines'](pair[0],pair[2])) or 'Contenido idéntico.'
                 if len(item['detail'])>16000:
                     raise ValueError('Propuesta extensa. Se mantiene pendiente.')
-                if name in MIRRORS:
+                if name in repair.TARGETS:
+                    f=mod['files']
+                    active=f.parse(pair[0])[0]
+                    allowed,disabled=f.parse(pair[2])
+                    count=len(set(active)&(disabled-set(allowed)))
+                    if hashlib.md5(pair[2],usedforsecurity=False).hexdigest()!=f.backup_md5('/var/lib/pacman',name):
+                        raise ValueError('Propuesta distinta a la instalada. Recupera la plantilla de la versión instalada antes de reparar.')
+                    if count or set(active)-set(allowed):
+                        item['repair']=True
+                        note=(f'{count} servidores deshabilitados en la propuesta. Se verificarán las firmas y la conexión. '
+                              'Se comentarán solo bajas demostradas y se mantendrá el orden local. Si hace falta, se añadirá un servidor HTTPS oficial.')
+                    else:
+                        mirror_policy(f,name,pair[0],pair[2])
+                        note='Se conserva el orden actual. No se necesitan sustituciones.'
+                elif name in MIRRORS:
                     mirror_policy(mod['files'],name,pair[0],pair[2])
-                    note='Se comprobará la firma antes de archivar. Se conservan los servidores.'
+                    note='Se comprobará la firma antes de archivar.'
                 elif name=='pacman.conf':
-                    note='Si tienes dudas, aplaza. La propuesta puede cambiar repositorios o firmas.'
+                    proposed=repair.pacman(pair[0],pair[2],None)
+                    new=set(mod['active_lines'](pair[2]))-set(mod['active_lines'](pair[0]))
+                    changes=', '.join(sorted({l.split('=')[0].strip() for l in new}))[:150]
+                    item['repair']=proposed!=pair[0]
+                    note=('Se conservarán los repositorios, firmas y preferencias locales. '+
+                          ('Diferencias en la propuesta: '+changes+'. ' if changes else '')+
+                          ('Solo se incorporarán ajustes compatibles de espacio o descargas tras verificar el paquete.' if item['repair']
+                           else 'No hay ajustes compatibles nuevos. Si quieres mantener tu política, conserva y archiva.'))
                 else:
                     note='Si tu conexión funciona, conserva el DNS actual.'
                 item.update(token=fingerprint(pair),note=note)
@@ -149,8 +181,28 @@ def main(args):
         if sys.stdin.readline(4)!='go\n':
             raise ValueError('Cancelado.')
         restart['idle']()
-        with maintenance['transaction']() as lock:
-            keep(mod,*args,maintenance,lock)
+        if not args[1].startswith('repair-'):
+            with maintenance['transaction']() as lock:
+                keep(mod,*args,maintenance,lock)
+            return
+        path,token=args
+        name=TARGETS[path]
+        if name not in repair.TARGETS and name!='pacman.conf':
+            raise ValueError('Reparación no admitida.')
+        fd=mod['files'].secure_dir(Path(path).parent)
+        try:
+            pair=snapshot(mod,fd,name)
+            if 'repair-'+fingerprint(pair)!=token:
+                raise ValueError('La propuesta cambió. Vuelve a comprobar.')
+            with tempfile.TemporaryDirectory() as tmp:
+                plan=repair.prepare(mod,name,pair,Path(tmp))
+                restart['idle']()
+                with maintenance['transaction']() as lock:
+                    if fingerprint(snapshot(mod,fd,name))!=fingerprint(pair):
+                        raise ValueError('Cambió la configuración. Repite la revisión.')
+                    repair.commit(mod,fd,name,pair,plan,Path(tmp),lambda:maintenance['check_lock'](lock))
+        finally:
+            os.close(fd)
         return
     state=Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'arch-update'
     state.mkdir(parents=True,mode=0o700,exist_ok=True)
@@ -168,7 +220,8 @@ def main(args):
                         raise ValueError('No se confirmó el archivo. Vuelve a comprobar.')
             finally:
                 proc.stdin.close()
-        message='Configuración conservada. Copias en /var/lib/ayusos/config-revisions. '
+        message=('Solución aplicada y verificada. ' if args[1].startswith('repair-') else
+                 'Configuración conservada. ')+'Copias en /var/lib/ayusos/config-revisions. '
     with restart['guard']():
         rows=scan(mod,state)
     print(json.dumps(dict(rows=rows,note=message+('Pendientes · '+str(len(rows)) if rows else 'Sin propuestas pendientes.'))))

@@ -1,10 +1,10 @@
 name: Configuración pendiente en Rolling
 on:
   push:
-    branches: [dev/config-pending]
+    branches: [dev/repair-config]
 permissions:
   contents: read
-concurrency: config-pending
+concurrency: repair-config
 jobs:
   guest:
     runs-on: ubuntu-24.04
@@ -53,7 +53,7 @@ jobs:
           bash tests/config-lab/stable-mirror.sh lab/key.asc lab/stable
           cp tests/maint/*.sh tests/maint/*.py lab/
           cp tests/config-lab/*.sh tests/config-lab/center.py lab/
-          sed -i "s/ed tree nano/cachyos-mirrorlist ed tree nano/" lab/live.sh
+          sed -i "s/ed tree nano/cachyos-mirrorlist cachyos-v3-mirrorlist cachyos-v4-mirrorlist ed tree nano/" lab/live.sh
           xorriso -osirrox on -indev official.iso -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
           uuid=$(blkid -p -s UUID -o value official.iso)
           test -n "$uuid"

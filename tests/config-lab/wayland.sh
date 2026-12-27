@@ -9,31 +9,31 @@ export YDOTOOL_SOCKET=/run/lab-input
 QT_QPA_PLATFORM=wayland ayusos-control-center >center.log 2>&1 &
 click(){ python center.py "$@"; sleep 1; }
 click 'Configuración pendiente'
-click wait 'Pendientes · 5'
+click wait 'Pendientes · 4'
 exec 8<>~/.local/state/arch-update/operation.lock
 flock -n 8
 click Comprobar
 click wait ocupado
 flock -u 8
 click Comprobar
-click wait 'Pendientes · 5'
-click 'Revisar /etc/pacman.conf.pacnew'
-click 'Ver detalles'
-click wait 'example.invalid'
+click wait 'Pendientes · 4'
+click 'Revisar /etc/pacman.d/cachyos-v4-mirrorlist.pacnew'
 click 'Más tarde'
-test -f /etc/pacman.conf.pacnew
-for file in pacman.conf resolv.conf pacman.d/cachyos-mirrorlist; do
+sha256sum /etc/pacman.conf{,.pacnew} >check
+click 'Revisar /etc/pacman.conf.pacnew'
+click 'Aplicar solución recomendada'
+click cancel-auth
+click wait 'cancelada'
+sha256sum -c check
+echo CANCEL_PASS
+click Comprobar
+click wait 'Pendientes · 4'
+for file in pacman.conf pacman.d/cachyos{,-v3,-v4}-mirrorlist; do
     click "Revisar /etc/$file.pacnew"
-    click 'Conservar y archivar'
+    click 'Aplicar solución recomendada'
     click auth
-    click wait 'Configuración conservada'
+    click wait 'Solución aplicada'
     test ! -e "/etc/$file.pacnew"
 done
-click wait 'Pendientes · 2'
-click 'Revisar /etc/pacman.d/cachyos-v4-mirrorlist.pacnew'
-click wait 'deshabilitado'
-click 'Más tarde'
-click 'Abrir AyusOS Software'
-for i in {1..15}; do pgrep -x cachyos-pi && break; sleep 1; done
-pgrep -x cachyos-pi
+click wait 'Sin propuestas pendientes'
 echo UI_DONE

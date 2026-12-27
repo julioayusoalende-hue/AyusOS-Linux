@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
 pkgver=1.0.0
-pkgrel=11
+pkgrel=12
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -17,7 +17,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
-source=(pending.py test_pending.py main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp doctor.py desktop_backup.py test_doctor.py ayusos-maintenance.service ayusos-maintenance.timer 03-ayusos-kernel.hook resources.py test_resources.py upkeep.py test_upkeep.py ayusos-maintenance-full.service)
+source=(repair.py pending.py test_pending.py main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp doctor.py desktop_backup.py test_doctor.py ayusos-maintenance.service ayusos-maintenance.timer 03-ayusos-kernel.hook resources.py test_resources.py upkeep.py test_upkeep.py ayusos-maintenance-full.service)
 
 build() {
     gpg --dearmor < ayusos.pub > key.gpg
@@ -44,7 +44,7 @@ check() {
 }
 
 package() {
-    install -Dm755 pending.py upkeep.py resources.py doctor.py desktop_backup.py repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
+    install -Dm755 repair.py pending.py upkeep.py resources.py doctor.py desktop_backup.py repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm644 03-ayusos-kernel.hook -t "$pkgdir/usr/share/libalpm/hooks/"
     install -Dm644 ayusos-maintenance-full.service ayusos-maintenance.service ayusos-maintenance.timer -t "$pkgdir/usr/lib/systemd/system/"
     install -Dm644 key.gpg ayusos.conf profile.ini launchers.ini -t "$pkgdir/usr/lib/ayusos-control-center/"
@@ -53,10 +53,11 @@ package() {
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('dc790f579e1b5591026cfc88214302121f880d15e9530d0564c905df62c2e703'
-            'b4a9378c358c6db66f765813a2fdbd73cac70111eb3a8eb68b603de64347bceb'
+sha256sums=('77eeced440e50f9e57afc8461854aaa2daf3dc6e8dd329ecefafbe54addb2c57'
+            '1b4d2146ae5b7260f346e81ebcf43f935f27ca77d83ed8b8cced23b31822c330'
+            'fa631071f0c3324b29b8422cfaae0ffbd7b227ec42c57f78ecb8ff75a558996c'
             '58934d65e028da75d40d918f2360fa0b455c587d0121c91ef2b984051a61eda8'
-            'b8a1a71ebd580abfd38e749a207bde66784d751f84c6a101ff8082f8597184c5'
+            'de6dea1063aa596d3cdad75925c22ba2127721f1c5c9688f3e073ef6de90d603'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'
