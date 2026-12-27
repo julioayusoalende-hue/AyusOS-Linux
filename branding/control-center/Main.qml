@@ -249,10 +249,20 @@ C.ApplicationWindow {
         standardButtons: C.Dialog.Cancel | C.Dialog.Ok
         onOpened: choice.currentIndex=maintenance.program
         contentItem: ColumnLayout {
-            C.ComboBox {
+            ColumnLayout {
                 id: choice
+                property int currentIndex: 0
                 Layout.fillWidth: true
-                model: ["Desactivado","Solo caché de Pacman","Limpieza completa"]
+                Repeater {
+                    model: ["Desactivada","Solo caché de Pacman","Limpieza completa"]
+                    C.RadioButton {
+                        required property int index
+                        required property string modelData
+                        text: modelData
+                        checked: choice.currentIndex === index
+                        onClicked: choice.currentIndex = index
+                    }
+                }
             }
             C.Label {
                 Layout.fillWidth: true

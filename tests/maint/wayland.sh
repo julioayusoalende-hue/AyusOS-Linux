@@ -27,7 +27,7 @@ click Close
 flatpak --user info org.ayusos.Pinned
 if flatpak --user info org.ayusos.Unused; then exit 1; fi
 click 'Programación semanal'
-click 'Solo caché'
+click wait 'Solo caché de Pacman'
 click 'Limpieza completa'
 click OK
 click auth

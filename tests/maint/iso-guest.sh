@@ -81,6 +81,12 @@ test ! -e /usr/bin/tree
 test ! -e /var/cache/pacman/pkg/ayuslab-1-1-any.pkg.tar.zst
 if flatpak --system info org.ayusos.Unused; then exit 1; fi
 flatpak --system info org.ayusos.Pinned
+systemctl reset-failed ayusos-maintenance-full.service
+systemctl start ayusos-maintenance-full.service || { journalctl -u ayusos-maintenance-full.service; exit 1; }
+pacman -Q nano
+flatpak --system info org.ayusos.Pinned
+ostree --repo=/var/lib/ayusos-maintenance/ostree fsck
+echo REPEAT_PASS
 touch /run/weekly-ok
 for i in {1..20}; do test ! -e /run/desktop/done || break; sleep 1; done
 grep PERSONAL_PASS /run/desktop/output
