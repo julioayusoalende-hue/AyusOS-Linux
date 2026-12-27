@@ -1,7 +1,7 @@
-name: Diagnóstico LibreOffice de la ISO Debian 2.0 publicada
+name: Rastrear excepción UNO en la imagen exacta de Debian 2.0
 on:
   push:
-    branches: [ci/debian20-libreoffice-diagnosis]
+    branches: [ci/debian20-libreoffice-trace]
 permissions:
   contents: read
   actions: read
@@ -17,7 +17,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools strace
           df -h .
       - uses: actions/download-artifact@v4
         with:
@@ -37,11 +37,11 @@ jobs:
           rm -- "$iso"
           sudo unsquashfs -d rootfs fs.squashfs
           rm fs.squashfs
-          sudo bash tests/debian-vm/libreoffice-image.sh "$PWD/rootfs" 2>&1 | tee results/libreoffice-image.log
+          sudo bash tests/debian-vm/libreoffice-trace.sh "$PWD/rootfs" "$PWD/results" 2>&1 | tee results/libreoffice-trace.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: libreoffice-iso-2.0-diagnosis
+          name: libreoffice-iso-2.0-trace
           path: results/
           retention-days: 7
           if-no-files-found: ignore
