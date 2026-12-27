@@ -14,6 +14,10 @@ En las retiradas individuales, conjuntas y semanales se omiten las dependencias 
 
 Para los componentes de Flatpak se guarda una copia local del commit en el repositorio OSTree del ámbito de mantenimiento y se verifica su integridad antes de retirar. El archivo `componentes.jsonl` registra referencia, origen y commit. Estas copias no son una reinstalación automática, no se purgan con la caché y pueden consumir más espacio del que se recupera. Si no hay suficiente espacio, no se verifica la copia o se detectan otras cuentas para una instalación compartida, se aplaza la retirada correspondiente. No se borran aplicaciones Flatpak ni sus datos. No se instalan actualizaciones ni se solicitan reinicios.
 
+Cada directorio de mantenimiento (sistema o cuenta) tiene un umbral de 5 GiB. Se exige además que quede libre más del 10 % del volumen y más de 2 GiB. Para Pacman se comprueba el tamaño real del archivo y su firma en el volumen de destino. Para Flatpak se estima el doble del tamaño instalado más 64 MiB. Se vuelve a comprobar después de la copia. Es un control preventivo y no una cuota de disco frente a otras escrituras simultáneas. Si se alcanza el límite, consulta el historial antes de trasladar copias verificadas a almacenamiento externo. No se eliminan copias automáticamente.
+
+El resumen muestra el primer aplazamiento. El historial registra por separado cada elemento aplazado durante la ejecución y su motivo. Si el plan completo cambió, hay que analizarlo de nuevo.
+
 ## Servicios después de actualizar
 
 AyusOS Software abre su propio resumen cuando corresponde. Compara la instancia y el ejecutable de las unidades antes y después de la transacción nativa verificada. Distingue la revisión manual de los servicios seguros seleccionables. Se puede reiniciar uno, aplazar y volver desde la bandeja. Si se elige reiniciar el equipo, no se ejecuta además un reinicio individual. El cambio exclusivo de una biblioteca no siempre se identifica como sustitución del ejecutable. El diagnóstico de Servicios del Centro es independiente.

@@ -85,9 +85,21 @@ def single_account():
     return all(p == Path(accounts[0].pw_dir) for p in Path('/home').iterdir())
 
 
+GIB = 1024**3
+
+
+def check_space(directory, estimate):
+    disk = shutil.disk_usage(directory)
+    used = int(sp.check_output(['/usr/bin/du','-s','-B1','--',str(directory)],
+                               timeout=60,env=r.ENV).split()[0])
+    require(estimate >= 0 and used + estimate <= 5*GIB,
+            'Se alcanzaría el límite de copias de 5 GiB. Revisa las copias existentes.')
+    require(disk.free > estimate + max(2*GIB,disk.total//10),
+            'Falta espacio para conservar la reserva de recuperación.')
+
+
 def backup_package(row):
     name, version = row['label'].split()
-    require(shutil.disk_usage('/var').free > row['size'] + 1024**3, 'Falta espacio para la copia.')
     base = r.DB/'local'/f'{name}-{version}'
     require(not (base/'install').exists() and '%BACKUP%' not in (base/'files').read_text(),
             'Paquete con scripts o configuración. Revisa individualmente.')
@@ -105,6 +117,7 @@ def backup_package(row):
                     'Archivo de recuperación no seguro.')
         dest = SYSTEM/'pacman'
         dest.mkdir(parents=True, exist_ok=True, mode=0o700)
+        check_space(SYSTEM, path.stat().st_size + sig.stat().st_size + 65536)
         with tempfile.TemporaryDirectory(dir=dest) as tmp:
             copy = Path(tmp)/path.name
             shutil.copyfile(path, copy)
@@ -119,6 +132,7 @@ def backup_package(row):
                             'Ya existe otra copia distinta.')
                 else:
                     item.rename(target)
+        check_space(SYSTEM,0)
         return
     raise ValueError('Falta el paquete con firma verificable en caché.')
 
@@ -132,8 +146,8 @@ def backup_runtime(scope, row):
     source = Path(r.flat_install(scope).get_path().get_path())/'repo'
     dest = state()/'ostree'
     dest.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    require(shutil.disk_usage(dest.parent).free > row['size'] + 1024**3,
-            'Falta espacio para la copia de recuperación.')
+    # Allow for commit metadata and small files in the archive.
+    check_space(dest.parent, 2*row['size'] + 64*1024**2)
     def ostree(*args):
         return sp.run(['/usr/bin/ostree','--repo='+str(dest),*args], check=True,
                       capture_output=True,text=True,timeout=300).stdout.strip()
@@ -144,6 +158,7 @@ def backup_runtime(scope, row):
     ostree('refs','--force','--create='+ref,commit)
     require(ostree('rev-parse',ref)==commit, 'No se pudo guardar el componente.')
     ostree('fsck')
+    check_space(dest.parent,0)
     with (state()/'componentes.jsonl').open('a') as log:
         print(json.dumps(row),file=log)
 
@@ -161,7 +176,7 @@ def clean(scope, token):
         return cache.execute(['clean',plan['token']])['note']
     done = 0
     pending = []
-    for row in rows:
+    for index,row in enumerate(rows):
         name = row['name']
         try:
             current = inspect(scope)
@@ -172,6 +187,7 @@ def clean(scope, token):
                 backup_runtime(scope,row)
         except Exception as exc:
             pending.append(name+' · '+str(exc)[:100])
+            record(scope,'Pendiente · '+pending[-1])
             continue
         try:
             if scope=="pacman":
@@ -180,6 +196,9 @@ def clean(scope, token):
                 with cache.transaction() if scope=="system" else nullcontext():
                     r.apply(scope,r.digest([scope,current]),name)
         except Exception as exc:
+            record(scope,'Resultado incierto · '+name+' · '+str(exc))
+            for skipped in rows[index+1:]:
+                record(scope,'Omitido por fallo anterior · '+skipped['name'])
             raise ValueError(f'{done} retirados. Revisa {name}: {str(exc)[:140]}') from exc
         done += 1
         record(scope,'Retirado '+name)

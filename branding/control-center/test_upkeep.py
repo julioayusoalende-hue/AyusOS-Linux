@@ -19,9 +19,29 @@ class TestPlan(unittest.TestCase):
             apply.assert_not_called()
 
     def test_no_recovery(self):
-        with patch.object(u,'inspect',return_value=self.rows), patch.object(u,'backup_package',side_effect=ValueError('sin copia')), patch.object(u.r,'apply') as apply:
+        with patch.object(u,'record'), patch.object(u,'inspect',return_value=self.rows), patch.object(u,'backup_package',side_effect=ValueError('sin copia')), patch.object(u.r,'apply') as apply:
             self.assertIn('pendientes',u.clean('pacman',self.token))
             apply.assert_not_called()
+
+    def test_every_pending_item(self):
+        rows = [dict(name=x) for x in ('uno','dos','tres')]
+        with patch.object(u,'inspect',return_value=rows), patch.object(u,'record') as log, \
+                patch.object(u,'backup_package',side_effect=ValueError('sin copia')):
+            u.batch(['pacman'],None)
+            for row in rows:
+                log.assert_any_call('pacman','Pendiente · '+row['name']+' · sin copia')
+
+    def test_space(self):
+        disk = Mock(total=40*u.GIB,free=5*u.GIB)
+        with patch.object(u.shutil,'disk_usage',return_value=disk), \
+                patch.object(u.sp,'check_output',return_value=b'0 directory') as du:
+            u.check_space(u.SYSTEM,10)
+            with self.assertRaisesRegex(ValueError,'reserva'):
+                u.check_space(u.SYSTEM,u.GIB)
+            disk.free=30*u.GIB
+            du.return_value=str(5*u.GIB).encode()
+            with self.assertRaisesRegex(ValueError,'límite'):
+                u.check_space(u.SYSTEM,1)
 
     def test_new_orphans_not_included(self):
         with patch.object(u,'inspect',side_effect=[self.rows,self.rows+[dict(name='other')]]), patch.object(u,'backup_package'), patch.object(u,'record'), patch.object(u.r,'apply') as apply:

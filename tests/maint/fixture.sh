@@ -32,7 +32,7 @@ CONF
 pacman --config probe.conf -Syu --noconfirm
 pacman -Q >after
 diff <(grep -v '^ayusos-control-center ' before) <(grep -v '^ayusos-control-center ' after)
-grep '^ayusos-control-center 1.0.0-10.520736093780001$' after
+grep -Fx "ayusos-control-center 1.0.0-10.$(cat revision)" after
 pacman -Qkk ayusos-control-center
 systemctl daemon-reload
 systemctl is-enabled ayusos-maintenance.timer
