@@ -1,5 +1,5 @@
 # Exact candidate artifact and separate original published ISO upgrade fixture.
-name: Validar AyusOS Debian 2.0.1 instalado: documentos visibles y recuperación
+name: 'Validar AyusOS Debian 2.0.1 instalado: documentos visibles y recuperación'
 on:
   push:
     branches: [ci/debian201-installed-gui]
