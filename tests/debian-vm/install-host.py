@@ -311,10 +311,28 @@ try:
         vm.terminal();vm.type("sudo systemctl poweroff");vm.key("ret")
     vm.exit_clean();vm.close();vm=None
     vm=VM("installed",False);login(vm)
-    for app,title in [("writer",r"LibreOffice Writer|Sin t.tulo.*Writer"),("calc",r"LibreOffice Calc|Sin t.tulo.*Calc")]:
+    # A fresh LibreOffice profile offers an actual first-run welcome wizard.
+    # Advance its defaults in the real GUI; a welcome alone does not count
+    # as opening the document. Look for actual fixture content in the editor.
+    for app,marker in [("writer",r"AYUSOS\s*VALIDACION\s*WRITER"),("calc",r"AYUSOS\s*VALIDACION\s*CALC")]:
         vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" "+app)
         vm.wait_result(app)
-        vm.wait_text("libreoffice-"+app,title,tries=20)
+        for i in range(24):
+            v,p=vm.capture("libreoffice-"+app+f"-{i:02}")
+            if re.search(marker,v,re.I) and not re.search(r"Le damos la bienvenida|por primera vez|Welcome to LibreOffice|first time",v,re.I):
+                print("REAL_LIBREOFFICE_DOCUMENT_RENDERED:"+app,flush=True)
+                break
+            if re.search(r"Le damos la bienvenida|por primera vez|Welcome to LibreOffice|first time|Interfaz de usuario|Apariencia",v,re.I):
+                if re.search(r"\b(Siguiente|Next)\b",v,re.I):
+                    vm.click("office-next",r"Siguiente|Next")
+                elif re.search(r"\b(Finalizar|Terminar|Empezar|Comenzar|Listo|Hecho|Done|Finish|Start|Aceptar|Cerrar|Close)\b",v,re.I):
+                    vm.click("office-finish",r"Finalizar|Terminar|Empezar|Comenzar|Listo|Hecho|Done|Finish|Start|Aceptar|Cerrar|Close")
+                else:
+                    vm.key("esc")
+            elif re.search(r"Consejo del d.a|Tip of the day",v,re.I):
+                vm.key("esc")
+            time.sleep(3)
+        else:raise RuntimeError("LibreOffice did not render document: "+app)
         vm.capture("libreoffice-"+app)
         assert f"REAL_201_GUI_PROCESS_PASS:{app}" in (results/(app+".log")).read_text()
         print("REAL_INSTALLED_201_LIBREOFFICE_GUI_PASS:"+app,flush=True)

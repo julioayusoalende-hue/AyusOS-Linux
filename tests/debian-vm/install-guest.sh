@@ -47,16 +47,17 @@ if [[ "$phase" == writer || "$phase" == calc ]]; then
     cmp /etc/libreoffice/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
     dir=$(mktemp -d)
     if [[ "$phase" == writer ]]; then
-        printf 'Prueba AyusOS 2.0.1\n' >"$dir/prueba.txt"
+        printf 'AYUSOSVALIDACIONWRITER\n' >"$dir/prueba.txt"
         timeout 45 libreoffice "-env:UserInstallation=file://$dir/headless" --headless --convert-to pdf --outdir "$dir" "$dir/prueba.txt"
         test -s "$dir/prueba.pdf"
         head -c 5 "$dir/prueba.pdf" | grep -aFx '%PDF-'
     else
-        printf 'a,b\n1,2\n' >"$dir/prueba.csv"
+        printf 'AYUSOSVALIDACIONCALC,123\n1,2\n' >"$dir/prueba.csv"
         timeout 45 libreoffice "-env:UserInstallation=file://$dir/headless" --headless --convert-to xlsx --outdir "$dir" "$dir/prueba.csv"
         test -s "$dir/prueba.xlsx"
     fi
-    env -u LC_ALL LANG=es_ES.UTF-8 libreoffice "--$phase" >"$dir/gui.log" 2>&1 &
+    if [[ "$phase" == writer ]]; then document="$dir/prueba.txt"; else document="$dir/prueba.xlsx"; fi
+    env -u LC_ALL LANG=es_ES.UTF-8 libreoffice "--$phase" "$document" >"$dir/gui.log" 2>&1 &
     for i in {1..20}; do
         if pgrep -u "$UID" -x soffice.bin >/dev/null; then break; fi
         sleep 1
