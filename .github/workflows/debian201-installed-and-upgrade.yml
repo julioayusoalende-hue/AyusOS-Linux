@@ -1,0 +1,91 @@
+# Exact candidate artifact and separate original published ISO upgrade fixture.
+name: Validar AyusOS Debian 2.0.1 instalado y reparación por paquete
+on:
+  push:
+    branches: [ci/debian201-installed-and-upgrade]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar KVM y herramientas de GUI
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -m py_compile tests/debian-vm/install-host.py tests/debian-vm/recovery-gui-lab.py
+          for script in tests/debian-vm/{calamares-guest,install-guest,recovery-guest}.sh; do bash -n "$script"; done
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0.1-candidato
+          run-id: 52034905895
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar imagen exacta del candidato
+        run: |
+          set -Eeuo pipefail
+          cd candidate
+          iso=AyusOS-Linux-2.0.1-amd64.iso
+          cat "$iso".part-* > "$iso"
+          sha256sum --strict -c "$iso.sha256"
+          sha256sum "$iso"
+          rm -- "$iso".part-*
+      - name: Instalar con Calamares, abrir Writer y Calc, probar restauración
+        run: python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.0.1-amd64.iso ${{ matrix.firmware }} results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debian-201-${{ matrix.firmware }}-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y xorriso squashfs-tools
+          bash -n scripts/build-system-update.sh tests/debian-vm/libreoffice-upgrade.sh
+          bash scripts/build-system-update.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          run-id: 51859767447
+          github-token: ${{ github.token }}
+          path: original
+      - name: Comprobar actualización real de paquete sobre la ISO publicada
+        run: |
+          set -Eeuo pipefail
+          cd original
+          iso=AyusOS-Linux-2.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          printf '%s  %s\n' 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f "$iso" | sha256sum --strict -c
+          rm -- "$iso".part-*
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs filesystem.squashfs
+          sudo unsquashfs -d rootfs filesystem.squashfs
+          cd ..
+          sudo bash tests/debian-vm/libreoffice-upgrade.sh original/rootfs dist/ayusos-release_2.0.1_all.deb
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: debian-201-verified-update-package
+          path: dist/
+          retention-days: 7
