@@ -1,100 +1,389 @@
-name: Rolling 2.1 TESTING verification
+name: Rolling 2.0 to 2.1
 on:
   push:
     branches: [ci/rolling-21-verified]
 permissions:
   contents: read
-concurrency: rolling21-cal
+  actions: read
+concurrency: rolling21-upgrade
 jobs:
-  install:
+  upgrade:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
-          - {bootloader: limine, filesystem: btrfs, offline: false, firmware: efi}
-    container:
-      image: archlinux:base-devel
-      options: --privileged
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
-      - uses: actions/checkout@v6
-        with:
-          repository: quickemu-project/quickemu
-          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
-          path: emulator
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          repository: quickemu-project/quicktest
-          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
-          path: quicktest
-          persist-credentials: false
-      - uses: actions/cache/restore@v4
-        with:
-          path: staging
-          key: rolling21-52167713529-1
-          fail-on-cache-miss: true
-      - name: Calamares to installed Plasma
-        shell: bash
-        env:
-          QT_NOTIFY: "false"
-          QT_OPEN_RESULTS: "false"
-          QT_QUICKGET_SKIP: "true"
-          QT_SCALE_COMMAND: "magick"
-          QT_TESTCASES_DIR: "./testcases"
-          QUICKEMU_DISPLAY: "none"
-          QUICKEMU_VM_DIR: "./machines"
-          AYUSOS_ISO_CHANNEL: testing
-          AYUSOS_OFFLINE: "${{ matrix.offline }}"
-          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
-          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+      - run: bash tests/maint/download-iso.sh
+      - name: Install isolated disk
         run: |
-          set -euo pipefail
+          exec > >(tee install.log) 2>&1
           test -c /dev/kvm
-          export PATH="$PWD/emulator:$PATH"
-          (cd staging && echo 'f09deea53b54bab988e40cba4a33f0541ec4b14bbaa6384aef75a38336b773d1  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
-          mkdir -p machines/cachyos-dailylive
-          mv staging/*.iso machines/cachyos-dailylive/
-          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
-          cat > /tmp/plasma-check <<'PLASMA'
-              qt_send_key_combo "alt-f2"
-              qt_wait_for_seconds 2
-              qt_send_string_return "ghostty -e bash --norc"
-              qt_wait_for_seconds 5
-              qt_send_string_return 'systemctl --user is-active arch-update.timer && test "$(pgrep -fc "^(/usr/bin/)?ayusos-software-tray( |$)")" = 1 && echo TRAY" "READY'
-              qt_wait_for_text "session" "TRAY READY" 8 4 || return 1
-              qt_send_string_return 'pacman -Q ayusos-apps ayusos-control-center && grep -F 0.1.1 /usr/share/ayusos-software/build/version.tsv && test -x /usr/lib/ayusos-control-center/pending.py && echo APPS" "READY'
-              qt_wait_for_text "session" "APPS READY" 8 4 || return 1
-              qt_send_string_return 'pacman-conf --repo-list && pacman-conf --repo ayusos Server && pacman -Q ayusos-apps ayusos-control-center limine-editor limine-snapper-sync ayusos-branding && echo REPO" "CHECK'
-              qt_wait_for_text "versions" "REPO CHECK" 10 4 || return 1
-              qt_send_string_return 'ayusos-control-center'
-              qt_wait_for_text "center" "Control Center" 10 4 || return 1
-              qt_send_key_combo "alt-f4"
-              qt_wait_for_seconds 2
-              qt_send_string_return 'cachyos-pi --updates'
-              qt_wait_for_text "software" "Updates\|Actualizaciones\|AyusOS Software" 15 4 || return 1
-              qt_send_key_combo "alt-f4"
-              qt_wait_for_seconds 2
-              qt_send_key_combo "alt-f4"
-          PLASMA
-          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
-          grep -F 'APPS READY' testcases/cachyos/dailylive/test_install_calamares
-          export AYUSOS_VM_PROOF="$(mktemp)"
-          ./quicktest/quicktest test_install_calamares cachyos dailylive
-          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso libarchive-tools
+          mkdir lab
+          cp branding/packages/ayusos.asc lab/key.asc
+          sed 's@refs/heads/dev/repair-config@refs/heads/ci/rolling-21-verified@' tests/config-lab/stable-mirror.sh >mirror
+          bash mirror lab/key.asc lab/stable 910ca02ade84789579da90ae65d36c302a6de2f4
+          bash mirror lab/key.asc packages 4a931d8aa7a9525ac528af0a7b63321029fe0f0b
+          (cd packages && sha256sum *.pkg.tar.zst >SHA256SUMS && cat SHA256SUMS)
+          tar -C packages -cf packages.raw .
+          cp tests/maint/*.sh tests/maint/*.py lab/
+          cp tests/config-lab/*.sh tests/config-lab/center.py lab/
+          sed -i "s/ed tree nano/cachyos-mirrorlist cachyos-v3-mirrorlist cachyos-v4-mirrorlist ed tree nano/" lab/live.sh
+          cat >lab/fixture.sh <<'ENDOFSCRIPT'
+          #!/bin/bash
+          set -Eeuo pipefail
+          test "$(cat /etc/hostname)" = ayus-lab
+          systemd-detect-virt --vm
+          mkdir /probe
+          cd /probe
+          tar -xf /dev/vdb
+          sha256sum -c SHA256SUMS
+          pacman -Q ayusos-apps | grep '2026.12.25.95-1.517604663610001'
+          cp /etc/pacman.conf /probe/conf
+          sed 's|file:///lab/stable|file:///probe|' /probe/conf >/probe/probe.conf
+          echo retained >/home/tester/sentinel
+          pacman --config probe.conf -Syu --noconfirm
+          pacman -Q ayusos-control-center|grep -F '1.0.0-12.520867870960001'
+          pacman -Q ayusos-apps|grep -F '2026.12.27.5'
+          grep -F '0.1.1' /usr/share/ayusos-software/build/version.tsv
+          cp -a *.pkg.tar.zst* ayusos.* /lab/stable/
+          pacman -Q >after
+          pacman -Qkk ayusos-control-center
+          systemctl daemon-reload
+          systemctl enable --now ayusos-maintenance.timer
+          test ! -e /etc/ayusos-maintenance-owner
+          for n in 1 2 3 4 5; do echo cache >"/var/cache/pacman/pkg/ayuslab-$n-1-any.pkg.tar.zst"; done
+          echo MIGRATION_PASS
+          ls /usr/share/pacman/keyrings/
+          pacman -Q pacman
+          for x in pacman cachyos{,-v3,-v4}-mirrorlist; do
+              v=$(pacman -Q "$x" |cut -d' ' -f2)
+              file=$(pacman -Sp --print-format '%f' cachyos/$x)
+              path=/var/cache/pacman/pkg/$file
+              test -f "$path" || pacman -Sw --noconfirm "cachyos/$x"
+              bsdtar -xOf /var/lib/pacman/sync/cachyos.db "$x-$v/desc" >desc
+              awk '/^%PGPSIG%$/{getline;print;exit}' desc |base64 -d >"$path.sig"
+              pacman-key --verify "$path.sig" "$path"
+              if [[ $x == pacman ]]; then
+                  active=/etc/pacman.conf
+                  sed -i '/^CheckSpace$/d' "$active"
+              else
+                  active=/etc/pacman.d/$x
+              fi
+              bsdtar -xOf "$path" "${active#/}" >"$active.pacnew"
+              if [[ $x != pacman ]]; then
+                  first=$(grep -m1 '^Server = https://' "$active.pacnew")
+                  disabled=$(grep -m1 '^# Server = https://' "$active.pacnew"|cut -c3-)
+                  echo "$disabled" >"$x.disabled"
+                  {
+                      echo '# mi orden'
+                      echo "$disabled"
+                      if [[ $x != cachyos-v4-mirrorlist ]]; then
+                          echo "$first"
+                          echo 'Server = https://custom.example.invalid/$arch/$repo'
+                      fi
+                  } >"$active"
+                  if [[ $x == cachyos-v3-mirrorlist ]]; then
+                      mv "$path" "$path.sig" /probe/
+                      echo CACHE_MISS_FIXTURE
+                  fi
+              fi
+          done
+          cat >>/etc/pacman.conf <<'END'
+          [cachyos-v3]
+          Include = /etc/pacman.d/cachyos-v3-mirrorlist
+          [cachyos-v4]
+          Include = /etc/pacman.d/cachyos-v4-mirrorlist
+          END
+          pacman-conf --repo-list >repos.before
+          pacman-conf | grep SigLevel >signatures.before
+          for f in /etc/pacman.conf /etc/pacman.d/cachyos{,-v3,-v4}-mirrorlist; do
+              cp "$f" "$(basename "$f").anterior"
+              cp "$f.pacnew" .
+          done
+          cd /
+          runuser -u tester -- env HOME=/home/tester /usr/lib/ayusos-control-center/pending.py >/probe/report
+          python -c 'import json;print([(x["path"],x["note"]) for x in json.load(open("/probe/report"))["rows"]])'
+          # Real disconnected network namespace. The signed cached v4 package is
+          # available but no remote is reachable. v3 is missing its archive entirely.
+          cd /probe
+          sha256sum /etc/pacman.conf* /etc/pacman.d/cachyos* >negative.check
+          cat > negative.py <<'PY'
+          import runpy,os,json,subprocess
+          from pathlib import Path
+          root='/usr/lib/ayusos-control-center/'
+          pending=runpy.run_path(root+'pending.py')
+          rows=json.load(open('report'))['rows']
+          for row in rows:
+              path=row['path']
+              if '-v3-' not in path and '-v4-' not in path:
+                  continue
+              p=subprocess.run([root+'pending.py',path,'repair-'+row['token']],input='go\n',capture_output=True,text=True,timeout=80)
+              print(p.returncode,p.stderr,flush=True)
+              assert p.returncode and ('Falta cachyos-v3' if '-v3-' in path else 'Sin conexión') in p.stderr
+          print('OFFLINE_AND_MISSING_PASS')
+          PY
+          unshare --net python3 -I negative.py
+          sha256sum -c negative.check
+          test ! -e /var/lib/pacman/db.lck
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import os, runpy, tempfile
+          lib=Path('/usr/lib/ayusos-control-center')
+          p=runpy.run_path(str(lib/'pending.py'))
+          r=p['repair']
+          mod=runpy.run_path('/usr/lib/ayusos/resolve-config.py')
+          f=mod['files']
+          m=runpy.run_path(str(lib/'maintenance.py'))
+          with tempfile.TemporaryDirectory() as tmp:
+              folder=Path(tmp)
+              pkg,=Path('/var/cache/pacman/pkg').glob('cachyos-mirrorlist-*-any.pkg.tar.zst')
+              bad=folder/pkg.name
+              bad.write_bytes(pkg.read_bytes()+b'altered')
+              try:
+                  r.signature(bad,Path(str(pkg)+'.sig'),'cachyos')
+              except ValueError as e:
+                  assert 'Firma' in str(e)
+              else:
+                  raise AssertionError('accepted corrupted package')
+              print('REJECT_CORRUPT_PASS')
+              fd=f.secure_dir('/etc')
+              pair=mod['pair'](fd,'pacman.conf')
+              plan=r.prepare(mod,'pacman.conf',pair,folder)
+              real=mod['validate_pacman']
+              def inject(path):
+                  if path==Path('/etc/pacman.conf') and path.read_bytes()==plan[2]:
+                      raise ValueError('forced validation failure')
+                  return real(path)
+              mod['validate_pacman']=inject
+              with m['transaction']() as lock:
+                  try:
+                      r.commit(mod,fd,'pacman.conf',pair,plan,folder,lambda:m['check_lock'](lock))
+                  except ValueError as e:
+                      assert 'forced validation failure' in str(e)
+                  else:
+                      raise AssertionError('missing failure')
+              os.close(fd)
+          print('INJECTED_ROLLBACK_PASS')
+          PY
+          sha256sum -c negative.check
+          test ! -e /var/lib/pacman/db.lck
+          ENDOFSCRIPT
+          cat >lab/iso-guest.sh <<'ENDOFSCRIPT'
+          #!/bin/bash
+          set -Eeuo pipefail
+          trap 'echo "GUEST_ERROR $LINENO"; tail -10 /run/input-log || :; journalctl -b -u polkit --no-pager | tail -15; tail -3 /home/tester/.local/state/arch-update/historial; tail -60 /run/desktop/output || true; journalctl -b -u getty@tty1 --no-pager | tail -25' ERR
+          test "$(cat /etc/hostname)" = ayus-lab
+          grep -q labfs=btrfs /proc/cmdline
+          test -d /sys/firmware/efi
+          echo "BOOT_ID $(cat /proc/sys/kernel/random/boot_id)"
+          user() { runuser -u tester -- env HOME=/home/tester "$@"; }
+          if test -e /boot/restore; then
+             grep retained /home/tester/sentinel
+             test ! -e /root/after-snapshot
+             pacman -Q | cmp - /probe/after
+             pacman -Qkk ayusos-control-center
+             test ! -e /etc/pacman.conf.pacnew
+             echo SNAPSHOT_BOOT_PASS
+             exit 0
+          fi
+          pacman -Q ayusos-control-center | tee /root/base
+          bash -x /root/fixture.sh
+          user mkdir -p /home/tester/.config/autostart /home/tester/.local/state/arch-update
+              cat >/home/tester/.config/autostart/lab.desktop <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Desktop checks
+          Exec=/run/desktop/wayland.sh
+          DESKTOP
+              cat > /home/tester/.bash_profile <<'LOGIN'
+          if [[ $(tty) == /dev/tty1 ]]; then
+              export XDG_SESSION_TYPE=wayland LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+              exec /usr/bin/startplasma-wayland >>/run/desktop/plasma.log 2>&1
+          fi
+          LOGIN
+          systemctl is-enabled --global arch-update.timer || :
+          install -d -o tester -g tester /run/desktop
+          systemctl start cups.service
+          modprobe uinput
+          ydotoold --socket-path=/run/lab-input --socket-own="$(id -u tester):$(id -g tester)" --socket-perm=0600 >/run/input-log 2>&1 &
+          install -m600 -o tester /dev/null /run/desktop/credential
+          openssl rand -hex 18 | tr -d "\n" >/run/desktop/credential
+          { printf "tester:"; cat /run/desktop/credential; echo; } | chpasswd
+          install -m755 /root/{center.py,wayland.sh} /run/desktop
+          mkdir -p /run/systemd/system/getty@tty1.service.d
+          cat >/run/systemd/system/getty@tty1.service.d/test.conf <<'UNIT'
+          [Service]
+          ExecStart=
+          ExecStart=-/usr/bin/agetty --autologin tester --noclear %I linux
+          Restart=no
+          UNIT
+          systemctl daemon-reload
+          systemctl stop "user@$(id -u tester).service"
+
+          touch /run/desktop/output
+          chown tester:tester /run/desktop/output
+          systemctl restart getty@tty1
+          tail -n +1 -F /run/desktop/output &
+          for i in {1..370}; do [[ -f /run/desktop/done || -f /run/desktop/ui-ready ]] && break; sleep 1; done
+          tail -25 /run/desktop/plasma.log || :
+          cat /run/desktop/output
+          grep -Fxq UI_DONE /run/desktop/output
+          cd /probe
+          for file in *.anterior *.pacnew;do
+              cmp "$file" "/var/lib/ayusos/config-revisions/$file-$(sha256sum "$file"|cut -d' ' -f1)"
+          done
+          grep -Fx CheckSpace /etc/pacman.conf
+          grep -Fx '[ayusos]' /etc/pacman.conf
+          pacman-conf --repo-list |cmp - repos.before
+          pacman-conf |grep SigLevel|cmp - signatures.before
+          for m in cachyos{,-v3,-v4}-mirrorlist; do
+              f=/etc/pacman.d/$m
+              grep -Fx "# $(cat "$m.disabled")" "$f"
+              grep -Fx '# mi orden' "$f"
+              first=$(grep -m1 '^Server = https://' "$f")
+              grep -Fx "$first" "$m.pacnew"
+              if [[ $m != cachyos-v4-mirrorlist ]]; then
+                  grep -Fx 'Server = https://custom.example.invalid/$arch/$repo' "$f"
+              fi
+          done
+          mkdir db
+          cat >verified.conf <<'END'
+          [options]
+          Architecture = auto
+          SigLevel = Required TrustedOnly
+          [cachyos]
+          Include = /etc/pacman.d/cachyos-mirrorlist
+          [cachyos-v3]
+          Include = /etc/pacman.d/cachyos-v3-mirrorlist
+          [cachyos-v4]
+          Include = /etc/pacman.d/cachyos-v4-mirrorlist
+          END
+          pacman --config verified.conf --dbpath /probe/db -Sy
+          pacman --config verified.conf --dbpath /probe/db -Si cachyos/cachyos-mirrorlist
+          echo THREE_SIGNED_DATABASES_PASS
+          pacman --config probe.conf -Syu --noconfirm
+          pacman -Q |cmp - after
+          test ! -e /var/lib/pacman/db.lck
+          test "$(find /var/cache/pacman/pkg -name 'ayuslab-*'|wc -l)" = 3
+          snapper --no-dbus -c root create-config /
+          num=$(snapper --no-dbus -c root create -p -d '2.1 validated')
+          touch /root/after-snapshot
+          mount -o subvolid=5 /dev/vda2 /mnt
+          btrfs subvolume snapshot "/.snapshots/$num/snapshot" /mnt/restored
+          mv /mnt/@ /mnt/old-root
+          mv /mnt/restored /mnt/@
+          touch /boot/restore
+          sync
+          echo CONFIG_UI_PASS
+          ENDOFSCRIPT
+          cat >lab/wayland.sh <<'ENDOFSCRIPT'
+          #!/bin/bash
+          set -Eeuo pipefail
+          cd /run/desktop
+          exec >output 2>&1
+          trap 'touch done' EXIT
+          trap 'echo "FAIL $LINENO"; tail -18 center.log' ERR
+          test "$XDG_SESSION_TYPE" = wayland
+          export YDOTOOL_SOCKET=/run/lab-input
+          QT_QPA_PLATFORM=wayland ayusos-control-center >center.log 2>&1 &
+          click(){ python center.py "$@"; sleep 1; }
+          click 'Configuración pendiente'
+          click wait 'Pendientes · 4'
+          exec 8<>~/.local/state/arch-update/operation.lock
+          flock -n 8
+          click Comprobar
+          click wait ocupado
+          flock -u 8
+          click Comprobar
+          click wait 'Pendientes · 4'
+          click 'Revisar /etc/pacman.d/cachyos-v4-mirrorlist.pacnew'
+          click 'Más tarde'
+          sha256sum /etc/pacman.conf{,.pacnew} >check
+          click 'Revisar /etc/pacman.conf.pacnew'
+          click 'Aplicar solución recomendada'
+          click cancel-auth
+          click wait 'cancelada'
+          sha256sum -c check
+          echo CANCEL_PASS
+          click Comprobar
+          click wait 'Pendientes · 4'
+          for file in pacman.conf pacman.d/cachyos{,-v3,-v4}-mirrorlist; do
+              click "Revisar /etc/$file.pacnew"
+              click 'Aplicar solución recomendada'
+              click auth
+              click wait 'Solución aplicada'
+              test ! -e "/etc/$file.pacnew"
+          done
+          click wait 'Sin propuestas pendientes'
+          click Close
+          click Mantenimiento
+          click 'Dependencias huérfanas'
+          click Close
+          click 'Realizar mantenimiento'
+          click 'Confirmar limpieza'
+          click auth
+          click wait 'Limpieza completada'
+          echo UI_DONE
+          ENDOFSCRIPT
+          xorriso -osirrox on -indev official.iso -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
+          uuid=$(blkid -p -s UUID -o value official.iso)
+          test -n "$uuid"
+          tar -C lab -cf data.raw .
+          cp lab/live.sh bootstrap.raw
+          truncate -s %512 bootstrap.raw
+          truncate -s 24G system.raw
+          set -o pipefail
+          sudo timeout 17m qemu-system-x86_64 -pidfile live.pid -fw_cfg name=opt/io.systemd.credentials/systemd.extra-unit.b.service,file=tests/maint/live-bootstrap.service -enable-kvm -cpu host -m 6400 -smp 3 -no-reboot -display none -serial stdio -serial file:bootstrap.log -nic user,model=virtio-net-pci \
+            -kernel kernel -initrd initramfs -append "archisobasedir=arch archisosearchuuid=$uuid cow_spacesize=4G copytoram=n console=ttyS0 ayus_iso_lab systemd.mask=serial-getty@ttyS0.service systemd.mask=display-manager.service systemd.wants=b.service systemd.show_status=yes" \
+            -drive file=system.raw,format=raw,if=virtio -drive file=bootstrap.raw,format=raw,if=virtio,readonly=on \
+            -drive file=data.raw,format=raw,if=virtio,readonly=on -cdrom official.iso 2>&1 | tee serial.log &
+          pipe=$!
+          for i in {1..90}; do
+            if grep -qE '^ISO_LIVE_BOOT|^LIVE_ERROR' bootstrap.log; then break; fi
+            kill -0 "$pipe" 2>/dev/null || break
+            sleep 1
+          done
+          if ! grep -q '^ISO_LIVE_BOOT' bootstrap.log; then
+            tail -25 bootstrap.log || :
+            echo "No bootstrap marker in 90 seconds"
+            if test -s live.pid && kill -0 "$pipe" 2>/dev/null; then sudo kill -TERM "$(sudo cat live.pid)"; fi
+            exit 1
+          fi
+          for i in {1..40}; do
+            if grep -qE '^PACSTRAP_START|^LIVE_ERROR' bootstrap.log || ! kill -0 "$pipe" 2>/dev/null; then break; fi
+            sleep 4
+          done
+          tail -40 bootstrap.log
+          if ! grep -q '^PACSTRAP_START' bootstrap.log; then
+            if kill -0 "$pipe" 2>/dev/null; then sudo kill -TERM "$(sudo cat live.pid)"; fi
+            exit 1
+          fi
+          wait "$pipe"
+          tail -40 bootstrap.log
+          grep -F ISO_DISK_INSTALLED bootstrap.log
+      - name: Boot installed UEFI system
+        run: |
+          set -o pipefail
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd lab/vars.fd
+          for boot in 1 2; do
+            sudo timeout 9m qemu-system-x86_64 -enable-kvm -cpu host -m 4608 -smp 2 -no-reboot -vga virtio -display none \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=lab/vars.fd -serial stdio -nic user,model=virtio-net-pci \
+            -drive file=system.raw,format=raw,if=virtio \
+            -drive file=packages.raw,format=raw,if=virtio,readonly=on | tee -a serial.log
+            if [[ $boot == 1 ]]; then grep -F CONFIG_UI_PASS serial.log; else grep -F SNAPSHOT_BOOT_PASS serial.log; fi
+          done
+          if grep -F 'error: command failed to execute correctly' serial.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evidence-${{ matrix.bootloader }}
+          name: serial-iso
           path: |
-            results/**/*.png
-            results/**/*.log
-            results/**/*.txt
-            results/**/*.mp4
-            machines/**/*.log
+            packages.log
+            provenance.log
+            serial.log
+            install.log
+            bootstrap.log
