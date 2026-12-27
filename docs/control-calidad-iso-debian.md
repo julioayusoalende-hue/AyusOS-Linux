@@ -20,3 +20,11 @@ Solo tras el visto bueno de todas las comprobaciones y la autorización del resp
 Un registro de LibreOffice conservado de una versión anterior era incompatible con el ejecutable actualizado. Comprobar la instalación del paquete no detectaba el problema. Desde 2.0.1, la construcción exige la coincidencia del registro global con la plantilla de la suite y la creación real de documentos; la validación gráfica de la candidata cubre también la primera apertura.
 
 La reparación de una instalación existente **no** debe restablecer todo LibreOffice ni borrar sus perfiles. El paquete identifica únicamente la configuración defectuosa conocida, guarda copia y conserva las configuraciones diferentes. No continuar a ciegas si una versión futura presenta otro fallo.
+
+## Evidencia de la 2.0.1
+
+- [Construcción y prueba de conversiones](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52034905895).
+- [Instalación real BIOS/UEFI, Writer y Calc, recuperación](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52038914341).
+- [Reparación real del paquete y protección de un registro diferente](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52035888789/job/160893098124).
+
+El código de validación está en `tests/debian-vm/`; para una nueva candidata, actualiza las expectativas de versión y ejecuta la prueba contra su artefacto exacto. Origen de la imagen 2.0.1: `020533968ff9ee887bd57b724185799550bb82e2`. SHA-256 `2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e`.
