@@ -1,4 +1,4 @@
-name: Documentar espejo SourceForge verificado de Debian 2.0.1
+name: Documentar espejo Internet Archive verificado de Debian 2.0.1
 on:
   push:
     branches: [ci/debian201-release-notes]
@@ -16,6 +16,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           gh api "repos/$GH_REPO/actions/runs/52042348203" --jq .conclusion | grep -Fx success
+          gh api "repos/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52054611254" --jq .conclusion | grep -Fx success
+          gh api "repos/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52054611254" --jq .head_sha | grep -Fx 2fdf3cc031a7d4bb8636723ed0266567c80798b4
           gh api "repos/$GH_REPO/git/ref/tags/v2.0.1" --jq .object.sha | grep -Fx 8e42a098a486fb552832d10b263294b3a6b9c3f8
           gh release view v2.0.1 --json isDraft,isPrerelease,assets | jq -e '(.isDraft|not) and (.isPrerelease|not) and (.assets|length)==5'
           gh release view v2.0.1 --json assets --jq '.assets | map({name,size,digest})' > before.json
@@ -23,13 +25,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           s=Path("original.md").read_text()
-          old="Las copias completas independientes en Internet Archive y SourceForge se enlazarán tras verificar su integridad."
-          new="**ISO completa en SourceForge:** [Descargar](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso) · [SHA-256 correspondiente](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso.sha256) · [Verificación de todos los bytes](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52042348203). La copia de Internet Archive se enlazará tras verificar su integridad."
-          if old in s:s=s.replace(old,new)
-          assert "ISO completa en SourceForge" in s and "52042348203" in s
+          old="La copia de Internet Archive se enlazará tras verificar su integridad."
+          new="**ISO completa en Internet Archive (descarga principal):** [Descargar](https://archive.org/download/ayusos-linux-2.0.1-amd64-2b4c92fc38f8/AyusOS-Linux-2.0.1-amd64.iso) · [SHA-256 correspondiente](https://archive.org/download/ayusos-linux-2.0.1-amd64-2b4c92fc38f8/AyusOS-Linux-2.0.1-amd64.iso.sha256) · [Página del archivo](https://archive.org/details/ayusos-linux-2.0.1-amd64-2b4c92fc38f8) · [Verificación de todos los bytes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52054611254)."
+          if old in s:
+              s=s.replace(old,"").replace("**ISO completa en SourceForge:**",new+"\n\n**ISO completa en SourceForge:**")
+          assert "ISO completa en SourceForge" in s and "52042348203" in s and "52054611254" in s
           Path("notes.md").write_text(s)
           PY
           gh release edit v2.0.1 --notes-file notes.md --latest
           gh release view v2.0.1 --json assets --jq '.assets | map({name,size,digest})' | cmp before.json -
           gh release view v2.0.1 --json body --jq .body | grep -F '52042348203'
-          echo DEBIAN_201_SOURCEFORGE_NOTES_VERIFIED
+          gh release view v2.0.1 --json body --jq .body | grep -F '52054611254'
+          echo DEBIAN_201_ARCHIVE_NOTES_VERIFIED
