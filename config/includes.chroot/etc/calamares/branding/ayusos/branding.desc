@@ -7,10 +7,10 @@ windowPlacement: center
 strings:
     productName: AyusOS Linux
     shortProductName: AyusOS
-    version: "2.0.1"
-    shortVersion: "2.0.1"
-    versionedName: AyusOS Linux 2.0.1
-    shortVersionedName: AyusOS 2.0.1
+    version: "2.0.2"
+    shortVersion: "2.0.2"
+    versionedName: AyusOS Linux 2.0.2
+    shortVersionedName: AyusOS 2.0.2
     bootloaderEntryName: AyusOS
 images:
     productLogo: logo.png
