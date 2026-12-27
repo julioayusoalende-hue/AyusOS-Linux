@@ -5,7 +5,7 @@ pacman -Syu --noconfirm --needed base-devel qt6-base qt6-declarative qt6-svg kir
 useradd -m builder
 cd /home/builder
 cp -r /src center
-sed -i "s/^pkgrel=9$/pkgrel=9.$1/" center/PKGBUILD
+sed -i "s/^pkgrel=10$/pkgrel=10.$1/" center/PKGBUILD
 chown -R builder center /packages
 cd center
 runuser -u builder -- env PKGDEST=/packages makepkg --cleanbuild --noconfirm

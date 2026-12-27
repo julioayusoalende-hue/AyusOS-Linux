@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
 pkgver=1.0.0
-pkgrel=9
+pkgrel=10
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -17,7 +17,7 @@ optdepends=('ghostty: terminal para Actualizaciones'
             'btop: monitor alternativo en Ghostty'
             'kinfocenter: información del equipo')
 options=(!debug)
-source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp doctor.py desktop_backup.py test_doctor.py ayusos-maintenance.service ayusos-maintenance.timer 03-ayusos-kernel.hook resources.py test_resources.py)
+source=(main.cpp Main.qml control.svg resources.qrc build.sh org.ayusos.controlcenter.desktop ayusos-control-center.menu repos.py test_repos.py ayusos.pub ayusos.conf Snapshots.h snapshots.py test_snapshots.py Maintenance.h maintenance.py test_maintenance.py Appearance.h appearance.py profile.ini launchers.ini test_appearance.py Health.h health.py test_health.py test_fonts.cpp doctor.py desktop_backup.py test_doctor.py ayusos-maintenance.service ayusos-maintenance.timer 03-ayusos-kernel.hook resources.py test_resources.py upkeep.py test_upkeep.py ayusos-maintenance-full.service)
 
 build() {
     gpg --dearmor < ayusos.pub > key.gpg
@@ -29,6 +29,7 @@ check() {
     python3 -B test_snapshots.py
     python3 -B test_maintenance.py
     python3 -B test_resources.py
+    python3 -B test_upkeep.py
     python3 -B test_appearance.py
     python3 -B test_health.py
     python3 -B test_doctor.py
@@ -42,9 +43,9 @@ check() {
 }
 
 package() {
-    install -Dm755 resources.py doctor.py desktop_backup.py repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
+    install -Dm755 upkeep.py resources.py doctor.py desktop_backup.py repos.py snapshots.py maintenance.py appearance.py health.py -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm644 03-ayusos-kernel.hook -t "$pkgdir/usr/share/libalpm/hooks/"
-    install -Dm644 ayusos-maintenance.service ayusos-maintenance.timer -t "$pkgdir/usr/lib/systemd/system/"
+    install -Dm644 ayusos-maintenance-full.service ayusos-maintenance.service ayusos-maintenance.timer -t "$pkgdir/usr/lib/systemd/system/"
     install -Dm644 key.gpg ayusos.conf profile.ini launchers.ini -t "$pkgdir/usr/lib/ayusos-control-center/"
     install -Dm755 ayusos-control-center "$pkgdir/usr/bin/ayusos-control-center"
     install -Dm644 control.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.ayusos.controlcenter.svg"
@@ -52,7 +53,7 @@ package() {
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
 sha256sums=('5c77bb175e6594f547dea30fa2d7c371aebaf6e5014253418354d1e4c31c4686'
-            'faa190a9af32c68a72744f55f83ee2a571f423d41cc3e6c55396cb8ee63722f9'
+            'afdf49e69655ed549c2556d84af91536bdcb707e3506bc89a80603cb7cfc8475'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'
@@ -65,8 +66,8 @@ sha256sums=('5c77bb175e6594f547dea30fa2d7c371aebaf6e5014253418354d1e4c31c4686'
             'f5411e70f2dccb6a40591830b7c1104eb1d7e6aa5f231b83d0e94e55481731de'
             'd5925e4aded2750907817f5e2633cc91777b2a2540192492130b5a994fde3b64'
             '2df39fd74a6e7751a8b2c0a50d64512123ecd5d3cfd38a2122516154153a5ad8'
-            'a3bbc92f2d19a34ba8e1e34238cb352c967b98be02dbef18e985a3cc1a772754'
-            'fe5f92a670cfac20d75f8965af9d5edf941abae2161cc153ea3ff749cdbdbc52'
+            '2cb7782cf7fcf6189e5665d2648bc613b2351dc82ce13235fce01143fb3ceadb'
+            'eeeb8636d29eeda834ccff88d15899916511adce2da6322b7ad2bd60c3d3b543'
             'c23c49f19c3d0eff5a119a0949f24a53d5933155401027e95b67b14f07b8bcd7'
             'a60746b11a65d2547e443c9aedc7dfd2334ff71933a0407bc24643c0190176cd'
             'fdd337b344b1b3b9e74eb14b56c6cb38a2c5a5aeb441fb0c50f1660237d84db1'
@@ -80,8 +81,11 @@ sha256sums=('5c77bb175e6594f547dea30fa2d7c371aebaf6e5014253418354d1e4c31c4686'
             '377d9dbc12b229a85c4865a96d2c43c2e99fabe5c1d84a126c96a70e3097b047'
             'deae9d3817937311b4b6bf0617ba2a9add1f1b3201467feb9433f9c554dd28bf'
             '2b3c6203d38715f90942162c87e1cea5780b48fbddbc526f20f2f0b429adb4b6'
-            '7f57c8257bdeb22b361d2ba4d02aac291122999a6c39b63c705f5712e54cf93f'
+            'fa77872e95fcf7708985110ccdf27938ac40062068dbc03debc5b6b51eb70b39'
             '8c4ba0419b405da6a507ea0d7af9dd04c9780920d8ed39c7d6f997846bf81ecd'
             '4616d9d1128abf8ac5aad8f06c331d731c7a88aa38c12267765ccc5869233227'
-            '19034c64f57bc580b7e64bd6ee4f9db754d988d36310068f040e846db606ec2f'
-            'c2e99124e300bb3205bc6f6ef232b8035f1801158c50f351039cf26608e24150')
+            '621f5b70d4eecfd526d75f8531091b3c0f7b20aaba8fb167adcc6417f1a49ae7'
+            'c2e99124e300bb3205bc6f6ef232b8035f1801158c50f351039cf26608e24150'
+            '325bbed79a1d51c1f05387026618d2998f6aefbbb8e8946ef16cdc457bb710f9'
+            'b9431f7b04d46de0398d0429cc7176385ffc014f9ef6c78908a0eb345b6314d6'
+            '5547af214cd60d2b73565fb64c91f835e8b5825072f10c4b0b53b19f89cdaecd')

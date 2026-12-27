@@ -107,6 +107,9 @@ def select_row(scope, token, name):
 
 
 def remove_native(token, name):
+    row = select_row("pacman",token,name)
+    if query(PAC,"-Rp","--print-format","%n %v","--",name) != [row["label"]]:
+        raise ValueError("Pacman propone otra selección.")
     # Pacman holds libalpm's transaction lock at its final confirmation.
     # Refuse group/provider questions and unexpected prompts. Never answer twice.
     with sp.Popen([PAC, '--color', 'never', '-R', '--', name], stdin=sp.PIPE,

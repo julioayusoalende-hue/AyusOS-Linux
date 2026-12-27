@@ -44,17 +44,44 @@ touch /run/desktop/output
 chown tester:tester /run/desktop/output
 systemctl restart getty@tty1
 tail -n +1 -F /run/desktop/output &
-for i in {1..370}; do [[ -f /run/desktop/done ]] && break; sleep 1; done
+for i in {1..370}; do [[ -f /run/desktop/done || -f /run/desktop/ui-ready ]] && break; sleep 1; done
 tail -25 /run/desktop/plasma.log || :
 cat /run/desktop/output
 grep -Fxq UI_DONE /run/desktop/output
-test ! -e /opt/aaa-unused
-pacman -Q aaa-explicit aaa-consumer aaa-needed
-pacman -Dk
+cat /var/lib/ayusos-maintenance/historial
+test -e /etc/ayusos-maintenance-owner
+test ! -e /usr/bin/tree
+pacman -Q nano
+test "$(find /var/cache/pacman/pkg -name 'ayuslab-*'|wc -l)" = 3
 flatpak --system info org.ayusos.Pinned
 if flatpak --system info org.ayusos.Unused; then exit 1; fi
-loginctl terminate-user tester
-sleep 2
-pacman -Syu --noconfirm ayusos-testing/ayusos-control-center
-pacman -Q ayusos-control-center | diff - /root/base
+# Restore the dependency from the verified archive and repeat the cycle.
+pacman -U --asdeps --noconfirm /var/lib/ayusos-maintenance/pacman/tree-*.zst
+pacman -Q tree
+for scope in system user; do
+    fp=(flatpak --system)
+    if [[ $scope == user ]]; then fp=(user dbus-run-session -- flatpak --user); fi
+    "${fp[@]}" install --noninteractive --bundle /probe/org.ayusos.Unused.flatpak
+    "${fp[@]}" pin --remove runtime/org.ayusos.Unused/x86_64/stable
+done
+for n in 1 2; do echo cache >/var/cache/pacman/pkg/ayuslab-$n-1-any.pkg.tar.zst; done
+exec 8<>/home/tester/.local/state/arch-update/operation.lock
+flock -n 8
+systemctl start ayusos-maintenance.service
+sleep 5
+pacman -Q tree
+test -f /var/cache/pacman/pkg/ayuslab-1-1-any.pkg.tar.zst
+flock -u 8
+echo WEEKLY_BUSY_PASS
+systemctl reset-failed ayusos-maintenance-full.service || :
+systemctl restart ayusos-maintenance-full.service || { journalctl -u ayusos-maintenance-full.service; exit 1; }
+cat /var/lib/ayusos-maintenance/historial
+test ! -e /usr/bin/tree
+test ! -e /var/cache/pacman/pkg/ayuslab-1-1-any.pkg.tar.zst
+if flatpak --system info org.ayusos.Unused; then exit 1; fi
+flatpak --system info org.ayusos.Pinned
+touch /run/weekly-ok
+for i in {1..20}; do test ! -e /run/desktop/done || break; sleep 1; done
+grep PERSONAL_PASS /run/desktop/output
+pacman -Dk
 echo MAINTENANCE_UI_PASS

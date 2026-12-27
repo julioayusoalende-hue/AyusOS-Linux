@@ -10,25 +10,33 @@ QT_QPA_PLATFORM=wayland ayusos-control-center >center.log 2>&1 &
 click(){ python center.py "$@"; sleep 1; }
 click Mantenimiento
 click 'Dependencias huérfanas'
-click aaa-unused
+click tree
 click Cancel
-test -f /opt/aaa-unused
-click aaa-unused
-click OK
-click auth
-click wait 'Retirada verificada'
+pacman -Q tree
 click Close
-for scope in usuario sistema; do
-    click "Flatpak del $scope"
-    click runtime/org.ayusos.Unused
-    click OK
-    if [[ $scope == sistema ]]; then click auth; fi
-    click wait 'Retirada verificada'
-    click Close
-done
+click 'Realizar mantenimiento'
+click wait 'Confirmar limpieza'
+click Close
+pacman -Q tree
+click 'Realizar mantenimiento'
+click 'Confirmar limpieza'
+click auth
+click wait 'retirados'
+click Close
+! pacman -Q tree || exit 1
 flatpak --user info org.ayusos.Pinned
 if flatpak --user info org.ayusos.Unused; then exit 1; fi
-click Servicios
-click cups.service
-click Cancel
+click 'Programación semanal'
+click 'Solo caché'
+click 'Limpieza completa'
+click OK
+click auth
+click wait 'Programación guardada'
 echo UI_DONE
+touch ui-ready
+for i in {1..160}; do test ! -e /run/weekly-ok || break; sleep 1; done
+test -e /run/weekly-ok
+flatpak --user info org.ayusos.Pinned
+if flatpak --user info org.ayusos.Unused; then exit 1; fi
+grep personal ~/.var/app/org.ayusos.Demo/data
+echo PERSONAL_PASS

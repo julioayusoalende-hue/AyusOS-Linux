@@ -1,7 +1,6 @@
 [Unit]
 Description=Mantenimiento de la caché de AyusOS
 ConditionPathExists=!/run/archiso/bootmnt
-ConditionPathExists=!/var/lib/pacman/db.lck
 
 [Service]
 Type=oneshot

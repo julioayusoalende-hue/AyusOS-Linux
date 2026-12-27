@@ -146,6 +146,9 @@ if __name__=='__main__':
     try:
         args=sys.argv[1:]
         if args == ['scheduled'] and os.geteuid()==0:
+            if Path("/etc/ayusos-maintenance-owner").exists():
+                sp.run(["/usr/bin/systemctl","--no-block","start","ayusos-maintenance-full.service"],check=True)
+                sys.exit(0)
             scan=execute(['scan'])
             print(json.dumps(execute(['clean',scan['token']]) if scan['token'] else scan['note']))
         else:

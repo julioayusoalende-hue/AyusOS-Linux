@@ -243,16 +243,65 @@ C.ApplicationWindow {
     C.Dialog {
         id: schedule
         anchors.centerIn: parent
-        width: Math.min(480,win.width-40)
+        width: Math.min(520,win.width-40)
         modal: true
         title: "Mantenimiento semanal"
         standardButtons: C.Dialog.Cancel | C.Dialog.Ok
-        contentItem: C.Label {
-            wrapMode: Text.Wrap
-            text: health.scheduled ? "¿Desactivar la limpieza semanal de Pacman?" :
-                "¿Activar la limpieza de la caché cada domingo entre las 12:00 y las 12:30? Si el equipo está apagado se ejecutará al arrancar. Se conservan las tres últimas versiones y la instalada. No se eliminan aplicaciones."
+        onOpened: choice.currentIndex=maintenance.program
+        contentItem: ColumnLayout {
+            C.ComboBox {
+                id: choice
+                Layout.fillWidth: true
+                model: ["Desactivado","Solo caché de Pacman","Limpieza completa"]
+            }
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: choice.currentIndex===0 ? "Se detendrá la programación del equipo." :
+                    "Cada domingo entre las 12:00 y las 12:30. Si el equipo está apagado, se intentará al arrancar. Se conservan las tres últimas versiones y la instalada." +
+                    (choice.currentIndex===2 ? "\n\nAutorizas también retirar dependencias huérfanas y componentes Flatpak sin uso del sistema y de tu cuenta. Un script personal podría necesitar una dependencia. Solo se retirarán elementos con recuperación verificada. Se necesita tu sesión iniciada. No se reiniciará nada." : "")
+            }
         }
-        onAccepted: health.perform(health.scheduled ? "disable" : "enable","")
+        onAccepted: maintenance.combine(choice.currentIndex)
+    }
+    C.Dialog {
+        id: combined
+        anchors.centerIn: parent
+        width: Math.min(560,win.width-32)
+        height: Math.min(540,win.height-32)
+        title: "Realizar mantenimiento"
+        modal: true
+        standardButtons: C.Dialog.Close
+        onOpened: maintenance.combine(-1)
+        contentItem: ColumnLayout {
+            C.ProgressBar { Layout.fillWidth: true; indeterminate: true; visible: maintenance.busy }
+            C.Label { textFormat: Text.PlainText; text: maintenance.data.note || ""; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            C.Label {
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                visible: listAll.count>0
+                text: "Tamaño estimado: "+cleaning.sizeText(maintenance.data.size)+". Las copias de recuperación también ocupan espacio."
+            }
+            ListView {
+                id: listAll
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                model: maintenance.data.scope===5 ? (maintenance.data.rows || []) : []
+                C.ScrollBar.vertical: C.ScrollBar {}
+                delegate: C.Label {
+                    required property var modelData
+                    width: ListView.view.width
+                    text: modelData.label; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere
+                }
+            }
+            C.Label {
+                Layout.fillWidth: true; wrapMode: Text.Wrap; visible: listAll.count>0
+                text: "Se retirarán los elementos verificados. Los scripts personales pueden necesitar dependencias. Para elegir por separado, vuelve a Mantenimiento. No se borrarán aplicaciones Flatpak ni datos personales."
+            }
+            C.Button {
+                text: "Confirmar limpieza"; highlighted: true
+                visible: listAll.count>0; enabled: !maintenance.busy
+                onClicked: maintenance.combine(-2)
+            }
+        }
     }
     C.Dialog {
         id: looks
@@ -348,7 +397,9 @@ C.ApplicationWindow {
         standardButtons: C.Dialog.Close
         contentItem: ColumnLayout {
             spacing: 10
-            C.Label { text: "Solo la caché admite limpieza semanal opcional."; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            C.Button { text: "Realizar mantenimiento"; highlighted: true; Layout.fillWidth: true; enabled: !maintenance.busy; onClicked: combined.open() }
+            C.Button { text: "Programación semanal · "+["Desactivada","Solo caché","Completa"][maintenance.program]; visible: maintenance.installed; Layout.fillWidth: true; enabled: !maintenance.busy; onClicked: schedule.open() }
+            C.Label { text: maintenance.data.note || ""; visible: maintenance.data.scope===6; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText }
             C.Button { Layout.fillWidth: true; text: "Caché de Pacman"; enabled: !maintenance.busy; onClicked: cleaning.open() }
             Repeater {
                 model: ["Dependencias huérfanas", "Flatpak del usuario", "Flatpak del sistema", "Servicios"]
@@ -515,7 +566,7 @@ C.ApplicationWindow {
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
-                C.Button { visible: health.canSync; text: health.scheduled ? "Desactivar limpieza semanal…" : "Programar limpieza…"; enabled: !health.busy && !maintenance.busy; onClicked: schedule.open() }
+                C.Button { visible: maintenance.installed; text: "Programación semanal…"; enabled: !health.busy && !maintenance.busy; onClicked: schedule.open() }
                 C.Button { text: "Analizar de nuevo"; enabled: !maintenance.busy; onClicked: maintenance.request(false) }
                 C.Button {
                     text: "Limpiar caché…"

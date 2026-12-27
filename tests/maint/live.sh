@@ -14,7 +14,6 @@ cd /lab
 tar xf /dev/vdc
 systemctl start NetworkManager
 for i in {1..45}; do getent hosts raw.githubusercontent.com && break; sleep 1; done
-curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/df6f5766361cd996b71cffb9112d888bc09e4db4/branding/packages/ayusos.asc >key.asc
 test "$(gpg --batch --with-colons --show-keys key.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
 timeout -k 5 90 systemctl start pacman-init.service || { journalctl -u pacman-init.service --no-pager | tail -30; false; }
 systemctl is-active pacman-init.service
@@ -29,9 +28,9 @@ Architecture = auto
 SigLevel = Required DatabaseOptional TrustedOnly
 LocalFileSigLevel = Required TrustedOnly
 ParallelDownloads = 5
-[ayusos-testing]
+[ayusos]
 SigLevel = PackageRequired DatabaseRequired TrustedOnly
-Server = https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/b99b5aa77ec118379e7b40af91f58c89c949ea85/$arch
+Server = file:///lab/stable
 [cachyos]
 Include = /etc/pacman.d/cachyos-mirrorlist
 [core]
@@ -40,11 +39,6 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 CONF
 cp /tmp/original.conf /etc/pacman.conf
-cat >>/etc/pacman.conf <<'CONF'
-[ayusos]
-SigLevel = PackageRequired DatabaseRequired TrustedOnly
-Server = https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/910ca02ade84789579da90ae65d36c302a6de2f4/$arch
-CONF
 parted -s /dev/vda mklabel gpt mkpart ESP fat32 1MiB 1025MiB set 1 esp on mkpart root 1025MiB 100%
 udevadm settle
 loop=/dev/vda
@@ -67,8 +61,8 @@ mkdir "$root/boot"
 mount "${loop}1" "$root/boot"
 echo PACSTRAP_START
 pacstrap -C /etc/pacman.conf "$root" base base-devel linux mkinitcpio btrfs-progs e2fsprogs sudo snapper snap-pac \
-    ayusos-branding ayusos-control-center ayusos-apps limine-editor ayusos-testing/limine-snapper-sync cachyos-keyring "$loader" \
-    ydotool polkit-kde-agent python-gobject at-spi2-core cups plasma-desktop plasma-workspace kwin mesa xorg-xwayland archlinux-contrib git paru ostree xdotool imagemagick tesseract tesseract-data-eng polkit-gnome qt6-base qt6-declarative qt6-svg appstream-qt flatpak pacman-contrib xorg-server-xvfb xorg-xauth ttf-dejavu
+    ayusos-branding ayusos-control-center ayusos-apps limine-editor ayusos/limine-snapper-sync cachyos-keyring "$loader" \
+    ed tree nano libnotify ydotool polkit-kde-agent python-gobject at-spi2-core cups plasma-desktop plasma-workspace kwin mesa xorg-xwayland archlinux-contrib git paru ostree xdotool imagemagick tesseract tesseract-data-eng polkit-gnome qt6-base qt6-declarative qt6-svg appstream-qt flatpak pacman-contrib xorg-server-xvfb xorg-xauth ttf-dejavu
 # The builder has no udev database for loop partitions. Read the on-disk
 # UUIDs directly and never copy host device names into an installed guest.
 esp_uuid=$(blkid -p -s UUID -o value "${loop}1")
@@ -84,7 +78,7 @@ cmp /tmp/ayusos.gpg "$root/usr/lib/ayusos-control-center/key.gpg"
 install -Dm644 /tmp/ayusos.gpg "$root/usr/share/pacman/keyrings/ayusos.gpg"
 install -Dm644 "$root/usr/lib/ayusos-control-center/ayusos.conf" "$root/etc/pacman.d/ayusos.conf"
 cp /tmp/original.conf "$root/etc/pacman.conf"
-echo 'Include = /etc/pacman.d/ayusos.conf' >> "$root/etc/pacman.conf"
+mkdir -p "$root/lab"; cp -a stable "$root/lab/"
 cp /etc/pacman.d/{mirrorlist,cachyos-mirrorlist} "$root/etc/pacman.d/"
 cp iso-guest.sh "$root/root/guest.sh"
 cp center.py wayland.sh fixture.sh "$root/root/"

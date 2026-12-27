@@ -1,0 +1,16 @@
+[Unit]
+Description=Limpieza integral de AyusOS con autorización previa
+After=ayusos-maintenance.service
+ConditionPathExists=/etc/ayusos-maintenance-owner
+ConditionPathExists=!/run/archiso
+StartLimitIntervalSec=6h
+StartLimitBurst=3
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ayusos-control-center/upkeep.py weekly
+Restart=on-failure
+RestartSec=30min
+TimeoutStartSec=45min
+KillMode=mixed
+Nice=15
+IOSchedulingClass=idle

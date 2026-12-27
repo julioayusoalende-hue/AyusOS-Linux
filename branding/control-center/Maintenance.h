@@ -1,5 +1,6 @@
 #pragma once
 #include <QObject>
+#include <QFileInfo>
 #include <QProcess>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -7,6 +8,8 @@
 class Maintenance : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantMap data READ data NOTIFY changed)
+    Q_PROPERTY(bool installed READ installed CONSTANT)
+    Q_PROPERTY(int program READ program NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     QProcess job;
     QVariantMap state;
@@ -53,6 +56,35 @@ public:
         emit changed();
         job.setProperty("scope",index==4 ? 3 : index);
         job.start("/usr/bin/python3",args);
+    }
+    bool installed() const { return !QFileInfo::exists("/run/archiso"); }
+    int program() const {
+        if (!QFileInfo::exists("/etc/systemd/system/timers.target.wants/ayusos-maintenance.timer")) return 0;
+        return QFileInfo::exists("/etc/ayusos-maintenance-owner") ? 2 : 1;
+    }
+    Q_INVOKABLE void combine(int action){
+        if(running || action < -2 || action > 2) return;
+        const QString path="/usr/lib/ayusos-control-center/upkeep.py";
+        QStringList args;
+        if (action>=0) {
+            const QStringList options={"off","cache","full"};
+            args << path << "schedule" << options.at(action);
+        } else {
+            args << "-I" << path;
+            if (action==-1) args << "scan";
+            else {
+                auto plan=state.value("tokens").toMap();
+                if (plan.isEmpty() || state.value("scope").toInt()!=5) return;
+                args << "apply" << QString::fromUtf8(QJsonDocument::fromVariant(plan).toJson(QJsonDocument::Compact));
+            }
+        }
+        running=true;
+        state.clear();
+        state["note"]=action==-1 ? "Analizando…" : "Comprobando permisos y selección…";
+        state["scope"]=action>=0 ? 6 : 5;
+        job.setProperty("scope",action>=0 ? 6 : 5);
+        emit changed();
+        job.start(action>=0 ? "/usr/bin/pkexec" : "/usr/bin/python3",args);
     }
     Q_INVOKABLE void request(bool clean){
         auto token=state.value("token").toString();

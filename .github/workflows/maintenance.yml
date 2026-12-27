@@ -1,10 +1,10 @@
 name: Mantenimiento manual en Rolling
 on:
   push:
-    branches: [feature/maintenance-parity]
+    branches: [dev/maintenance-all]
 permissions:
   contents: read
-concurrency: maintenance-parity
+concurrency: maintenance-all
 jobs:
   guest:
     runs-on: ubuntu-24.04
@@ -46,8 +46,10 @@ jobs:
           exec > >(tee install.log) 2>&1
           test -c /dev/kvm
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso libarchive-tools
           mkdir lab
+          cp branding/packages/ayusos.asc lab/key.asc
+          bash tests/maint/stable-mirror.sh lab/key.asc lab/stable
           cp tests/maint/*.sh tests/maint/*.py lab/
           xorriso -osirrox on -indev official.iso -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
           uuid=$(blkid -p -s UUID -o value official.iso)
