@@ -27,6 +27,8 @@ SigLevel = Required TrustedOnly
 [maintenanceprobe]
 Server = file:///probe
 CONF
+cp /etc/pacman.conf /etc/pacman.conf.pacnew
+cp /etc/pacman.conf /probe/identical
 pacman --config probe.conf -Syu --noconfirm
 pacman -Q >after
 diff <(grep -v '^ayusos-control-center ' before) <(grep -v '^ayusos-control-center ' after)
@@ -35,6 +37,10 @@ pacman -Qkk ayusos-control-center
 systemctl daemon-reload
 systemctl is-enabled ayusos-maintenance.timer
 echo ONLY_CENTER_UPGRADED
+test ! -e /etc/pacman.conf.pacnew
+cmp /probe/identical /etc/pacman.conf
+cmp /probe/identical /var/lib/ayusos/config-revisions/pacman.conf.pacnew-$(sha256sum /probe/identical|cut -d" " -f1)
+echo UNATTENDED_IDENTICAL_PASS
 ls /usr/share/pacman/keyrings/
 pacman -Q pacman
 for x in pacman cachyos{,-v3,-v4}-mirrorlist; do
@@ -105,5 +111,47 @@ for row in rows:
 print('OFFLINE_AND_MISSING_PASS')
 PY
 unshare --net python3 -I negative.py
+sha256sum -c negative.check
+test ! -e /var/lib/pacman/db.lck
+python3 -I - <<'PY'
+from pathlib import Path
+import os, runpy, tempfile
+lib=Path('/usr/lib/ayusos-control-center')
+p=runpy.run_path(str(lib/'pending.py'))
+r=p['repair']
+mod=runpy.run_path('/usr/lib/ayusos/resolve-config.py')
+f=mod['files']
+m=runpy.run_path(str(lib/'maintenance.py'))
+with tempfile.TemporaryDirectory() as tmp:
+    folder=Path(tmp)
+    pkg,=Path('/var/cache/pacman/pkg').glob('cachyos-mirrorlist-*-any.pkg.tar.zst')
+    bad=folder/pkg.name
+    bad.write_bytes(pkg.read_bytes()+b'altered')
+    try:
+        r.signature(bad,Path(str(pkg)+'.sig'),'cachyos')
+    except ValueError as e:
+        assert 'Firma' in str(e)
+    else:
+        raise AssertionError('accepted corrupted package')
+    print('REJECT_CORRUPT_PASS')
+    fd=f.secure_dir('/etc')
+    pair=mod['pair'](fd,'pacman.conf')
+    plan=r.prepare(mod,'pacman.conf',pair,folder)
+    real=mod['validate_pacman']
+    def inject(path):
+        if path==Path('/etc/pacman.conf') and path.read_bytes()==plan[2]:
+            raise ValueError('forced validation failure')
+        return real(path)
+    mod['validate_pacman']=inject
+    with m['transaction']() as lock:
+        try:
+            r.commit(mod,fd,'pacman.conf',pair,plan,folder,lambda:m['check_lock'](lock))
+        except ValueError as e:
+            assert 'forced validation failure' in str(e)
+        else:
+            raise AssertionError('missing failure')
+    os.close(fd)
+print('INJECTED_ROLLBACK_PASS')
+PY
 sha256sum -c negative.check
 test ! -e /var/lib/pacman/db.lck

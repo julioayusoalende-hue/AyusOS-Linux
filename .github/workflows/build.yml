@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python desktop-file-utils ttf-dejavu git
+          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python python-gobject libnotify diffutils desktop-file-utils ttf-dejavu git
           useradd -m tester
           runuser -u tester -- bash tests/center-sources.sh
           runuser -u tester -- bash tests/center-repo-fixtures.sh

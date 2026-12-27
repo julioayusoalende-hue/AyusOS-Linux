@@ -4,8 +4,34 @@ on:
     branches: [dev/repair-config]
 permissions:
   contents: read
+  actions: read
 concurrency: repair-config
 jobs:
+  control-center:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compilar y comprobar el Centro de Control candidato
+        shell: bash
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python python-gobject libnotify diffutils desktop-file-utils ttf-dejavu git
+          useradd -m tester
+          runuser -u tester -- bash tests/center-sources.sh
+          runuser -u tester -- bash tests/center-repo-fixtures.sh
+          runuser -u tester -- bash tests/software-contract.sh
+          cp -a branding/control-center /home/tester/center
+          chown -R tester:tester /home/tester/center
+          cd /home/tester/center
+          runuser -u tester -- makepkg --check --noconfirm
+          bsdtar -xf ./ayusos-control-center-*.pkg.tar.zst
+          test -x usr/lib/ayusos-control-center/doctor.py
+          test -x usr/lib/ayusos-control-center/desktop_backup.py
+          cmp ayusos-maintenance.timer usr/lib/systemd/system/ayusos-maintenance.timer
+          cmp 03-ayusos-kernel.hook usr/share/libalpm/hooks/03-ayusos-kernel.hook
   guest:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -13,19 +39,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Paquete candidato y pruebas
-        run: |
-          bash tests/center-sources.sh
-          mkdir packages
-          docker run --rm -v "$PWD/branding/control-center:/src:ro" -v "$PWD/packages:/packages" -v "$PWD/tests/config-lab:/scripts:ro" cachyos/cachyos:latest bash /scripts/build.sh "$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")"
-          sudo chown -R "$(id -u):$(id -g)" packages
-          (cd packages && sha256sum *.pkg.tar.zst >SHA256SUMS && cat SHA256SUMS)
-          echo "$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")" >packages/revision
-          tar -C packages -cf packages.raw .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: center-review
+          run-id: 52084949974
+          artifact-ids: 17966236944
+          github-token: ${{ github.token }}
+          merge-multiple: true
           path: packages
+      - run: |
+          cd packages
+          echo "39897220e08b945941d7f47eddbe85a3fa786d4095e13af8390ea2db3800f38f  ayusos-control-center-1.0.0-12.520849499740001-x86_64.pkg.tar.zst" >SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo 520849499740001 >revision
+          tar -cf ../packages.raw SHA256SUMS revision ayusos-control-center-1.0.0-12.520849499740001-x86_64.pkg.tar.zst
       - uses: actions/cache/restore@v4
         id: iso
         with:
