@@ -65,8 +65,8 @@ jobs:
           bsdtar -xOf ayusos-apps-*.pkg.tar.zst usr/share/ayusos-software/build/version.tsv | grep -F 'ayusos-software|0.1.1'
           cd -
           printf '%s\n' flatpak paru >> branding/offline/packages
-          sed -i 's/base_apps+=(ayusos-apps /base_apps+=(ayusos-apps flatpak paru /' archiso/airootfs/usr/local/bin/ayusos-configure-calamares
-          grep -F 'ayusos-apps flatpak paru' archiso/airootfs/usr/local/bin/ayusos-configure-calamares
+          sed -i 's/base_apps+=(ayusos-apps ayusos-branding limine-editor /base_apps+=(ayusos-apps ayusos-branding limine-editor flatpak paru /' archiso/airootfs/usr/local/bin/ayusos-configure-calamares
+          grep -F 'ayusos-apps ayusos-branding limine-editor flatpak paru' archiso/airootfs/usr/local/bin/ayusos-configure-calamares
           sed -i 's/^iso_name=.*/iso_name="ayusos-rolling-2.1-TESTING"/;s/^iso_application=.*/iso_application="AyusOS Rolling 2.1 TESTING"/' archiso/profiledef.sh
           echo 'AyusOS Rolling 2.1 TESTING' >archiso/airootfs/etc/ayusos-testing
           sed -i '/^\s*menuentry /s/AyusOS Rolling/AyusOS Rolling 2.1 TESTING/' archiso/grub/*.cfg || true
@@ -157,7 +157,7 @@ jobs:
           for pkg in paru flatpak; do
             unsquashfs -cat /tmp/root.sfs opt/ayusos-offline/packages | grep -Fx "$pkg"
           done
-          unsquashfs -cat /tmp/root.sfs usr/local/bin/ayusos-configure-calamares | grep -F 'ayusos-apps flatpak paru'
+          unsquashfs -cat /tmp/root.sfs usr/local/bin/ayusos-configure-calamares | grep -F 'ayusos-apps ayusos-branding limine-editor flatpak paru'
           unsquashfs -cat /tmp/root.sfs etc/ayusos-testing
           while read -r pkg ver; do
             unsquashfs -cat /tmp/root.sfs "var/lib/pacman/local/$pkg-$ver/desc" | grep -Fx "$ver"
