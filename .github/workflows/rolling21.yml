@@ -71,6 +71,19 @@ jobs:
           sed -i '/^    sudo bash .*offline\/build.sh/i\    sed -i "s|/etc/pacman.d/ayusos.conf|/opt/locked.conf|" "$work_dir/archiso/pacman.conf"' util-iso.sh
           grep locked.conf util-iso.sh
           find testcases -type f | head -40
+          mkdir -p archiso/airootfs/usr/lib
+          archive=boost-libs-1.92.0-2-x86_64.pkg.tar.zst
+          for item in "$archive" "$archive.sig"; do
+            curl -fLsS --retry 3 --proto '=https' --proto-redir '=https' "https://archive.archlinux.org/packages/b/boost-libs/$item" -o "/tmp/$item"
+          done
+          pacman-key --verify "/tmp/$archive.sig" "/tmp/$archive"
+          sha256sum "/tmp/$archive"
+          test "$(pacman -Qp "/tmp/$archive")" = 'boost-libs 1.92.0-2'
+          bsdtar -xf "/tmp/$archive" -C archiso/airootfs usr/lib/libboost_python314.so.1.92.0
+          ldd archiso/airootfs/usr/lib/libboost_python314.so.1.92.0 | tee /tmp/boost.check
+          ! grep -F 'not found' /tmp/boost.check || exit 1
+          sed -i 's|/ayusos-rolling-$(date|/ayusos-rolling-2.1-TESTING-$(date|' util-iso.sh
+          sed -i "/^airootfs_image_tool_options=/cairootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '12' '-b' '1M')" archiso/profiledef.sh
           df -h .
       - name: Create build user
         id: user-archiso
