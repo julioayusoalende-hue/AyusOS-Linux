@@ -8,9 +8,11 @@
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
 
-**[Descargar AyusOS Linux 2.0 (amd64) · ISO completa en Internet Archive](https://archive.org/details/ayusos-linux-2.0-amd64-554888aca3a3)**
+**[Descargar AyusOS Linux 2.0.1 (amd64) · publicación estable](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1)**
 
-[Descarga directa de la ISO](https://archive.org/download/ayusos-linux-2.0-amd64-554888aca3a3/AyusOS-Linux-2.0-amd64.iso) · [SourceForge (ISO completa)](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso) · [GitHub (cuatro partes)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0) · [SHA-256](https://archive.org/download/ayusos-linux-2.0-amd64-554888aca3a3/AyusOS-Linux-2.0-amd64.iso.sha256)
+[GitHub (cuatro partes)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1) · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/AyusOS-Linux-2.0.1-amd64.iso.sha256) · [Reparación para sistemas instalados](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1-update)
+
+Las copias completas independientes de la 2.0.1 se enlazarán tras verificar su integridad.
 
 [Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
 
@@ -22,14 +24,20 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 ---
 
-## Novedades de AyusOS Linux 2.0
+## Novedades de AyusOS Linux 2.0.1
+
+- Corrección de LibreOffice: resuelve un registro global incompatible conservado durante la actualización de la suite. No es necesario reinstalar si ya tienes la 2.0.
+- La construcción comprueba obligatoriamente el arranque de LibreOffice y la creación real de documentos Writer y Calc.
+- La actualización firmada identifica únicamente el registro defectuoso conocido, crea una copia previa y conserva registros diferentes y preferencias personales.
+
+Se mantienen las novedades de la 2.0:
 
 - Debian 13.8 estable y seguridad actualizadas, GNOME 48.7 y kernel 6.12.122.
 - AiO Debian GUI 2.0.0 y Centro de Control integrados, con su repositorio APT firmado.
 - Instalador Calamares en español, teclado inicial español y zona horaria Europe/Madrid; Btrfs predeterminado.
 - Timeshift y AyusOS Recovery Live: selección del disco por UUID, confirmación explícita de la restauración y conservación de datos personales en las pruebas.
 
-La ISO exacta superó [11 pruebas de construcción](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51859767447) y [dos máquinas virtuales reales BIOS y UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51861030836), incluida la recuperación gráfica con dos destinos Btrfs. No se certifican todas las combinaciones de hardware ni otros sistemas de archivos. [Versiones anteriores](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases).
+La ISO 2.0.1 exacta superó [construcción y conversiones de LibreOffice](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52034905895) y [dos máquinas virtuales reales BIOS y UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52038914341), incluida la apertura de documentos Writer/Calc y la recuperación gráfica con dos destinos Btrfs. [Prueba del paquete de reparación](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52035888789/job/160893098124). No se certifican todas las combinaciones de hardware ni otros sistemas de archivos. [Versiones anteriores](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases).
 
 ## AyusOS en imágenes
 
@@ -52,13 +60,13 @@ La ISO exacta superó [11 pruebas de construcción](https://github.com/julioayus
 
 </details>
 
-*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión actual 2.0. En algunas se ve Kitty en el dock.*
+*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión actual 2.0.1. En algunas se ve Kitty en el dock.*
 
 ## Probar desde un USB
 
 Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz primero una copia de lo que haya en ella: **grabar la ISO borra todo el contenido del USB**.
 
-1. **Descarga AyusOS Linux 2.0** como ISO completa desde [Internet Archive](https://archive.org/download/ayusos-linux-2.0-amd64-554888aca3a3/AyusOS-Linux-2.0-amd64.iso) o [SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0-amd64-554888aca3a39c2d.iso) (4.898.357.248 bytes, sin unir partes) y comprueba su SHA-256: `554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f`. Como alternativa, la [publicación oficial en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0) incluye cuatro partes y su archivo SHA-256. Descarga las cuatro y el archivo SHA-256. En una terminal Bash, desde la misma carpeta, ejecuta `cat AyusOS-Linux-2.0-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. Ambas copias completas se han descargado íntegramente y verificado con el mismo SHA-256.
+1. **Descarga AyusOS Linux 2.0.1** desde la [publicación estable de GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1). La imagen tiene 4.898.357.248 bytes y su SHA-256 es `2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e`. Descarga las cuatro partes y el archivo SHA-256 en la misma carpeta. Ejecuta `cat AyusOS-Linux-2.0.1-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0.1-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0.1-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. Las copias completas en Internet Archive y SourceForge se verificarán y enlazarán. La ISO anterior 2.0 queda como [versión histórica](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0).
 2. **Graba la imagen en el USB.** En GNOME Discos, selecciona la memoria USB y usa **Restaurar imagen de disco** para elegir la ISO. En Windows puedes usar Rufus. Antes de confirmar, comprueba el nombre y la capacidad de la unidad elegida: debe ser el USB, no el disco interno. No basta con copiar el archivo `.iso` a la memoria.
 3. **Arranca desde el USB.** Reinicia con la memoria conectada y elígela en el menú de arranque del equipo. La tecla depende del fabricante; suele ser **F12**, **Esc** o **F9**.
 4. **Prueba el escritorio en modo Live.** Elige la opción de arranque Live para explorar GNOME sin instalar el sistema. Si solo quieres probarlo, no abras **Instalar AyusOS** (Calamares). Al terminar, apaga el equipo y retira el USB para volver a tu sistema habitual.
@@ -74,7 +82,7 @@ Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz
 
 ## AiO Debian GUI
 
-AyusOS 2.0 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS 2.0.0. La receta fija estas versiones y comprueba los SHA-256 exactos antes de incorporarlas al sistema Live. La aplicación reconoce AyusOS y utiliza el icono de la distribución en su interfaz.
+AyusOS 2.0.1 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS 2.0.0. La receta fija estas versiones y comprueba los SHA-256 exactos antes de incorporarlas al sistema Live. La aplicación reconoce AyusOS y utiliza el icono de la distribución en su interfaz.
 
 ![Vista de mantenimiento de AiO Debian GUI con las opciones de actualización y limpieza](https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/v1.1.6/docs/capturas/mantenimiento.png)
 
@@ -96,35 +104,41 @@ AyusOS 2.0 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS 2
 
 ## Actualizar instalaciones existentes
 
-El paso de AyusOS 1.5.1 a 2.0 se ha probado en Debian 13 con tres paquetes actualizados y ninguno retirado. AiO 2.0.0 y el paquete de versión `ayusos-release` 2.0 ya están disponibles en sus canales APT firmados. Si tienes AyusOS Debian 1.5.1, abre AiO y ejecuta la actualización habitual. También puedes hacerlo desde una terminal:
+**Si ya utilizas AyusOS 2.0, no reinstales.** Abre AiO Debian GUI → **Actualizar AyusOS → Comprobar actualizaciones** y acepta la 2.0.1 del canal APT firmado existente. La corrección repara LibreOffice y guarda una copia del registro defectuoso conocido.
+
+El paso desde 1.5.1 a 2.0 también se ha probado y el canal conserva las versiones anteriores. Puedes actualizar desde el gestor gráfico o ejecutar:
 
 ```bash
 sudo apt update
 sudo apt upgrade
 ```
 
-No hace falta reinstalar. El canal oficial v3 conserva la clave de firma original y el paquete 1.5.1. Si tu instalación antigua no detecta la actualización, consulta primero la [guía de mantenimiento Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian). No desactives la verificación de firmas. Los cambios del instalador Calamares se aplican a nuevas instalaciones.
+[Verificación pública del canal APT](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52043535126) · [Descarga directa de contingencia del DEB](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1-update).
+
+El canal oficial v3 conserva la clave de firma original. Si no detectas la actualización, consulta primero la [guía de mantenimiento Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian). No desactives la verificación de firmas. Los cambios del instalador Calamares se aplican a nuevas instalaciones.
 
 ## Construir la ISO
 
-Estas instrucciones construyen **AyusOS Linux 2.0** desde la etiqueta `v2.0`. La receta fija la ISO oficial Debian 13.8 Live GNOME y verifica su firma, actualiza paquetes desde Debian estable y seguridad y fija los paquetes AiO 2.0.0. Las actualizaciones de Debian posteriores pueden cambiar el resultado de una reconstrucción; para instalar la imagen exacta probada, usa la publicación oficial.
+Estas instrucciones construyen **AyusOS Linux 2.0.1** desde la etiqueta `v2.0.1`. La receta fija la ISO oficial Debian 13.8 Live GNOME y verifica su firma, actualiza paquetes desde Debian estable y seguridad y fija los paquetes AiO 2.0.0. Las actualizaciones de Debian posteriores pueden cambiar el resultado de una reconstrucción; para instalar la imagen exacta probada, usa la publicación oficial.
 
 Necesitas Debian 13 amd64, conexión a Internet, permisos de administrador y **al menos 22 GB libres**. En una carpeta donde todavía no exista `AyusOS-Linux`, ejecuta:
 
 ```bash
 sudo apt update
 sudo apt install git xorriso squashfs-tools curl gpgv debian-keyring python3 ca-certificates initramfs-tools-core
-git clone --branch v2.0 --depth 1 https://github.com/julioayusoalende-hue/AyusOS-Linux.git
+git clone --branch v2.0.1 --depth 1 https://github.com/julioayusoalende-hue/AyusOS-Linux.git
 cd AyusOS-Linux
 sudo ./construir.sh
-sha256sum -c AyusOS-Linux-2.0-amd64.iso.sha256
+sha256sum -c AyusOS-Linux-2.0.1-amd64.iso.sha256
 ```
 
-La imagen **AyusOS-Linux-2.0-amd64.iso** y su archivo SHA-256 quedan en el directorio del repositorio. La receta obtiene la versión del paquete `ayusos-release`, que en esta etiqueta es `2.0`.
+La imagen **AyusOS-Linux-2.0.1-amd64.iso** y su archivo SHA-256 quedan en el directorio del repositorio. La receta obtiene la versión del paquete `ayusos-release`, que en esta etiqueta es `2.0.1`.
 
-La rama `main` conserva documentación y recetas históricas: clona la etiqueta `v2.0` para utilizar el código de la versión 2.0. La versión anterior se conserva en `v1.5-recovery`.
+La rama `main` conserva documentación y recetas históricas: clona la etiqueta `v2.0.1` para utilizar el código de la versión 2.0.1. Las versiones anteriores se conservan en `v2.0` y `v1.5-recovery`.
 
 ### Referencias históricas
+
+[Control de calidad obligatorio de las ISO](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/v2.0.1/docs/control-calidad-iso-debian.md).
 
 Las recetas de las versiones 0.1 y 1.2 se conservan en el historial del repositorio. No corresponden al procedimiento de compilación de AyusOS 2.0. Las capturas de la galería corresponden a una prueba de la 1.3.
 
@@ -136,4 +150,4 @@ Las recetas de las versiones 0.1 y 1.2 se conservan en el historial del reposito
 
 ### Personalizar la imagen
 
-Para personalizar la versión 2.0, trabaja sobre la etiqueta `v2.0`. Consulta la [receta de remasterizado](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/v2.0/remaster/crear-iso-debian-gnome.sh), la [configuración de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v2.0/config) y el [paquete de versión](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v2.0/remaster/release).
+Para personalizar la versión 2.0.1, trabaja sobre la etiqueta `v2.0.1`. Consulta la [receta de remasterizado](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/v2.0.1/remaster/crear-iso-debian-gnome.sh), la [configuración de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v2.0.1/config) y el [paquete de versión](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v2.0.1/remaster/release).
