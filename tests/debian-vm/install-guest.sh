@@ -53,6 +53,17 @@ ldd /usr/lib/libreoffice/program/soffice.bin
 ldd /usr/lib/libreoffice/program/libvclplug_gtk3lo.so || :
 env | grep -E '^(LANG|LC_ALL|DISPLAY|WAYLAND_DISPLAY|SAL_USE_VCLPLUGIN|LD_LIBRARY_PATH|XDG_CURRENT_DESKTOP)=' || :
 test "$phase" = installed
+# Exact broken config first, then the same targeted repair given to Julio.
+target=/etc/libreoffice/registry/main.xcd
+default=/usr/lib/libreoffice/share/.registry/main.xcd
+printf '%s  %s\n' fda9a2f1bfa01c14b6e7793adf1a51779c2193dd6b2a443008612ada208d9461 "$target" | sha256sum -c
+printf '%s  %s\n' a2b502ba606366b1f8183f9ed7ab1abd4251f524b75259631f627c84f3e61a4a "$default" | sha256sum -c
+root install -d /var/backups/ayusos
+root cp -a --backup=numbered "$target" /var/backups/ayusos/libreoffice-main.xcd
+root install -m 644 "$default" "$target"
+cmp "$target" "$default"
+printf '%s  %s\n' fda9a2f1bfa01c14b6e7793adf1a51779c2193dd6b2a443008612ada208d9461 /var/backups/ayusos/libreoffice-main.xcd | sha256sum -c
+echo TARGETED_INSTALLED_REGISTRY_REPAIRED
 dir=$(mktemp -d)
 printf 'Prueba de apertura de Writer AyusOS Linux 2.0\n' >"$dir/prueba.txt"
 set +e
@@ -60,6 +71,8 @@ timeout 45 env -u LC_ALL LANG=es_ES.UTF-8 libreoffice "-env:UserInstallation=fil
 headless=$?
 set -e
 echo "INSTALLED_LIBREOFFICE_HEADLESS_RC=$headless"
+test "$headless" = 0
+test -s "$dir/prueba.pdf"
 ls -l "$dir"
 pgrep -a -u "$UID" soffice.bin || :
 env -u LC_ALL LANG=es_ES.UTF-8 libreoffice --writer >"$dir/default.log" 2>&1 &

@@ -1,7 +1,7 @@
-name: Reproducir LibreOffice en la instalación real de Debian 2.0
+name: Validar reparación puntual de LibreOffice en instalación real de Debian 2.0
 on:
   push:
-    branches: [ci/debian20-libreoffice-installed]
+    branches: [ci/debian20-libreoffice-repaired-vm]
 permissions:
   contents: read
   actions: read
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: libreoffice-installed-2.0-evidence
+          name: libreoffice-repaired-installed-2.0-evidence
           path: results/
           retention-days: 7
           if-no-files-found: ignore
