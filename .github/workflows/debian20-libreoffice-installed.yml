@@ -1,0 +1,47 @@
+name: Reproducir LibreOffice en la instalación real de Debian 2.0
+on:
+  push:
+    branches: [ci/debian20-libreoffice-installed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar KVM y herramientas de GUI
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -m py_compile tests/debian-vm/install-host.py
+          bash -n tests/debian-vm/install-guest.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          run-id: 51859767447
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Reconstruir y verificar la imagen publicada
+        run: |
+          set -Eeuo pipefail
+          cd candidate
+          iso=AyusOS-Linux-2.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          printf '%s  %s\n' 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f "$iso" | sha256sum --strict -c
+          rm -- "$iso".part-*
+      - name: Instalar con Calamares y abrir Writer desde GNOME
+        run: python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.0-amd64.iso uefi results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libreoffice-installed-2.0-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore

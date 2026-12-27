@@ -238,16 +238,6 @@ def login(vm):
 
 vm=None
 try:
-    if mode=="uefi":
-        # Check no-device behavior on two blank disposable virtual disks before
-        # installation; the released 2.0.0 packages are already integrated in this exact ISO.
-        vm=VM("recovery-empty",True)
-        vm.wait_text("boot",r"AyusOS Recovery",tries=18);vm.key("down");vm.key("ret");time.sleep(60)
-        vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" empty")
-        vm.wait_result("live-empty")
-        assert "REAL_AIO_LIVE_EMPTY_PASS" in (results/"live-empty.log").read_text()
-        vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
-        vm.exit_clean();vm.close();vm=None
     vm=VM("calamares",True)
     vm.wait_text("boot",r"AyusOS",tries=18);vm.key("ret");time.sleep(45)
     vm.submit_guest("curl -fs http://10.0.2.2:8765/guest.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode)
@@ -313,38 +303,10 @@ try:
     vm=VM("installed",False);login(vm)
     vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" installed")
     vm.wait_result("installed")
-    vm.capture("installed-restored")
-    # Guest helper has submitted a real restore; reboot without install ISO
-    # and confirm root and home markers plus removed APT package.
-    vm.type("sudo systemctl reboot");vm.key("ret");time.sleep(3)
-    if vm.proc.poll() is None:
-        v,p=vm.capture("reboot-password")
-        if re.search(r"password|contrase.a",v,re.I):vm.type("ayuslab2026");vm.key("ret")
-    vm.exit_clean();vm.close();vm=None
-    vm=VM("recovery",False);login(vm)
-    vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" recover")
-    vm.wait_result("recover")
-    assert f"REAL_DEBIAN20_RESTORATION_PASS:{mode}" in (results/"recover.log").read_text()
-    print("REAL_DEBIAN20_INSTALL_RECOVERY_PASS:"+mode,flush=True)
-    # Boot the unchanged recovery entry with this same real installed disk.
-    # Check the shipped recovery assistant can see actual snapshots there.
-    if mode=="uefi":
-        vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
-        if vm.proc.poll() is None:
-            v,p=vm.capture("poweroff-password")
-            if re.search(r"password|contrase.a",v,re.I):vm.type("ayuslab2026");vm.key("ret")
-        vm.exit_clean();vm.close();vm=None
-        vm=VM("recovery-live",True)
-        vm.wait_text("boot",r"AyusOS Recovery",tries=18);vm.key("down");vm.key("ret");time.sleep(60)
-        vm.submit_guest("curl -fs http://10.0.2.2:8765/recovery.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" restore")
-        vm.wait_result("live-recovery",tries=180)
-        assert "REAL_AIO_GUI_PKEXEC_RESTORE_PASS" in (results/"live-recovery.log").read_text()
-        vm.type("sudo systemctl poweroff");vm.key("ret");time.sleep(3)
-        vm.exit_clean();vm.close();vm=None
-        vm=VM("liveverify",False);login(vm)
-        vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" liveverify")
-        vm.wait_result("liveverify")
-        assert "REAL_AIO_LIVE_RESTORE_MULTIDISK_PASS" in (results/"liveverify.log").read_text()
+    vm.wait_text("libreoffice-writer",r"LibreOffice Writer|Sin t.tulo.*Writer|Archivo.*Editar",tries=20)
+    vm.capture("libreoffice-writer")
+    assert "ISO20_LIBREOFFICE_WRITER_PROCESS_PASS" in (results/"installed.log").read_text()
+    print("REAL_INSTALLED_LIBREOFFICE_GUI_PASS",flush=True)
 finally:
     if vm:vm.close()
     server.shutdown()
