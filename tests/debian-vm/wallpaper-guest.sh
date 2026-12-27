@@ -49,7 +49,21 @@ test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.0
 grep -Fx 'AYUSOS_VERSION="2.0.2"' /etc/os-release
 sha256sum -c /tmp/old-background.sha
 dconf dump /org/gnome/desktop/background/ | cmp /tmp/old-background.dconf -
-dconf dump /org/gnome/desktop/interface/ | cmp /tmp/old-interface.dconf -
+dconf dump /org/gnome/desktop/interface/ >/tmp/new-interface.dconf
+diff -u /tmp/old-interface.dconf /tmp/new-interface.dconf || true
+# GNOME may populate additional session keys after login; compare only
+# pre-existing explicit settings and separately require the chosen color scheme.
+python3 - <<'PY2'
+from pathlib import Path
+import configparser
+def read(name):
+    p=configparser.ConfigParser(interpolation=None);p.optionxform=str;p.read(name)
+    return {(section,k):v for section in p.sections() for k,v in p[section].items()}
+old=read("/tmp/old-interface.dconf");new=read("/tmp/new-interface.dconf")
+assert all(new.get(k)==v for k,v in old.items()),(old,new)
+print("PREEXISTING_INTERFACE_KEYS_PRESERVED")
+PY2
+test "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
 cmp /etc/libreoffice/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
 root dpkg --audit
 python3 - <<'PY'
