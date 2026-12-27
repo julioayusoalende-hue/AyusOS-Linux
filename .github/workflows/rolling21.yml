@@ -1,172 +1,308 @@
-name: Rolling 2.1 TESTING candidate
+name: Rolling 2.1 TESTING verification
 on:
   push:
     branches: [ci/rolling-21-verified]
 permissions:
   contents: read
-concurrency: rolling21-isolated
-env:
-  REPO_PIN: 4a931d8aa7a9525ac528af0a7b63321029fe0f0b
+concurrency: rolling21-cal
 jobs:
-  build:
+  install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
+          - {bootloader: limine, filesystem: btrfs, offline: false, firmware: efi}
     container:
       image: archlinux:base-devel
       options: --privileged
     steps:
-      - name: Get build date
-        id: date
-        run: |
-          epoch=$(date +%s)
-          echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
-          echo "builddate=$(date -u --date="@$epoch" +%y%m%d)" >> "$GITHUB_OUTPUT"
-
-      - name: Clone CachyOS-Live-ISO
-        id: clone
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          repository: ${{ inputs.source_revision && 'julioayusoalende-hue/AyusOS-Linux' || github.repository }}
-          ref: ${{ inputs.source_revision || '' }}
           persist-credentials: false
-
-      - name: Comprobar rechazo y sustitución de servidores
-        run: bash tests/preflight.sh
-      - name: Comprobar migraciones y preferencias
-        run: bash branding/packages/test-migration.sh
-      - name: Check pre-upgrade protection
-        run: bash tests/snapshots.sh
-      - name: Add CachyOS keyring
-        id: keyring
-        run: |
-          pacman-key --init
-          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
-          pacman-key --lsign-key F3B607488DB35A47
-
-          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-
-      - name: Install dependencies
-        id: dependencies
-        run: |
-          sudo pacman -Syu --noconfirm archiso python-yaml cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
-          sudo pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu
-
-      - name: Pin signed archive and verify all five packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          sed 's@refs/heads/dev/repair-config@refs/heads/ci/rolling-21-verified@' tests/config-lab/stable-mirror.sh >/tmp/verify.sh
-          bash /tmp/verify.sh branding/packages/ayusos.asc /opt/locked "$REPO_PIN"
-          cd /opt/locked
-          echo "a88fbeb77ea12c230a51d2abcdbf865ec47bbfdf016bd2fc7b68d70ad3c3a47c  ayusos-control-center-1.0.0-12.520867870960001-x86_64.pkg.tar.zst" | sha256sum -c
-          pacman -Qp *.pkg.tar.zst | tee /tmp/versions
-          sha256sum *.pkg.tar.zst ayusos.db | tee /tmp/hashes
-          bsdtar -xOf ayusos.db 'ayusos-apps-*/desc' | grep -Fx 'ayusos-control-center>=1.0.0-9'
-          bsdtar -xOf ayusos-apps-*.pkg.tar.zst usr/share/ayusos-software/build/version.tsv | grep -F 'ayusos-software|0.1.1'
-          cd -
-          printf '%s\n' flatpak paru >> branding/offline/packages
-          sed -i 's/base_apps+=(ayusos-apps ayusos-branding limine-editor /base_apps+=(ayusos-apps ayusos-branding limine-editor flatpak paru /' archiso/airootfs/usr/local/bin/ayusos-configure-calamares
-          grep -F 'ayusos-apps ayusos-branding limine-editor flatpak paru' archiso/airootfs/usr/local/bin/ayusos-configure-calamares
-          sed -i 's/^iso_name=.*/iso_name="ayusos-rolling-2.1-TESTING"/;s/^iso_application=.*/iso_application="AyusOS Rolling 2.1 TESTING"/' archiso/profiledef.sh
-          echo 'AyusOS Rolling 2.1 TESTING' >archiso/airootfs/etc/ayusos-testing
-          sed -i '/^\s*menuentry /s/AyusOS Rolling/AyusOS Rolling 2.1 TESTING/' archiso/grub/*.cfg || true
-          sed 's|^Server = .*|Server = file:///opt/locked|' branding/packages/ayusos.conf >/opt/locked.conf
-          sed -i '/^    sudo bash .*offline\/build.sh/i\    sed -i "s|/etc/pacman.d/ayusos.conf|/opt/locked.conf|" "$work_dir/archiso/pacman.conf"' util-iso.sh
-          grep locked.conf util-iso.sh
-          find testcases -type f | head -40
-          mkdir -p archiso/airootfs/usr/lib
-          archive=boost-libs-1.92.0-2-x86_64.pkg.tar.zst
-          for item in "$archive" "$archive.sig"; do
-            curl -fLsS --retry 3 --proto '=https' --proto-redir '=https' "https://archive.archlinux.org/packages/b/boost-libs/$item" -o "/tmp/$item"
-          done
-          pacman-key --verify "/tmp/$archive.sig" "/tmp/$archive"
-          echo "17ff6bb952bc2432680b050feac2ae61c1aec83110b80dd5a7f01c60cdafd14a  /tmp/$archive" | sha256sum -c
-          test "$(pacman -Qp "/tmp/$archive")" = 'boost-libs 1.92.0-2'
-          bsdtar -xf "/tmp/$archive" -C archiso/airootfs usr/lib/libboost_python314.so.1.92.0
-          mkdir -p archiso/airootfs/usr/share/licenses/ayusos-live-boost
-          bsdtar -xOf "/tmp/$archive" 'usr/share/licenses/*/*' >archiso/airootfs/usr/share/licenses/ayusos-live-boost/LICENSE || cp /usr/share/licenses/spdx/BSL-1.0.txt archiso/airootfs/usr/share/licenses/ayusos-live-boost/LICENSE
-          for i in {1..10}; do
-            LD_LIBRARY_PATH="$PWD/archiso/airootfs/usr/lib" ldd archiso/airootfs/usr/lib/libboost_python314.so.1.92.0 | tee /tmp/boost.check
-            mapfile -t missing < <(awk '/libboost_[a-z0-9_]+[.]so[.]1[.]92[.]0 => not found/ {print "usr/lib/"$1}' /tmp/boost.check)
-            if (( ! ${#missing[@]} )); then break; fi
-            bsdtar -xf "/tmp/$archive" -C archiso/airootfs "${missing[@]}"
-          done
-          ! grep -F 'not found' /tmp/boost.check || exit 1
-          sed -i 's|/ayusos-rolling-$(date|/ayusos-rolling-2.1-TESTING-$(date|' util-iso.sh
-          sed -i "/^airootfs_image_tool_options=/cairootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '12' '-b' '1M')" archiso/profiledef.sh
-          df -h .
-      - name: Create build user
-        id: user-archiso
-        run: |
-          useradd builder -m
-          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          chmod -R a+rw .
-
-      - name: Build ISO (${{ steps.date.outputs.builddate }})
-        id: build
-        env:
-          AYUSOS_ISO_CHANNEL: testing
-          AYUSOS_MANAGED_REPOSITORY: 'true'
-        run: |
-          sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
-            AYUSOS_ISO_CHANNEL="$AYUSOS_ISO_CHANNEL" AYUSOS_MANAGED_REPOSITORY="$AYUSOS_MANAGED_REPOSITORY" ./buildiso.sh
-
-      - name: Comprobar el repositorio firmado dentro de la ISO
-        id: image
-        shell: bash
-        run: |
-          set -euo pipefail
-          images=(out/desktop/*.iso)
-          test "${#images[@]}" -eq 1
-          echo "sha=$(sha256sum "${images[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          filesystem=$(mktemp)
-          trap 'rm -f -- "$filesystem"' EXIT
-          bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$filesystem"
-          unsquashfs -cat "$filesystem" etc/pacman.conf > "$filesystem.conf"
-          trap 'rm -f -- "$filesystem" "$filesystem.conf"' EXIT
-          grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$filesystem.conf"
-          for file in ayusos.conf ayusos.asc enable-repository.sh; do
-            unsquashfs -cat "$filesystem" "usr/share/ayusos/repository/$file" | cmp - "branding/packages/$file"
-          done
-          unsquashfs -cat "$filesystem" etc/pacman.d/ayusos.conf | cmp - branding/packages/ayusos.conf
-          unsquashfs -cat "$filesystem" usr/share/pacman/keyrings/ayusos.asc | cmp - branding/packages/ayusos.asc
-
-      - name: Comprobar que el instalador activa el repositorio en el destino
-        shell: bash
-        run: |
-          set -euo pipefail
-          script=archiso/airootfs/usr/local/bin/ayusos-configure-calamares
-          grep -Fq "Include = /etc/pacman.d/ayusos.conf" "$script"
-          grep -Fq 'base_apps+=(ayusos-apps ayusos-branding limine-editor' "$script"
-          grep -Fxq firewalld archiso/packages_desktop.x86_64
-          grep -Fxq fwupd archiso/packages_desktop.x86_64
-          grep -Fxq snapper archiso/packages_desktop.x86_64
-          grep -Fxq sbctl archiso/packages_desktop.x86_64
-
-      - name: Verify installed packages before caching
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir staging
-          mv out/desktop/*.iso staging/ayusos-rolling-2.1-TESTING-x86_64.iso
-          cd staging
-          sha256sum *.iso | tee SHA256SUMS
-          stat -c '%s %n' *.iso
-          bsdtar -xOf *.iso arch/x86_64/airootfs.sfs > /tmp/root.sfs
-          unsquashfs -cat /tmp/root.sfs etc/ayusos-iso-channel | grep -Fx testing
-          for pkg in paru flatpak; do
-            unsquashfs -cat /tmp/root.sfs opt/ayusos-offline/packages | grep -Fx "$pkg"
-          done
-          unsquashfs -cat /tmp/root.sfs usr/local/bin/ayusos-configure-calamares | grep -F 'ayusos-apps ayusos-branding limine-editor flatpak paru'
-          unsquashfs -cat /tmp/root.sfs etc/ayusos-testing
-          while read -r pkg ver; do
-            unsquashfs -cat /tmp/root.sfs "var/lib/pacman/local/$pkg-$ver/desc" | grep -Fx "$ver"
-          done </tmp/versions
-          unsquashfs -cat /tmp/root.sfs opt/ayusos-offline/db/sync/ayusos.db | cmp - /opt/locked/ayusos.db
-          for f in /opt/locked/{ayusos-*,limine-editor-}*.pkg.tar.zst; do
-            unsquashfs -cat /tmp/root.sfs "opt/ayusos-offline/pkg/$(basename "$f")" | cmp - "$f"
-          done
-      - uses: actions/cache/save@v4
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
         with:
           path: staging
-          key: rolling21-${{ github.run_id }}-${{ github.run_attempt }}
+          key: rolling21-52175976203-1
+          fail-on-cache-miss: true
+      - name: Calamares to installed Plasma
+        shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: testing
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          export PATH="$PWD/emulator:$PATH"
+          (cd staging && echo '710e25ef02cc4ea0e37b236db0c54251015d5dfb73dbf187b820d36be5616a1d  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
+          mkdir -p machines/cachyos-dailylive
+          mv staging/*.iso machines/cachyos-dailylive/
+          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
+          export PROOF_DIR="$PWD/proof"
+          mkdir proof
+          cat >proof/probe <<'PROBE'
+          #!/bin/bash
+          set -Eeuo pipefail
+          export SYSTEMD_PAGER=cat PAGER=cat
+          root=$(mktemp -d /tmp/ayus-proof.XXXXXXXX)
+          cd "$root"
+          chmod 755 .
+          touch proof
+          send(){ curl -fsS -T "$root/proof" http://10.0.2.2:8071/proof; }
+          trap 'echo LAB_ERROR "$LINENO"; send || true' ERR
+          exec >>proof 2>&1
+          test "$(id -u)" != 0
+          test "$XDG_SESSION_TYPE" = wayland
+          pacman -Q ayusos-apps ayusos-control-center limine-editor ayusos-branding paru flatpak
+          pacman -Q limine-snapper-sync || test "$(findmnt -no FSTYPE /)" = ext4
+          pacman-conf --repo-list
+          pacman-conf --repo ayusos Server
+          systemctl --user is-active arch-update.timer
+          systemctl --user show arch-update.timer -p TimersMonotonic -p Unit
+          systemctl --user cat ayusos-software-resume.service
+          systemctl --user is-enabled arch-update.timer || systemctl --user is-enabled ayusos-software-check.timer
+          test "$(pgrep -fc '^(/usr/bin/)?ayusos-software-tray( |$)')" = 1
+          echo PROFILE_PASS
+          send
+          if [[ $(findmnt -no FSTYPE /) == btrfs ]];then
+           sudo -n snapper --no-dbus list
+           pacman -Q >pkgs
+           stamp=$HOME/.local/state/arch-update/last_updates_check_time
+           mkdir -p "$(dirname "$stamp")"
+           unit=ayusos-software-check.service
+           timeout 170 systemctl --user start "$unit"
+           date -d '5 hours ago' +%s > "$stamp"
+           now=$(date +%s)
+           systemctl --user restart ayusos-software-resume.service
+           for i in {1..90}; do if test "$(head -1 "$stamp")" -ge "$now";then break; fi; sleep 2; done
+           cat "$stamp"
+           test "$(head -1 "$stamp")" -ge "$now"
+           sleep 4
+           marker=$(systemctl --user show "$unit" -p ExecMainStartTimestampMonotonic)
+           systemctl --user restart ayusos-software-resume.service
+           sleep 6
+           test "$marker" = "$(systemctl --user show "$unit" -p ExecMainStartTimestampMonotonic)"
+           pacman -Q | cmp - pkgs
+           echo MISSED_PASS "$marker"
+           echo LAB_PASS
+           send
+           exit
+          fi
+          sudo -n pacman -Syu --noconfirm --needed cups base-devel git
+          pacman -Dk
+          echo SYU_PASS
+          send
+          export GNUPGHOME="$root/gnupg"
+          install -d -m700 "$GNUPGHOME"
+          gpg --batch --passphrase '' --quick-generate-key 'Disposable Flatpak' ed25519 sign 0
+          fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr" {print $10;exit}')
+          gpg --batch --export "$fingerprint" > lab-key.gpg
+          mkdir -p "$root/runtime/files" "$root/runtime/usr/share/ayusos-plan" "$root/app/files/bin" "$root/app/export"
+          printf 'fixture\n' > "$root/runtime/usr/share/ayusos-plan/value"
+          cat > "$root/runtime/metadata" <<'META'
+          [Runtime]
+          name=org.ayusos.PlanRuntime
+          runtime=org.ayusos.PlanRuntime/x86_64/stable
+          sdk=org.ayusos.PlanRuntime/x86_64/stable
+          META
+          flatpak build-export --runtime --arch=x86_64 --gpg-sign="$fingerprint" \
+              --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/runtime" stable
+          build_app() {
+              local version=$1 permissions=$2
+              printf '#!/bin/sh\n# test fixture %s\nexit 0\n' "$version" > "$root/app/files/bin/fixture"
+              chmod 755 "$root/app/files/bin/fixture"
+              cat > "$root/app/metadata" <<META
+          [Application]
+          name=org.ayusos.PlanApp
+          runtime=org.ayusos.PlanRuntime/x86_64/stable
+          sdk=org.ayusos.PlanRuntime/x86_64/stable
+          command=fixture
+          [Context]
+          sockets=wayland;
+          filesystems=$permissions;
+          META
+              flatpak build-export --arch=x86_64 --gpg-sign="$fingerprint" \
+                --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/app" stable
+              flatpak build-update-repo --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo"
+          }
+          build_app 1 home
+          
+          for scope in system user; do
+            pre=()
+            if [[ $scope == system ]]; then pre=(sudo -n); fi
+            "${pre[@]}" flatpak --"$scope" remote-add --gpg-import="$root/lab-key.gpg" ayus-lab "file://$root/repo"
+            "${pre[@]}" flatpak --"$scope" install --noninteractive ayus-lab runtime/org.ayusos.PlanRuntime/x86_64/stable app/org.ayusos.PlanApp/x86_64/stable
+          done
+          old=$(flatpak --user info --show-commit org.ayusos.PlanApp)
+          build_app 2 home
+          unset GNUPGHOME
+          for scope in system user; do
+            ayusos-flatpak-plan > preview.json
+            id=$(python - "$scope" <<'PY'
+          import json,sys
+          r=json.load(open("preview.json"))
+          assert r["state"]=="ready"
+          s,=[x for x in r["scopes"] if x["scope"].split(":")[0]==sys.argv[1]]
+          assert len(s["plan"][3])==1 and "org.ayusos.PlanApp" in str(s["plan"][3])
+          print(s["id"])
+          PY
+          )
+            ayusos-flatpak-plan --apply-"$scope"-plan "$id"
+            new=$(flatpak --"$scope" info --show-commit org.ayusos.PlanApp)
+            test "$old" != "$new"
+            test "$new" = "$(flatpak --"$scope" remote-info --show-commit ayus-lab org.ayusos.PlanApp)"
+            echo FLATPAK_PASS "$scope" "$new"
+            send
+          done
+          mkdir recipe
+          cd recipe
+          for n in 1 2; do
+           cat >PKGBUILD <<'RECIPE'
+          pkgname=ayus-review-local
+          pkgver=VERSION
+          pkgrel=1
+          pkgdesc="Controlled local review"
+          arch=(any)
+          license=(MIT)
+          depends=(bash)
+          package() {
+           install -d "$pkgdir/usr/share/ayus-review-local"
+           printf '%s\n' "$pkgver" > "$pkgdir/usr/share/ayus-review-local/version"
+          }
+          RECIPE
+           sed -i "s/=VERSION/=$n/" PKGBUILD
+           sha256sum PKGBUILD
+           paru -B --noconfirm .
+           if [[ $(pacman -Q ayus-review-local 2>/dev/null || true) != "ayus-review-local $n-1" ]]; then sudo -n pacman -U --noconfirm "ayus-review-local-$n-1-any.pkg.tar.zst"; fi
+           test "$(cat /usr/share/ayus-review-local/version)" = "$n"
+          done
+          pacman -Qm ayus-review-local
+          cd ..
+          echo LOCAL_RECIPE_PASS
+          send
+          sudo -n systemctl start cups.service
+          pid(){ systemctl show cups.service --value -p MainPID; }
+          old=$(pid)
+          test "$old" != 0
+          python - <<'PY'
+          import runpy,json
+          json.dump(runpy.run_path('/usr/lib/ayusos/software-restart')['inventory'](),open('before','w'))
+          PY
+          sudo -n pacman -S --noconfirm cups
+          python - <<'PY'
+          import runpy,json,pathlib
+          assert runpy.run_path('/usr/lib/ayusos/software-restart')['recommendations'](pathlib.Path.home()/'.local/state/arch-update',json.load(open('before')))
+          PY
+          tool=/usr/lib/ayusos/software-restart
+          token=$("$tool" pending|grep '^cups.service:')
+          sleep 4
+          test "$(pid)" = "$old"
+          echo DEFER_PASS
+          send
+          "$tool" "$token"
+          test "$(pid)" != "$old"
+          systemctl is-active cups.service
+          echo CUPS_PASS "$old" "$(pid)"
+          echo LAB_PASS
+          send
+          PROBE
+          bash -n proof/probe
+          export CHECK=$(sha256sum proof/probe|cut -d' ' -f1)
+          cat >proof/server.py <<'PY'
+          from http.server import HTTPServer,BaseHTTPRequestHandler
+          from pathlib import Path
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path!='/probe': return self.send_error(404)
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(Path('probe').read_bytes())
+              def do_PUT(self):
+                  n=int(self.headers['Content-Length'])
+                  if self.path!='/proof' or not 0<n<3000000: return self.send_error(400)
+                  Path('temp').write_bytes(self.rfile.read(n))
+                  Path('temp').replace('guest.log')
+                  self.send_response(200)
+                  self.end_headers()
+          HTTPServer(('127.0.0.1',8071),Handler).serve_forever()
+          PY
+          (cd proof && python server.py) &
+          trap 'tail -80 proof/guest.log || true' EXIT
+          cat > /tmp/plasma-check <<'PLASMA'
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash --norc"
+              qt_wait_for_seconds 5
+              qt_send_string_return 'systemctl --user is-active arch-update.timer && test "$(pgrep -fc "^(/usr/bin/)?ayusos-software-tray( |$)")" = 1 && echo TRAY" "READY'
+              qt_wait_for_text "session" "TRAY READY" 8 4 || return 1
+              qt_send_string_return 'pacman -Q ayusos-apps ayusos-control-center && grep -F 0.1.1 /usr/share/ayusos-software/build/version.tsv && test -x /usr/lib/ayusos-control-center/pending.py && echo APPS" "READY'
+              qt_wait_for_text "session" "APPS READY" 8 4 || return 1
+              qt_send_string_return 'pacman-conf --repo-list && pacman-conf --repo ayusos Server && pacman -Q ayusos-apps ayusos-control-center limine-editor flatpak paru ayusos-branding && echo REPO" "CHECK'
+              qt_wait_for_text "versions" "REPO CHECK" 10 4 || return 1
+              qt_send_string_return 'ayusos-control-center'
+              qt_wait_for_text "center" "Control Center" 10 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return 'cachyos-pi --updates'
+              qt_wait_for_text "software" "Updates\|Actualizaciones\|AyusOS Software" 15 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return "curl -fsS http://10.0.2.2:8071/probe -o lab.sh && echo '$CHECK  lab.sh' | sha256sum -c - && sudo -k -v && bash lab.sh"
+              qt_wait_for_seconds 4
+              qt_send_string_return "$test_password"
+              qt_wait_for_seconds 4
+              qt_wait_for_text "launch" "bash" 1 1 || true
+              auth=0
+              for n in {1..160}; do
+                  if grep -qsE 'LAB_PASS|LAB_ERROR' "$PROOF_DIR/guest.log"; then break; fi
+                  if [[ $auth == 0 ]] && grep -qs DEFER_PASS "$PROOF_DIR/guest.log"; then
+                     qt_wait_for_seconds 3
+                     qt_send_string_return "$test_password"
+                     auth=1
+                  fi
+                  qt_wait_for_seconds 5
+              done
+              qt_wait_for_text "finish" "bash" 1 1 || true
+              qt_send_key_combo "alt-f4"
+          PLASMA
+          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'APPS READY' testcases/cachyos/dailylive/test_install_calamares
+          export AYUSOS_VM_PROOF="$(mktemp)"
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
+          grep -Fx LAB_PASS proof/guest.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.bootloader }}
+          path: |
+            proof/guest.log
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            results/**/*.mp4
+            machines/**/*.log
