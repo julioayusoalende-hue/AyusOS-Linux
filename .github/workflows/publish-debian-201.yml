@@ -1,0 +1,110 @@
+name: Publicar ISO estable AyusOS Linux Debian 2.0.1
+on:
+  push:
+    branches: [ci/publish-debian-201]
+    paths: ['.github/workflows/publish-debian-201.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-debian-201
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      TARGET: 8e42a098a486fb552832d10b263294b3a6b9c3f8
+      TAG: v2.0.1
+      ISO: AyusOS-Linux-2.0.1-amd64.iso
+      EXPECTED: 2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e
+    steps:
+      - name: Verificar pruebas exactas y artefacto inmutable
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52034905895" --jq '.conclusion+" "+.head_sha' | grep -Fx 'success 020533968ff9ee887bd57b724185799550bb82e2'
+          gh api "repos/$GH_REPO/actions/runs/52038914341" --jq '.conclusion+" "+.head_sha' | grep -Fx 'success 9135ef5e985cafafe4e31bd305a8fc225961d37b'
+          gh api "repos/$GH_REPO/actions/artifacts/17946685296" --jq '.digest+" "+(.expired|tostring)' | grep -Fx 'sha256:6c0ca316f80a0f679070e96628b4c91b917dadbeda8efbbdb0c192d36f0fb505 false'
+          gh api "repos/$GH_REPO/git/ref/heads/feature/ayusos-debian-2.0" --jq .object.sha | grep -Fx "$TARGET"
+      - name: Recuperar la ISO exacta validada
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17946685296
+          merge-multiple: true
+          run-id: 52034905895
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar artefacto y preparar publicación
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd candidate
+          mapfile -t parts < <(find . -maxdepth 1 -type f -name "$ISO.part-*" -printf '%f\n' | sort)
+          test "${#parts[@]}" -eq 4
+          for i in "${!parts[@]}"; do
+            printf -v expected '%s.part-%02d' "$ISO" "$((i+1))"
+            test "${parts[i]}" = "$expected"
+          done
+          printf '%s  %s\n' "$EXPECTED" "$ISO" > /tmp/expected
+          cmp /tmp/expected "$ISO.sha256"
+          cat -- "${parts[@]}" | sha256sum | grep -Fx "$EXPECTED  -"
+          size=$(stat -c %s -- "${parts[@]}" | awk '{s+=$1} END{printf "%.0f\n",s}')
+          echo "ISO_SIZE_BYTES=$size"
+          gh api "repos/$GH_REPO/commits/$TARGET" --jq .sha | grep -Fx "$TARGET"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'Ya existe la release; no se sobrescribe'; exit 1; fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then echo 'Ya existe la etiqueta; no se sobrescribe'; exit 1; fi
+          cat >/tmp/release-notes.md <<'EOF'
+          ## AyusOS Linux 2.0.1 (Debian)
+
+          Corrección prioritaria de la versión 2.0 de AyusOS Linux Debian 13.8 Stable con GNOME 48.7 y AiO Debian GUI 2.0.0. Esta es la edición Debian, distinta de AyusOS Rolling.
+
+          - Resuelve el fallo que impedía arrancar LibreOffice a causa de un registro global incompatible conservado durante la actualización de la suite.
+          - La creación de la ISO ahora comprueba de forma obligatoria el arranque de LibreOffice y la creación real de documentos Writer (PDF) y Calc (XLSX). La validación incluye apertura de documentos en la interfaz real instalada.
+          - La reparación de instalaciones existentes conserva una copia del registro conocido defectuoso y no sobrescribe configuraciones distintas ni perfiles personales. No hace falta reinstalar por este problema.
+          - Conserva el instalador Calamares, GNOME en español, recuperación Timeshift/Btrfs y AiO Debian GUI 2.0.0.
+
+          **Validación:** [construcción y prueba de conversiones](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52034905895) · [instalación real BIOS/UEFI, Writer, Calc y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52038914341) · [prueba de reparación de la versión 2.0 y conservación de configuraciones personalizadas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52035888789/job/160893098124).
+
+          Si ya tienes la 2.0 instalada, la corrección se distribuye mediante una actualización de sistema independiente. No vuelvas a instalar la distribución. El canal APT firmado se verificará y documentará por separado.
+
+          ### Descargar desde GitHub
+
+          Descarga las cuatro partes y el archivo SHA-256 en el mismo directorio. Reúne las partes sin descomprimir y comprueba la integridad:
+
+          ~~~bash
+          cat AyusOS-Linux-2.0.1-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0.1-amd64.iso
+          sha256sum -c AyusOS-Linux-2.0.1-amd64.iso.sha256
+          ~~~
+
+          SHA-256 de la ISO completa: 2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e.
+
+          Las copias completas independientes en Internet Archive y SourceForge se enlazarán tras verificar su integridad. Haz una copia de seguridad antes de modificar particiones. La ISO 2.0 anterior se conserva como publicación histórica.
+
+          [Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Guía de AyusOS](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)
+          EOF
+          gh release create "$TAG" "${parts[@]}" "$ISO.sha256" --target "$TARGET" --title "AyusOS Linux 2.0.1 (Debian)" --notes-file /tmp/release-notes.md --draft
+          gh release view "$TAG" --json isDraft,tagName,targetCommitish,assets | jq -e --arg target "$TARGET" '.isDraft and .tagName=="v2.0.1" and .targetCommitish==$target and (.assets|length)==5'
+          mkdir ../draft
+          for f in "${parts[@]}" "$ISO.sha256"; do
+            gh release download "$TAG" --dir ../draft --pattern "$f"
+            cmp "$f" "../draft/$f"
+            rm "../draft/$f"
+          done
+          echo DEBIAN201_DRAFT_ASSETS_IDENTICAL
+          gh release edit "$TAG" --draft=false --latest
+      - name: Comprobar las descargas públicas completas
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets | jq -e '.isDraft==false and .isPrerelease==false and .tagName=="v2.0.1" and (.assets|length)==5'
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$TARGET"
+          cd candidate
+          mkdir ../public
+          for f in "$ISO".part-0{1,2,3,4} "$ISO.sha256"; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/$GH_REPO/releases/download/$TAG/$f" -o "../public/$f"
+            cmp "$f" "../public/$f"
+            rm "../public/$f"
+          done
+          echo DEBIAN201_PUBLIC_RELEASE_ASSETS_IDENTICAL
