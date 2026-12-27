@@ -73,7 +73,7 @@ C.ApplicationWindow {
                         }
                         C.Button {
                             text: "Revisar"
-                            visible: !!modelData.token
+                            visible: !!modelData.detail
                             Accessible.name: "Revisar "+modelData.path
                             onClicked: { reviews.selected=modelData; decision.open() }
                         }
@@ -100,6 +100,7 @@ C.ApplicationWindow {
         height: Math.min(500,win.height-24)
         modal: true
         title: "Revisar propuesta"
+        onOpened: { detailsToggle.checked=false; deferReview.forceActiveFocus() }
         contentItem: ColumnLayout {
             C.Label {
                 Layout.fillWidth: true
@@ -110,18 +111,25 @@ C.ApplicationWindow {
             }
             C.Label {
                 Layout.fillWidth: true
-                text: "Conservar y archivar guarda ambas versiones y retira la propuesta de la lista. La configuración activa no se sustituye. Si tienes dudas, elige Más tarde."
+                textFormat: Text.PlainText
+                text: (reviews.selected.note || "") + (reviews.selected.token ?
+                    "\n\nConservar y archivar guarda ambas versiones y retira la propuesta de la lista. Tu configuración sigue activa. Si tienes dudas, elige Más tarde." :
+                    "\n\nTu configuración sigue activa. No se ha podido validar el cambio. AyusOS volverá a comprobarlo en la próxima actualización.")
                 wrapMode: Text.Wrap
             }
+            C.Button { id: detailsToggle; checkable: true; text: checked ? "Ocultar detalles" : "Ver detalles" }
+            Item { visible: !detailsToggle.checked; Layout.fillHeight: true }
             C.ScrollView {
+                visible: detailsToggle.checked
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 C.TextArea { readOnly: true; textFormat: TextEdit.PlainText; text: reviews.selected.detail || "" }
             }
             RowLayout {
-                C.Button { text: "Más tarde"; onClicked: decision.close() }
+                C.Button { id: deferReview; text: "Más tarde"; onClicked: decision.close() }
                 C.Button {
                     text: "Conservar y archivar"
+                    visible: !!reviews.selected.token
                     enabled: !backend.reviewing
                     onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,reviews.selected.token) }
                 }

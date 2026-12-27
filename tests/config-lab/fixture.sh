@@ -11,11 +11,9 @@ pacman -Q ayusos-apps | grep '2026.12.27.5'
 pacman -Q ayusos-control-center|grep '1.0.0-10.520750192990001'
 mkdir candidate
 bsdtar -C candidate -xf ayusos-control-center-*.pkg.tar.zst usr etc
-cp -a candidate/* /
 cp /etc/pacman.conf pacman.before
 cp -P /etc/resolv.conf dns.before
 cp /etc/pacman.conf /etc/pacman.conf.pacnew
-echo '# examen' >>/etc/pacman.conf.pacnew
 echo 'nameserver 192.0.2.1' >/etc/resolv.conf.pacnew
 x=cachyos-mirrorlist
 v=$(pacman -Q "$x" |cut -d' ' -f2)
@@ -36,7 +34,22 @@ for id in cachyos-v3-mirrorlist cachyos-v4-mirrorlist; do
 done
 printf '#Server = https://example.invalid/$repo/$arch\nServer = https://other.invalid/$repo/$arch\n' >cachyos-v4-mirrorlist.pacnew
 sha256sum /etc/pacman.conf /etc/resolv.conf "$x" cachyos-v?-mirrorlist cachyos-v?-mirrorlist.pacnew >/probe/check
+# Invoke the normal installed hooks inside a genuine signed libalpm transaction.
+# No key generation, no forced lock and no candidate installation in the DB.
+cp "$x.pacnew" /probe/vendor
+pacman -U --noconfirm /lab/stable/ayusos-control-center-*.pkg.tar.zst </dev/null
+test ! -e /etc/pacman.conf.pacnew
+test ! -e "$x.pacnew"
+grep -Fx 'nameserver 192.0.2.1' /etc/resolv.conf.pacnew
+sha256sum -c /probe/check
+cmp /probe/pacman.before /var/lib/ayusos/config-revisions/pacman.conf.pacnew-*
+cmp /probe/vendor /var/lib/ayusos/mirror-revisions/$x.pacnew-*
+echo AUTOMATIC_HOOKS_PASS
+cp /probe/pacman.before /etc/pacman.conf.pacnew
+echo 'Server = https://example.invalid/$repo/$arch' >>/etc/pacman.conf.pacnew
+cp /probe/vendor "$x.pacnew"
+cp -a /probe/candidate/* /
 for f in /etc/pacman.conf.pacnew /etc/resolv.conf.pacnew "$x.pacnew"; do cp "$f" /probe; done
 cd /
-runuser -u tester -- env HOME=/home/tester /usr/lib/ayusos-control-center/pending.py > /probe/report || cat /probe/report
+runuser -u tester -- env HOME=/home/tester /usr/lib/ayusos-control-center/pending.py > /probe/report
 head -c 600 /probe/report

@@ -53,10 +53,10 @@ package() {
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('b1ec21af5722934802366571d9aa414209e549a836d9c59ad2101c5229f9fcd3'
-            'ad997dc0e64ddf5ac252644bc0d69aa3c2bb2969138a6ec350c0a47b9342a9fc'
+sha256sums=('dc790f579e1b5591026cfc88214302121f880d15e9530d0564c905df62c2e703'
+            'b4a9378c358c6db66f765813a2fdbd73cac70111eb3a8eb68b603de64347bceb'
             '58934d65e028da75d40d918f2360fa0b455c587d0121c91ef2b984051a61eda8'
-            '6637a343807a3d2e65277da3bd76bbe5a8c668328341a1e1a25dc8d093e03021'
+            '1adfc151bf54bae45bccbf95fc4c0c358fb5402278cc4ae655608c8dab2d20be'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'

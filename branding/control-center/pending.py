@@ -30,17 +30,21 @@ def snapshot(mod, fd, name):
     f = mod['files']
     a, b = f.read_file(fd,name)
     c, d = f.read_file(fd,name+'.pacnew')
+    return a,b,c,d,False
+
+
+def mirror_policy(f,name,a,c):
     if not f.parse(c)[0] and name!='mirrorlist':
         raise ValueError('Plantilla sin servidores activos.')
     if f.merge(a,c)!=a:
         raise ValueError('Se proponen servidores nuevos. Requiere revisión manual.')
-    return a,b,c,d,False
-
-
-def verify_mirror(f, name, incoming):
+    incoming=c
     expected = f.backup_md5('/var/lib/pacman',name)
     if hashlib.md5(incoming,usedforsecurity=False).hexdigest()!=expected:
         raise ValueError('La propuesta no corresponde al paquete instalado.')
+
+
+def verify_mirror(f, name, incoming):
     pkg = f.OWNERS[name]
     version = f.query('/usr/bin/pacman','-Q',pkg).split()[1]
     cache = Path('/var/cache/pacman/pkg')
@@ -73,6 +77,7 @@ def keep(mod, path, token, maintenance, lock):
         if fingerprint(preview)!=token:
             raise ValueError('Los archivos han cambiado. Vuelve a comprobar.')
         if name in MIRRORS:
+            mirror_policy(f,name,preview[0],preview[2])
             verify_mirror(f,name,preview[2])
         maintenance['check_lock'](lock)
         with mod['archive_dir']() as archive:
@@ -113,16 +118,21 @@ def scan(mod,state):
                     pair=snapshot(mod,fd,name)
                 finally:
                     os.close(fd)
+                item['detail']='\n'.join(mod['diff_lines'](pair[0],pair[2])) or 'Contenido idéntico.'
+                if len(item['detail'])>16000:
+                    raise ValueError('Propuesta extensa. Se mantiene pendiente.')
                 if name in MIRRORS:
+                    mirror_policy(mod['files'],name,pair[0],pair[2])
                     note='Se comprobará la firma antes de archivar. Se conservan los servidores.'
                 elif name=='pacman.conf':
                     note='Si tienes dudas, aplaza. La propuesta puede cambiar repositorios o firmas.'
                 else:
                     note='Si tu conexión funciona, conserva el DNS actual.'
-                item.update(token=fingerprint(pair),note=note,
-                            detail='\n'.join(mod['diff_lines'](pair[0],pair[2]))[:16000] or 'Contenido idéntico.')
+                item.update(token=fingerprint(pair),note=note)
             except (ValueError,OSError,sp.SubprocessError) as exc:
-                item=dict(path=path,note='Pendiente de revisión manual. '+str(exc)[:160])
+                item['note']='Mantén la propuesta pendiente. '+str(exc)[:160]
+                if len(item.get('detail',''))>16000:
+                    del item['detail']
         rows.append(item)
     return rows
 

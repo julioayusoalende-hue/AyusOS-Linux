@@ -23,13 +23,15 @@ class TestPending(unittest.TestCase):
         f.parse.return_value=(['a'],set())
         f.merge.return_value=b'new'
         with self.assertRaisesRegex(ValueError,'nuevos'):
-            p.snapshot(dict(files=f,NAMES=[]),0,'mirrorlist')
+            p.mirror_policy(f,'mirrorlist',b'list',b'list')
 
     def test_wrong_origin(self):
         f=Mock()
+        f.parse.return_value=([],set())
+        f.merge.return_value=b'other'
         f.backup_md5.return_value='0'*32
         with self.assertRaisesRegex(ValueError,'paquete instalado'):
-            p.verify_mirror(f,'cachyos-mirrorlist',b'other')
+            p.mirror_policy(f,'mirrorlist',b'other',b'other')
         f.query.assert_not_called()
 
 
