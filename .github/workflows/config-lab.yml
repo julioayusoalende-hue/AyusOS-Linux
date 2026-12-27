@@ -52,7 +52,7 @@ jobs:
           cp branding/packages/ayusos.asc lab/key.asc
           bash tests/config-lab/stable-mirror.sh lab/key.asc lab/stable
           cp tests/maint/*.sh tests/maint/*.py lab/
-          cp tests/config-lab/*.sh lab/
+          cp tests/config-lab/*.sh tests/config-lab/center.py lab/
           sed -i "s/ed tree nano/cachyos-mirrorlist ed tree nano/" lab/live.sh
           xorriso -osirrox on -indev official.iso -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
           uuid=$(blkid -p -s UUID -o value official.iso)

@@ -123,7 +123,7 @@ C.ApplicationWindow {
                 visible: detailsToggle.checked
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                C.TextArea { readOnly: true; textFormat: TextEdit.PlainText; text: reviews.selected.detail || "" }
+                C.TextArea { readOnly: true; Accessible.name: detailsToggle.checked ? text : ""; textFormat: TextEdit.PlainText; text: reviews.selected.detail || "" }
             }
             RowLayout {
                 C.Button { id: deferReview; text: "Más tarde"; onClicked: decision.close() }
