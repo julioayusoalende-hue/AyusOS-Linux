@@ -1,0 +1,34 @@
+#!/bin/bash
+set -Eeuo pipefail
+cd /run/desktop
+exec >output 2>&1
+trap 'touch done' EXIT
+trap 'echo "FAIL $LINENO"; tail -18 center.log' ERR
+test "$XDG_SESSION_TYPE" = wayland
+export YDOTOOL_SOCKET=/run/lab-input
+QT_QPA_PLATFORM=wayland ayusos-control-center >center.log 2>&1 &
+click(){ python center.py "$@"; sleep 1; }
+click 'Configuración pendiente'
+click wait 'Pendientes · 5'
+exec 8<>~/.local/state/arch-update/operation.lock
+flock -n 8
+click Comprobar
+click wait ocupado
+flock -u 8
+click Comprobar
+click wait 'Pendientes · 5'
+click 'Revisar /etc/pacman.conf.pacnew'
+click 'Más tarde'
+test -f /etc/pacman.conf.pacnew
+for file in pacman.conf resolv.conf pacman.d/cachyos-mirrorlist; do
+    click "Revisar /etc/$file.pacnew"
+    click 'Conservar y archivar'
+    click auth
+    click wait 'Configuración conservada'
+    test ! -e "/etc/$file.pacnew"
+done
+click wait 'Pendientes · 2'
+click 'Abrir AyusOS Software'
+for i in {1..15}; do pgrep -x cachyos-pi && break; sleep 1; done
+pgrep -x cachyos-pi
+echo UI_DONE

@@ -73,30 +73,45 @@ class Center : public QObject {
     const QString helper="/usr/lib/ayusos-control-center/repos.py";
     QString status = "Comprobando…";
     QProcess check;
-public:
-    Q_INVOKABLE QStringList pendingUpdates() const {
-        QFile file(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation)
-                   + "/arch-update/pendientes.json");
-        const bool incomplete = QFileInfo::exists(QFileInfo(file).absolutePath()+"/revision.incompleta");
-        if (!file.exists() && !incomplete) return {"Aún no hay informe. Pulsa Comprobar."};
-        if (!file.open(QIODevice::ReadOnly) || file.size()>1024*1024)
-            return {"Informe no disponible. Pulsa Comprobar."};
-        auto doc = QJsonDocument::fromJson(file.read(1024*1024));
-        if (!doc.isArray()) return {"No se pudo leer el informe. Pulsa Comprobar."};
-        QStringList paths;
-        const auto age = file.fileTime(QFileDevice::FileModificationTime).secsTo(QDateTime::currentDateTime());
-        if (incomplete) paths << "Revisión en curso o fallida. Datos sin confirmar.";
-        else if (age<0 || age>=86400) paths << "Informe antiguo. Pulsa Comprobar.";
-        for (auto entry : doc.array()) {
-            if (!entry.isString() || !entry.toString().startsWith('/'))
-                return {"Informe no válido. Pulsa Comprobar."};
-            paths << entry.toString();
-        }
-        return paths;
+    Q_PROPERTY(QVariantMap configuration READ configuration NOTIFY reviewChanged)
+    Q_PROPERTY(bool reviewing READ reviewing NOTIFY reviewChanged)
+    QProcess review;
+    QVariantMap config;
+    bool working=false;
+    void reportConfig(QString note) {
+        working=false;
+        config["note"]=note;
+        emit reviewChanged();
     }
-    Q_INVOKABLE bool updateTool(bool advanced) const {
-        return QProcess::startDetached("/usr/bin/ghostty",{"-e",wrapper,"update",
-            advanced ? "--avanzado" : "--revisiones"});
+public:
+    QVariantMap configuration() const {return config;}
+    bool reviewing() const {return working;}
+    Q_INVOKABLE void reviewConfig(QString path={},QString token={}) {
+        if(working) return;
+        working=true;
+        config.clear();
+        config["note"]=path.isEmpty() ? "Comprobando…" : "Esperando autorización y verificando las copias…";
+        emit reviewChanged();
+        review.disconnect(this);
+        connect(&review,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
+            if(error==QProcess::FailedToStart) reportConfig("No se pudo iniciar la revisión.");
+        });
+        connect(&review,&QProcess::finished,this,[this](int code,QProcess::ExitStatus status){
+            auto data=QJsonDocument::fromJson(review.readAllStandardOutput()).object();
+            const auto error=QString::fromUtf8(review.readAllStandardError()).trimmed();
+            if(status!=QProcess::NormalExit || code || !data.value("rows").isArray()) {
+                reportConfig(error.isEmpty() ? "Revisión sin confirmar. Pulsa Comprobar." : error.left(480));
+                return;
+            }
+            config=data.toVariantMap();
+            reportConfig(data.value("note").toString());
+        });
+        QStringList args={"-I","/usr/lib/ayusos-control-center/pending.py"};
+        if(!path.isEmpty()) args << path << token;
+        review.start("/usr/bin/python3",args);
+    }
+    Q_INVOKABLE bool openSoftware() const {
+        return QProcess::startDetached("/usr/bin/cachyos-pi",{"--updates"});
     }
     QString report() const { return details; }
     bool busy() const { return running; }
@@ -199,6 +214,7 @@ public:
         return available(t) && QProcess::startDetached(t.executable,t.args);
     }
 signals:
+    void reviewChanged();
     void changed();
     void diagnosticsChanged();
 };

@@ -1,0 +1,173 @@
+#!/usr/bin/python3 -I
+"""Native review. The only manual decision is keep, never replace."""
+import contextlib, io
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess as sp
+import sys
+
+LIB = Path('/usr/lib/ayusos')
+SELF = '/usr/lib/ayusos-control-center/pending.py'
+MIRRORS = ('mirrorlist','cachyos-mirrorlist','cachyos-v3-mirrorlist','cachyos-v4-mirrorlist')
+TARGETS = {str(Path('/etc')/name)+'.pacnew': name for name in ('pacman.conf','resolv.conf')}
+TARGETS.update({'/etc/pacman.d/'+name+'.pacnew': name for name in MIRRORS})
+
+
+def fingerprint(pair):
+    h = hashlib.sha256()
+    for data, st in ((pair[0],pair[1]),(pair[2],pair[3])):
+        h.update(str((st.st_dev,st.st_ino,st.st_ctime_ns,len(data))).encode())
+        h.update(data)
+    return h.hexdigest()
+
+
+def snapshot(mod, fd, name):
+    if name in mod['NAMES']:
+        return mod['pair'](fd,name)
+    f = mod['files']
+    a, b = f.read_file(fd,name)
+    c, d = f.read_file(fd,name+'.pacnew')
+    if not f.parse(c)[0] and name!='mirrorlist':
+        raise ValueError('Plantilla sin servidores activos.')
+    if f.merge(a,c)!=a:
+        raise ValueError('Se proponen servidores nuevos. Requiere revisión manual.')
+    return a,b,c,d,False
+
+
+def verify_mirror(f, name, incoming):
+    expected = f.backup_md5('/var/lib/pacman',name)
+    if hashlib.md5(incoming,usedforsecurity=False).hexdigest()!=expected:
+        raise ValueError('La propuesta no corresponde al paquete instalado.')
+    pkg = f.OWNERS[name]
+    version = f.query('/usr/bin/pacman','-Q',pkg).split()[1]
+    cache = Path('/var/cache/pacman/pkg')
+    os.close(f.secure_dir(cache))
+    for path in cache.glob(pkg+'-'+version+'-*.pkg.tar.zst'):
+        sig = Path(str(path)+'.sig')
+        if not sig.exists():
+            continue
+        for p in (path,sig):
+            st = p.lstat()
+            if not p.is_file() or p.is_symlink() or st.st_uid or st.st_mode & 0o022:
+                raise ValueError('Caché no segura.')
+        sp.run(['/usr/bin/pacman-key','--verify',str(sig),str(path)],capture_output=True,
+               timeout=40,check=True,env=f.ENV)
+        if f.query('/usr/bin/pacman','-Qp',str(path))!=pkg+' '+version:
+            continue
+        raw = sp.check_output(['/usr/bin/bsdtar','-xOf',str(path),'etc/pacman.d/'+name],
+                              timeout=20,env=f.ENV)
+        if raw==incoming:
+            return
+    raise ValueError('Falta la copia firmada exacta del paquete. Se mantiene pendiente.')
+
+
+def keep(mod, path, token, maintenance, lock):
+    name = TARGETS[path]
+    f = mod['files']
+    fd = f.secure_dir(Path(path).parent)
+    try:
+        preview = snapshot(mod,fd,name)
+        if fingerprint(preview)!=token:
+            raise ValueError('Los archivos han cambiado. Vuelve a comprobar.')
+        if name in MIRRORS:
+            verify_mirror(f,name,preview[2])
+        maintenance['check_lock'](lock)
+        with mod['archive_dir']() as archive:
+            if name not in MIRRORS:
+                mod['resolve'](fd,archive,name,preview,'keep')
+            else:
+                for suffix,data in (('.anterior',preview[0]),('.pacnew',preview[2])):
+                    saved=f.save_copy(archive,name+suffix,data)
+                    if f.read_file(archive,saved)[0]!=data:
+                        raise ValueError('Copia no verificada.')
+                maintenance['check_lock'](lock)
+                if not mod['guard'](fd,name,preview[1],preview[3]):
+                    raise ValueError('La lista ha cambiado.')
+                os.unlink(name+'.pacnew',dir_fd=fd)
+                os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def scan(mod,state):
+    with contextlib.redirect_stdout(io.StringIO()):
+        runpy.run_path(str(LIB/'software-review.py'))['main'](state)
+    paths=set(json.loads((state/'pendientes.json').read_text()))
+    for path in TARGETS:
+        try:
+            os.lstat(path)
+            paths.add(path)
+        except FileNotFoundError:
+            pass
+    rows=[]
+    for path in sorted(paths):
+        item=dict(path=path, note='Revisión manual. La propuesta queda pendiente.')
+        name=TARGETS.get(path)
+        if name:
+            try:
+                fd=mod['files'].secure_dir(Path(path).parent)
+                try:
+                    pair=snapshot(mod,fd,name)
+                finally:
+                    os.close(fd)
+                if name in MIRRORS:
+                    note='Se comprobará la firma antes de archivar. Se conservan los servidores.'
+                elif name=='pacman.conf':
+                    note='Si tienes dudas, aplaza. La propuesta puede cambiar repositorios o firmas.'
+                else:
+                    note='Si tu conexión funciona, conserva el DNS actual.'
+                item.update(token=fingerprint(pair),note=note,
+                            detail='\n'.join(mod['diff_lines'](pair[0],pair[2]))[:16000] or 'Contenido idéntico.')
+            except (ValueError,OSError,sp.SubprocessError) as exc:
+                item=dict(path=path,note='Pendiente de revisión manual. '+str(exc)[:160])
+        rows.append(item)
+    return rows
+
+
+def main(args):
+    mod=runpy.run_path(str(LIB/'resolve-config.py'))
+    restart=runpy.run_path(str(LIB/'software-restart'))
+    if os.geteuid()==0:
+        if len(args)!=2 or args[0] not in TARGETS:
+            raise ValueError('Selección no válida.')
+        mod['runtime_check'](False)
+        maintenance=runpy.run_path(str(Path(SELF).with_name('maintenance.py')))
+        print('ready',flush=True)
+        if sys.stdin.readline(4)!='go\n':
+            raise ValueError('Cancelado.')
+        restart['idle']()
+        with maintenance['transaction']() as lock:
+            keep(mod,*args,maintenance,lock)
+        return
+    state=Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'arch-update'
+    state.mkdir(parents=True,mode=0o700,exist_ok=True)
+    message=''
+    if args:
+        if len(args)!=2 or args[0] not in TARGETS:
+            raise ValueError('Selección no válida.')
+        with sp.Popen(['/usr/bin/pkexec',SELF,*args],stdin=sp.PIPE,stdout=sp.PIPE,text=True) as proc:
+            try:
+                if proc.stdout.readline(12)!='ready\n':
+                    raise ValueError('Autorización cancelada o denegada.')
+                with restart['guard']():
+                    proc.communicate('go\n')
+                    if proc.returncode:
+                        raise ValueError('No se confirmó el archivo. Vuelve a comprobar.')
+            finally:
+                proc.stdin.close()
+        message='Configuración conservada. Copias en /var/lib/ayusos/config-revisions. '
+    with restart['guard']():
+        rows=scan(mod,state)
+    print(json.dumps(dict(rows=rows,note=message+('Pendientes · '+str(len(rows)) if rows else 'Sin propuestas pendientes.'))))
+
+
+if __name__=='__main__':
+    try:
+        main(sys.argv[1:])
+    except BlockingIOError:
+        sys.exit('Software o Pacman ocupado. Vuelve a comprobar cuando termine.')
+    except Exception as exc:
+        sys.exit('Revisión sin confirmar. '+str(exc)[:250])

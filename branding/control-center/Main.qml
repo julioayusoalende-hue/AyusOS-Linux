@@ -32,43 +32,99 @@ C.ApplicationWindow {
     C.Dialog {
         id: reviews
         anchors.centerIn: parent
-        width: Math.min(610,win.width-24)
-        height: Math.min(440,win.height-24)
+        width: Math.min(720,win.width-24)
+        height: Math.min(595,win.height-24)
         modal: true
-        title: "Revisiones de AyusOS Update"
+        title: "Configuración pendiente"
         standardButtons: C.Dialog.Close
-        property var paths: []
-        onOpened: { paths = backend.pendingUpdates(); failure.visible = false }
-        Timer {
-            interval: 2000
-            running: reviews.visible
-            repeat: true
-            onTriggered: {
-                const next = backend.pendingUpdates()
-                if (JSON.stringify(next) !== JSON.stringify(reviews.paths)) reviews.paths = next
-            }
-        }
+        property var selected: ({})
+        onOpened: { failure.visible=false; backend.reviewConfig() }
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: 9
             C.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: reviews.paths.length ? "Último informe · La configuración actual se conserva. Pulsa Comprobar para actualizar la lista." : "No hay cambios pendientes en el último informe."
+                text: "Tu configuración sigue activa. Revisa cada propuesta o cierra para decidir más tarde."
+            }
+            C.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: backend.configuration.note || ""
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 8
+                model: backend.configuration.rows || []
+                C.ScrollBar.vertical: C.ScrollBar {}
+                delegate: ColumnLayout {
+                    required property var modelData
+                    width: ListView.view.width-14
+                    RowLayout {
+                        Layout.fillWidth: true
+                        C.Label {
+                            Layout.fillWidth: true
+                            text: modelData.path
+                            font.bold: true
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAnywhere
+                        }
+                        C.Button {
+                            text: "Revisar"
+                            visible: !!modelData.token
+                            Accessible.name: "Revisar "+modelData.path
+                            onClicked: { reviews.selected=modelData; decision.open() }
+                        }
+                    }
+                    C.Label {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: modelData.note
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+            C.Label { id: failure; visible: false; text: "No se pudo abrir AyusOS Software." }
+            RowLayout {
+                C.Button { text: "Comprobar"; enabled: !backend.reviewing; onClicked: backend.reviewConfig() }
+                C.Button { text: "Abrir AyusOS Software"; enabled: !backend.reviewing; onClicked: failure.visible = !backend.openSoftware() }
+            }
+        }
+    }
+    C.Dialog {
+        id: decision
+        anchors.centerIn: parent
+        width: Math.min(680,win.width-24)
+        height: Math.min(500,win.height-24)
+        modal: true
+        title: "Revisar propuesta"
+        contentItem: ColumnLayout {
+            C.Label {
+                Layout.fillWidth: true
+                text: reviews.selected.path || ""
+                font.bold: true
+                textFormat: Text.PlainText
+                wrapMode: Text.WrapAnywhere
+            }
+            C.Label {
+                Layout.fillWidth: true
+                text: "Conservar y archivar guarda ambas versiones y retira la propuesta de la lista. La configuración activa no se sustituye. Si tienes dudas, elige Más tarde."
+                wrapMode: Text.Wrap
             }
             C.ScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                C.TextArea {
-                    readOnly: true
-                    textFormat: TextEdit.PlainText
-                    wrapMode: TextEdit.WrapAnywhere
-                    text: reviews.paths.join("\n")
-                }
+                C.TextArea { readOnly: true; textFormat: TextEdit.PlainText; text: reviews.selected.detail || "" }
             }
-            C.Label { id: failure; visible: false; text: "No se pudo abrir la terminal." }
             RowLayout {
-                C.Button { text: "Comprobar"; onClicked: failure.visible = !backend.updateTool(false) }
-                C.Button { text: "Actualización avanzada"; onClicked: failure.visible = !backend.updateTool(true) }
+                C.Button { text: "Más tarde"; onClicked: decision.close() }
+                C.Button {
+                    text: "Conservar y archivar"
+                    enabled: !backend.reviewing
+                    onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,reviews.selected.token) }
+                }
             }
         }
     }
@@ -820,7 +876,7 @@ C.ApplicationWindow {
             uniformCellWidths: true
             columnSpacing: 6
             Repeater {
-                model: ["AyusOS Doctor","Apariencia","Mantenimiento","Instantáneas","Repositorios","Revisiones"]
+                model: ["AyusOS Doctor","Apariencia","Mantenimiento","Instantáneas","Repositorios","Configuración pendiente"]
                 C.AbstractButton {
                     id: moduleButton
                     required property int index
