@@ -8,11 +8,11 @@
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
 
-**[Descargar AyusOS Linux 2.0.1 (amd64) · publicación estable](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1)**
+**[Descargar AyusOS Linux 2.0.1 (amd64) · ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso)**
 
 [GitHub (cuatro partes)](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1) · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/AyusOS-Linux-2.0.1-amd64.iso.sha256) · [Reparación para sistemas instalados](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1-update)
 
-Las copias completas independientes de la 2.0.1 se enlazarán tras verificar su integridad.
+[SourceForge · SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso.sha256) · [Verificación de la ISO completa](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52042348203). La copia de Internet Archive se enlazará tras verificar su integridad.
 
 [Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
 
@@ -66,7 +66,7 @@ La ISO 2.0.1 exacta superó [construcción y conversiones de LibreOffice](https:
 
 Necesitas un PC Intel o AMD de 64 bits y una memoria USB de **8 GB o más**. Haz primero una copia de lo que haya en ella: **grabar la ISO borra todo el contenido del USB**.
 
-1. **Descarga AyusOS Linux 2.0.1** desde la [publicación estable de GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1). La imagen tiene 4.898.357.248 bytes y su SHA-256 es `2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e`. Descarga las cuatro partes y el archivo SHA-256 en la misma carpeta. Ejecuta `cat AyusOS-Linux-2.0.1-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0.1-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0.1-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. Las copias completas en Internet Archive y SourceForge se verificarán y enlazarán. La ISO anterior 2.0 queda como [versión histórica](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0).
+1. **Descarga AyusOS Linux 2.0.1** desde la [ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso) o desde la [publicación estable de GitHub](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1). La imagen tiene 4.898.357.248 bytes y su SHA-256 es `2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e`. Si eliges [SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso), descarga la ISO completa y [su archivo SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso.sha256) en la misma carpeta y ejecuta `sha256sum -c AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso.sha256`. Si eliges GitHub, descarga las cuatro partes y el archivo SHA-256 en la misma carpeta. Ejecuta `cat AyusOS-Linux-2.0.1-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.0.1-amd64.iso` y `sha256sum -c AyusOS-Linux-2.0.1-amd64.iso.sha256`. Si no coincide la suma, vuelve a descargar la imagen. La copia completa en SourceForge ya está verificada; la de Internet Archive se enlazará tras su verificación. La ISO anterior 2.0 queda como [versión histórica](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0).
 2. **Graba la imagen en el USB.** En GNOME Discos, selecciona la memoria USB y usa **Restaurar imagen de disco** para elegir la ISO. En Windows puedes usar Rufus. Antes de confirmar, comprueba el nombre y la capacidad de la unidad elegida: debe ser el USB, no el disco interno. No basta con copiar el archivo `.iso` a la memoria.
 3. **Arranca desde el USB.** Reinicia con la memoria conectada y elígela en el menú de arranque del equipo. La tecla depende del fabricante; suele ser **F12**, **Esc** o **F9**.
 4. **Prueba el escritorio en modo Live.** Elige la opción de arranque Live para explorar GNOME sin instalar el sistema. Si solo quieres probarlo, no abras **Instalar AyusOS** (Calamares). Al terminar, apaga el equipo y retira el USB para volver a tu sistema habitual.
