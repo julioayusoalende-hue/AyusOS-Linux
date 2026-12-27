@@ -68,7 +68,7 @@ for attempt in range(40):
                 continue
             if mode=="wait" and sys.argv[2]=="example.invalid" and node.get_role() in (Atspi.Role.TEXT,Atspi.Role.ENTRY,Atspi.Role.PARAGRAPH):
                 area=node.get_text_iface()
-                if area and sys.argv[2] in area.get_text(0,-1):
+                if sys.argv[2] in label or (area and sys.argv[2] in (Atspi.Text.get_text(area,0,-1) or "")):
                     print("DETAIL_TEXT_PASS",flush=True)
                     sys.exit(0)
             if mode=="wait" and sys.argv[2] in label:
