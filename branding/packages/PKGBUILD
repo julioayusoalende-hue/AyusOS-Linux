@@ -22,6 +22,37 @@ package_ayusos-apps() {
     test -f "$pkgdir/usr/lib/ayusos/software-review.py" || return 1
     install -d "$pkgdir/usr/share/arch-update/lib"
     ln -s ../../../lib/ayusos/software-review.py "$pkgdir/usr/share/arch-update/lib/review.py"
+    # Update #95 --avanzado sources these paths from the old process after
+    # Pacman replaces its files. Never revive its removal or restart logic.
+    local compat="$pkgdir/usr/share/arch-update/lib" step
+    cat > "$compat/transition.sh" <<'BRIDGE'
+# Sourced only by an already running interactive Update #95.
+[[ ${ayus_mode:-} == advanced && -n ${statedir:-} ]] || return 1
+case ${BASH_SOURCE[0]##*/} in
+    orphan_packages.sh|flatpak_unused_packages.sh|packages_cache.sh)
+        if [[ -z ${ayus_maintenance_notice:-} ]]; then
+            ayus_maintenance_notice=1
+            ayus_log 'La limpieza se gestiona en Centro de Control → Mantenimiento. No se ha eliminado nada.'
+        fi ;;
+    pacnew_files.sh)
+        if ! /usr/bin/python3 -I /usr/lib/ayusos/software-review.py "$statedir"; then
+            ayus_log 'No se pudo revisar la configuración. Abre Revisiones para reintentar.'
+            error_during_update=true
+        fi
+        ayus_log 'Consulta los archivos de configuración en Centro de Control → Revisiones.'
+        ayus_log 'Guarda tu trabajo. Se recomienda reiniciar para completar el cambio a AyusOS Software. Puedes hacerlo más tarde.'
+        if [[ -n ${error_during_update:-} ]]; then quit_msg; exit 5; fi ;;
+    kernel_reboot.sh|restart_services.sh)
+        if [[ -z ${ayus_restart_notice:-} ]]; then
+            ayus_restart_notice=1
+            ayus_log 'No se han comprobado el núcleo ni los servicios desde el modo avanzado anterior.'
+        fi ;;
+    *) return 1 ;;
+esac
+BRIDGE
+    for step in orphan_packages flatpak_unused_packages packages_cache pacnew_files kernel_reboot restart_services; do
+        ln -s transition.sh "$compat/$step.sh" || return 1
+    done
 }
 
 package_ayusos-branding() {
