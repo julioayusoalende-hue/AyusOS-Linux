@@ -1,0 +1,47 @@
+name: Diagnóstico LibreOffice de la ISO Debian 2.0 publicada
+on:
+  push:
+    branches: [ci/debian20-libreoffice-diagnosis]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          df -h .
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          run-id: 51859767447
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar archivo publicado y probar los binarios reales
+        run: |
+          set -Eeuo pipefail
+          mkdir results
+          iso=candidate/AyusOS-Linux-2.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          printf '%s  %s\n' 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f "$iso" | sha256sum --strict -c
+          rm -- "$iso".part-*
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs fs.squashfs -extract /live/filesystem.packages results/filesystem.packages
+          rm -- "$iso"
+          sudo unsquashfs -d rootfs fs.squashfs
+          rm fs.squashfs
+          sudo bash tests/debian-vm/libreoffice-image.sh "$PWD/rootfs" 2>&1 | tee results/libreoffice-image.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libreoffice-iso-2.0-diagnosis
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
