@@ -80,7 +80,13 @@ jobs:
           sha256sum "/tmp/$archive"
           test "$(pacman -Qp "/tmp/$archive")" = 'boost-libs 1.92.0-2'
           bsdtar -xf "/tmp/$archive" -C archiso/airootfs usr/lib/libboost_python314.so.1.92.0
-          ldd archiso/airootfs/usr/lib/libboost_python314.so.1.92.0 | tee /tmp/boost.check
+          mkdir -p archiso/airootfs/usr/share/licenses/ayusos-live-boost\n          bsdtar -xOf "/tmp/$archive" 'usr/share/licenses/*/*' >archiso/airootfs/usr/share/licenses/ayusos-live-boost/LICENSE
+          for i in {1..10}; do
+            LD_LIBRARY_PATH="$PWD/archiso/airootfs/usr/lib" ldd archiso/airootfs/usr/lib/libboost_python314.so.1.92.0 | tee /tmp/boost.check
+            mapfile -t missing < <(awk '/libboost_[a-z0-9_]+[.]so[.]1[.]92[.]0 => not found/ {print "usr/lib/"$1}' /tmp/boost.check)
+            if (( ! ${#missing[@]} )); then break; fi
+            bsdtar -xf "/tmp/$archive" -C archiso/airootfs "${missing[@]}"
+          done
           ! grep -F 'not found' /tmp/boost.check || exit 1
           sed -i 's|/ayusos-rolling-$(date|/ayusos-rolling-2.1-TESTING-$(date|' util-iso.sh
           sed -i "/^airootfs_image_tool_options=/cairootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '12' '-b' '1M')" archiso/profiledef.sh
