@@ -154,9 +154,15 @@ def scan(mod,state):
                     new=set(mod['active_lines'](pair[2]))-set(mod['active_lines'](pair[0]))
                     changes=', '.join(sorted({l.split('=')[0].strip() for l in new}))[:150]
                     item['repair']=proposed!=pair[0]
+                    changes_to_apply=[]
+                    if proposed!=pair[0]:
+                        if repair.options(proposed).get('CheckSpace')!=repair.options(pair[0]).get('CheckSpace'):
+                            changes_to_apply.append('comprobar el espacio libre antes de instalar')
+                        if repair.options(proposed).get('ParallelDownloads')!=repair.options(pair[0]).get('ParallelDownloads'):
+                            changes_to_apply.append('usar el número de descargas paralelas del proveedor')
                     note=('Se conservarán los repositorios, firmas y preferencias locales. '+
                           ('Diferencias en la propuesta: '+changes+'. ' if changes else '')+
-                          ('Solo se incorporarán ajustes compatibles de espacio o descargas tras verificar el paquete.' if item['repair']
+                          ('Se propone '+ ' y '.join(changes_to_apply)+'. El resto seguirá como está.' if item['repair']
                            else 'No hay ajustes compatibles nuevos. Si quieres mantener tu política, conserva y archiva.'))
                 else:
                     note='Si tu conexión funciona, conserva el DNS actual.'

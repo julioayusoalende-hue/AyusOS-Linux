@@ -85,3 +85,25 @@ done
 cd /
 runuser -u tester -- env HOME=/home/tester /usr/lib/ayusos-control-center/pending.py >/probe/report
 python -c 'import json;print([(x["path"],x["note"]) for x in json.load(open("/probe/report"))["rows"]])'
+# Real disconnected network namespace. The signed cached v4 package is
+# available but no remote is reachable. v3 is missing its archive entirely.
+cd /probe
+sha256sum /etc/pacman.conf* /etc/pacman.d/cachyos* >negative.check
+cat > negative.py <<'PY'
+import runpy,os,json,subprocess
+from pathlib import Path
+root='/usr/lib/ayusos-control-center/'
+pending=runpy.run_path(root+'pending.py')
+rows=json.load(open('report'))['rows']
+for row in rows:
+    path=row['path']
+    if '-v3-' not in path and '-v4-' not in path:
+        continue
+    p=subprocess.run([root+'pending.py',path,'repair-'+row['token']],input='go\n',capture_output=True,text=True,timeout=80)
+    print(p.returncode,p.stderr,flush=True)
+    assert p.returncode and ('Falta cachyos-v3' if '-v3-' in path else 'Sin conexión') in p.stderr
+print('OFFLINE_AND_MISSING_PASS')
+PY
+unshare --net python3 -I negative.py
+sha256sum -c negative.check
+test ! -e /var/lib/pacman/db.lck

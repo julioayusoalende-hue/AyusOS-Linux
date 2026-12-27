@@ -113,7 +113,7 @@ C.ApplicationWindow {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 text: (reviews.selected.note || "") + (reviews.selected.token ?
-                    "\n\nConservar y archivar guarda ambas versiones y retira la propuesta de la lista. Tu configuración sigue activa. Si tienes dudas, elige Más tarde." :
+                    "\n\nSi eliges Conservar y archivar se guardan ambas versiones y se retira la propuesta de la lista. Con esa opción no se aplican cambios. Si tienes dudas, elige Más tarde." :
                     "\n\nTu configuración sigue activa. No se ha podido validar el cambio. AyusOS volverá a comprobarlo en la próxima actualización.")
                 wrapMode: Text.Wrap
             }

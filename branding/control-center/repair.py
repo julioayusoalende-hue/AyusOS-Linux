@@ -36,7 +36,14 @@ def download(url,path):
 
 def signature(path,sig,ring):
     try:
-        run('/usr/bin/gpgv','--keyring','/usr/share/pacman/keyrings/'+ring+'.gpg',str(sig),str(path))
+        key=Path('/usr/share/pacman/keyrings')/(ring+'.gpg')
+        with tempfile.TemporaryDirectory() as tmp:
+            if key.read_bytes().startswith(b'-----BEGIN PGP'):
+                plain=Path(tmp)/'vendor.gpg'
+                run('/usr/bin/gpg','--no-options','--homedir',tmp,'--batch','--dearmor',
+                    '--output',str(plain),str(key))
+                key=plain
+            run('/usr/bin/gpgv','--homedir',tmp,'--keyring',str(key),str(sig),str(path))
         run('/usr/bin/pacman-key','--verify',str(sig),str(path))
     except (OSError,ValueError,sp.TimeoutExpired) as exc:
         raise ValueError('Firma de '+path.name+' no válida o clave oficial no disponible.') from exc
