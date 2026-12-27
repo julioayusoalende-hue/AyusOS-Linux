@@ -1,0 +1,50 @@
+name: Actualizar notas de Debian 2.0.1 y conservar historial 2.0
+on:
+  push:
+    branches: [ci/debian201-release-notes]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+    steps:
+      - name: Confirmar publicación y APT firmado
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52042265262" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/actions/jobs/160917651266" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/git/ref/heads/apt-stable-v3" --jq .object.sha | grep -Fx d32b259b83bce472cf4f1a579c1488e15554b054
+          gh api "repos/$GH_REPO/git/ref/tags/v2.0.1" --jq .object.sha | grep -Fx 8e42a098a486fb552832d10b263294b3a6b9c3f8
+          gh release view v2.0.1 --json isDraft,isPrerelease,assets | jq -e '(.isDraft|not) and (.isPrerelease|not) and (.assets|length)==5'
+      - name: Conservar versión histórica y anunciar APT verificado
+        run: |
+          set -Eeuo pipefail
+          gh release view v2.0 --json body,assets --jq '.assets | map(.name)' > old-assets.json
+          gh release view v2.0 --json body --jq .body > original-2.0.md
+          if ! grep -Fq 'Versión histórica sustituida por AyusOS Linux 2.0.1' original-2.0.md; then
+            {
+                printf '%s\n\n' '> **Versión histórica sustituida por AyusOS Linux 2.0.1.** Para nuevas instalaciones descarga la [2.0.1 corregida](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1). Si tienes la 2.0 instalada, actualiza normalmente desde AiO Debian GUI por APT firmado para resolver la incidencia de LibreOffice. No necesitas reinstalar. Los archivos originales se conservan.'
+                cat original-2.0.md
+            } > notes-2.0.md
+            gh release edit v2.0 --notes-file notes-2.0.md --latest=false
+          fi
+          gh release view v2.0 --json assets --jq '.assets | map(.name)' | cmp old-assets.json -
+          gh release view v2.0.1 --json body --jq .body > original-2.0.1.md
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("original-2.0.1.md")
+          s=p.read_text()
+          previous="El canal APT firmado se verificará y documentará por separado."
+          new="El canal APT firmado ya está actualizado y verificado. Desde AiO Debian GUI abre Actualizar AyusOS y pulsa Comprobar actualizaciones. [Descarga de contingencia del DEB](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1-update) · [Verificación pública del canal](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52043535126)."
+          if previous in s:s=s.replace(previous,new)
+          assert "canal APT firmado ya está actualizado y verificado" in s
+          Path("notes-2.0.1.md").write_text(s)
+          PY
+          gh release edit v2.0.1 --notes-file notes-2.0.1.md --latest
+          gh release view v2.0 --json body --jq .body | grep -F 'Versión histórica sustituida por AyusOS Linux 2.0.1'
+          gh release view v2.0.1 --json body --jq .body | grep -F 'canal APT firmado ya está actualizado y verificado'
+          echo DEBIAN_201_RELEASE_NOTES_UPDATED
