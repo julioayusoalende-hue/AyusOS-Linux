@@ -1,0 +1,81 @@
+#!/bin/bash
+set -Eeuo pipefail
+mode=$1
+test "$mode" = uefi
+test "$(id -un)" = ayuslab
+test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+test -d /sys/firmware/efi
+! grep -qw boot=live /proc/cmdline
+test ! -d /run/live/medium
+[[ "$XDG_CURRENT_DESKTOP" == *GNOME* ]]
+base=http://10.0.2.2:8765
+logfile=$(mktemp)
+exec 3>&1
+exec >"$logfile" 2>&1
+root() { printf '%s\n' ayuslab2026 | sudo -S -- "$@"; }
+finish() {
+ rc=$?;trap - EXIT
+ echo "AYUS_TEST_EXIT=$rc"
+ curl -fsS --retry 3 -X POST --data-binary @"$logfile" "$base/wallpaper/$rc" || true
+ echo "AYUS_TEST_EXIT=$rc" >&3
+ exit "$rc"
+}
+trap finish EXIT
+set -x
+test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' ayusos-branding)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:2.0.0
+test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.0
+# Test-only fixture: challenge preservation by explicitly selecting an old pair.
+gsettings set org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/ayusos/ayusos-pliegues-claro.jpg'
+gsettings set org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/ayusos/ayusos-pliegues-oscuro.jpg'
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+dconf dump /org/gnome/desktop/background/ > /tmp/old-background.dconf
+dconf dump /org/gnome/desktop/interface/ > /tmp/old-interface.dconf
+find /usr/share/backgrounds/ayusos /usr/share/gnome-background-properties -type f -print0 | sort -z | xargs -0 sha256sum >/tmp/old-background.sha
+test -s /tmp/old-background.sha
+curl -fsS "$base/wallpaper-deb" -o /tmp/ayusos-release_2.0.2_all.deb
+curl -fsS "$base/manifest.json" -o /tmp/rolling-originals.json
+curl -fsS "$base/wallpaper-ui.py" -o /tmp/wallpaper-ui.py
+test "$(dpkg-deb -f /tmp/ayusos-release_2.0.2_all.deb Version)" = 2.0.2
+root apt-get -s --no-remove install /tmp/ayusos-release_2.0.2_all.deb | tee /tmp/plan
+grep -F 'Inst ayusos-release [2.0.1]' /tmp/plan
+! grep -q '^Remv ' /tmp/plan
+root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-remove install /tmp/ayusos-release_2.0.2_all.deb
+test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0.2
+test "$(dpkg-query -W -f='${Version}' ayusos-branding)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:2.0.0
+test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.0
+grep -Fx 'AYUSOS_VERSION="2.0.2"' /etc/os-release
+sha256sum -c /tmp/old-background.sha
+dconf dump /org/gnome/desktop/background/ | cmp /tmp/old-background.dconf -
+dconf dump /org/gnome/desktop/interface/ | cmp /tmp/old-interface.dconf -
+cmp /etc/libreoffice/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
+root dpkg --audit
+python3 - <<'PY'
+import json,hashlib
+from pathlib import Path
+import xml.etree.ElementTree as ET
+records={x["name"]:x for x in json.load(open("/tmp/rolling-originals.json"))["files"]}
+seen=[]
+for w in ET.parse('/usr/share/gnome-background-properties/ayusos-rolling.xml').getroot().findall("wallpaper"):
+    for attr in ('filename','filename-dark'):
+        p=Path(w.findtext(attr));data=p.read_bytes()
+        spec=records[p.name.removeprefix('rolling-')]
+        assert hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()==spec["git_blob"]
+        seen.append(p.name)
+assert len(set(seen))==10
+print("ACTUAL_DEBIAN_202_ORIGINAL_PAIRS_AND_PRESERVED_PREFERENCES_PASS")
+PY
+# Enable accessibility only in the throwaway test user. Existing runtime if available.
+if ! python3 -c 'import gi; gi.require_version("Atspi","2.0"); from gi.repository import Atspi'; then
+    root apt-get -y --no-remove install gir1.2-atspi-2.0 python3-gi
+fi
+if gsettings list-keys org.gnome.desktop.interface | grep -Fxq toolkit-accessibility; then
+    gsettings set org.gnome.desktop.interface toolkit-accessibility true
+fi
+GTK_A11Y=atspi gnome-control-center appearance >/tmp/appearance.log 2>&1 &
+sleep 12
+python3 /tmp/wallpaper-ui.py
+cat /tmp/appearance.log
+echo REAL_GNOME_WALLPAPERS_UPGRADE_PASS

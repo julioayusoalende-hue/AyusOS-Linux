@@ -1,0 +1,77 @@
+name: Validar actualización Debian 2.0.2 con fondos Rolling
+on:
+  push:
+    branches: [ci/debian202-wallpapers]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Construir DEB y comprobar diez JPEG originales y catálogo GNOME
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dpkg-dev python3-pil
+          SOURCE_DATE_EPOCH=1798355789 bash scripts/build-system-update.sh
+          mkdir unpacked
+          dpkg-deb -x dist/ayusos-release_2.0.2_all.deb unpacked
+          python3 tests/test-debian-wallpapers.py unpacked docs/fondos-rolling-debian.json
+          test "$(dpkg-deb -f dist/ayusos-release_2.0.2_all.deb Version)" = 2.0.2
+          sha256sum dist/ayusos-release_2.0.2_all.deb
+          python3 -m py_compile tests/debian-vm/wallpaper-host.py tests/debian-vm/wallpaper-ui.py
+          bash -n tests/debian-vm/wallpaper-guest.sh
+          echo DEBIAN_202_WALLPAPERS_PACKAGE_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-release-2.0.2-wallpapers-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  installed:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar KVM y herramientas de GUI
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - uses: actions/download-artifact@v4
+        with:
+          name: ayusos-release-2.0.2-wallpapers-candidate
+          path: candidate
+      - name: Descargar ISO Debian 2.0.1 oficial, sin crear una ISO nueva
+        run: |
+          set -Eeuo pipefail
+          curl -fsSL --retry 4 https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/AyusOS-Linux-2.0.1-amd64.iso.sha256 -o AyusOS-Linux-2.0.1-amd64.iso.sha256
+          iso=AyusOS-Linux-2.0.1-amd64.iso
+          for n in 01 02 03 04; do
+            curl -fsSL --retry 4 --max-time 1500 "https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/$iso.part-$n" -o "$iso.part-$n"
+          done
+          cat "$iso".part-* > "$iso"
+          rm -- "$iso".part-*
+          test "$(stat -c %s "$iso")" = 4898357248
+          printf '%s  %s\n' 2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e "$iso" | sha256sum -c
+          (cd candidate; sha256sum -c SHA256SUMS)
+          cp candidate/ayusos-release_2.0.2_all.deb tests/debian-vm/candidate.deb
+          cp docs/fondos-rolling-debian.json tests/debian-vm/manifest.json
+      - name: Instalar con Calamares, actualizar fondo y probar GNOME
+        run: python3 tests/debian-vm/wallpaper-host.py AyusOS-Linux-2.0.1-amd64.iso uefi results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debian-202-wallpaper-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
