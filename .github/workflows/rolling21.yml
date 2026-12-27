@@ -67,6 +67,10 @@ jobs:
           sed -i 's/^iso_name=.*/iso_name="ayusos-rolling-2.1-TESTING"/;s/^iso_application=.*/iso_application="AyusOS Rolling 2.1 TESTING"/' archiso/profiledef.sh
           echo 'AyusOS Rolling 2.1 TESTING' >archiso/airootfs/etc/ayusos-testing
           sed -i '/^\s*menuentry /s/AyusOS Rolling/AyusOS Rolling 2.1 TESTING/' archiso/grub/*.cfg || true
+          sed 's|^Server = .*|Server = file:///opt/locked|' branding/packages/ayusos.conf >/opt/locked.conf
+          sed -i '/^    sudo bash .*offline\/build.sh/i\    sed -i "s|/etc/pacman.d/ayusos.conf|/opt/locked.conf|" "$work_dir/archiso/pacman.conf"' util-iso.sh
+          grep locked.conf util-iso.sh
+          find testcases -type f | head -40
           df -h .
       - name: Create build user
         id: user-archiso
