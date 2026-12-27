@@ -108,6 +108,8 @@ AyusOS 2.0.1 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS
 
 **Si ya utilizas AyusOS 2.0, no reinstales.** Abre AiO Debian GUI → **Actualizar AyusOS → Comprobar actualizaciones** y acepta la 2.0.1 del canal APT firmado existente. La corrección repara LibreOffice y guarda una copia del registro defectuoso conocido.
 
+Desde el 27 de diciembre, el **Centro de Control de AyusOS 2.0.1** está disponible en el canal APT firmado de AiO (el núcleo AiO Debian GUI sigue en 2.0.0). Actualiza normalmente los paquetes y cierra sesión o reinicia una vez: recibirás avisos de nuevas versiones de AyusOS en GNOME, con **Instalar actualización** o **Más tarde**, sin abrir AiO. La comprobación es automática; la instalación requiere confirmación y mantiene las protecciones de recuperación. [Pruebas reales de las notificaciones](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Actualización firmada verificada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091).
+
 El paso desde 1.5.1 a 2.0 también se ha probado y el canal conserva las versiones anteriores. Para actualizar la versión de AyusOS desde una terminal, usa el mismo actualizador que abre AiO:
 
 ```bash
