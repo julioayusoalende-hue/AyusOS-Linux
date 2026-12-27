@@ -5,7 +5,7 @@ set -Eeuo pipefail
 pub=$1
 out=$2
 test "$GITHUB_ACTIONS" = true
-test "$GITHUB_REF" = refs/heads/dev/repair-config
+test "$GITHUB_REF" = refs/heads/dot/repair-config-deadline
 sha=${3:-a5da43e50a1d5e4e8a7685ed564bfcb35490d1c7}
 test "$(gpg --batch --with-colons --show-keys "$pub" | awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
 tmp=$(mktemp -d)
