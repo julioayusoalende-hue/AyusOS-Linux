@@ -123,7 +123,12 @@ jobs:
           sudo chroot "$root" apt-get -o Acquire::Retries=5 -o APT::Update::Error-Mode=any update
           sudo chroot "$root" apt-cache policy ayusos-release | tee policy
           grep -Eq 'Installed: 2.0$' policy
-          grep -Eq 'Candidate: 2.0.1$' policy
+          # AyusOS intentionally pins system-release upgrades to -1 so
+          # general APT upgrades cannot bypass its explicit update dialog.
+          # The actual AyusOS updater requests an exact trusted version.
+          grep -Eq 'Candidate: \(none\)$' policy
+          grep -Eq '^[[:space:]]+2\.0\.1 -1$' policy
+          grep -Fxq 'Pin-Priority: -1' "$root/etc/apt/preferences.d/ayusos-release"
           sudo chroot "$root" apt-get -s --no-remove install ayusos-release=2.0.1 | tee sim
           ! grep -E '^Remv ' sim
           sudo chroot "$root" apt-get -y --no-remove install ayusos-release=2.0.1
