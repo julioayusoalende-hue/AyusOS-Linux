@@ -17,7 +17,7 @@ jobs:
           path: proof
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg tesseract-ocr
+          sudo apt-get install -y ffmpeg tesseract-ocr imagemagick
           for f in $(find proof -name quicktest.mp4); do
             dir=frames/$(echo "$f"|cut -d/ -f2)
             mkdir -p "$dir"
@@ -33,26 +33,3 @@ jobs:
         with:
           name: installed-frames
           path: frames
-  verify:
-    runs-on: ubuntu-24.04
-    container:
-      image: archlinux:base-devel
-    steps:
-      - uses: actions/cache/restore@v4
-        with:
-          path: staging
-          key: rolling21-52167713529-1
-          fail-on-cache-miss: true
-      - run: |
-          cd staging
-          echo 'f09deea53b54bab988e40cba4a33f0541ec4b14bbaa6384aef75a38336b773d1  ayusos-rolling-2.1-TESTING-x86_64.iso' >SHA256SUMS
-          sha256sum -c SHA256SUMS
-          stat -c '%s %n' *.iso
-          test "$(stat -c %s *.iso)" = 6952368128
-          pacman -Syu --noconfirm squashfs-tools
-          bsdtar -xOf *.iso arch/x86_64/airootfs.sfs >/tmp/root.sfs
-          unsquashfs -d /tmp/live /tmp/root.sfs 'usr/lib/systemd/user/*timer' 'var/lib/pacman/local/*/desc' 'etc/pacman.conf'
-          cd /tmp/live
-          ls var/lib/pacman/local | grep -E '^(ayusos|flatpak|paru|yay|cachy-update|arch-update|limine|snapper|cachyos-packageinstaller)'
-          cat usr/lib/systemd/user/*update*timer
-          grep '^\[' etc/pacman.conf
