@@ -8,6 +8,6 @@ if grep -E '(^update\||\|cachy-update\||CachyOS/(cachyos-packageinstaller|cachy-
 for f in branding/apps/{build,resolve-upstream,labels}.sh branding/packages/{build,labels}.sh; do bash -n "$f"; done
 grep -Fq 'ayusos-control-center>=1.0.0-9' branding/packages/PKGBUILD
 grep -Fq 'packaging/install-updater.sh' branding/packages/build.sh
-grep -Fxq 'software|cachyos-packageinstaller|2.1.0-1|https://github.com/julioayusoalende-hue/AyusOS-Software.git|af1897842088f4cbdf5ababbcad632b4714ef9a9' "$manifest"
+grep -Fxq 'software|cachyos-packageinstaller|2.1.0-1|https://github.com/julioayusoalende-hue/AyusOS-Software.git|4b5a98ef9f80b54b9dd58b30b94d2ce9d073c9f7' "$manifest"
 grep -Fq 'install=ayusos-apps.install' branding/packages/PKGBUILD
 grep -Fq 'arch-update cachy-update' branding/packages/PKGBUILD
