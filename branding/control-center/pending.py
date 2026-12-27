@@ -162,7 +162,7 @@ def scan(mod,state):
                             changes_to_apply.append('usar el número de descargas paralelas del proveedor')
                     note=('Se conservarán los repositorios, firmas y preferencias locales. '+
                           ('Diferencias en la propuesta: '+changes+'. ' if changes else '')+
-                          ('Se propone '+ ' y '.join(changes_to_apply)+'. El resto seguirá como está.' if item['repair']
+                          ('Se propone '+ ' y '.join(changes_to_apply)+'. Solo se aplicarán estos ajustes compatibles. Las demás diferencias no se aplicarán; la propuesta completa se archivará como copia después de confirmar.' if item['repair']
                            else 'No hay ajustes compatibles nuevos. Si quieres mantener tu política, conserva y archiva.'))
                 else:
                     note='Si tu conexión funciona, conserva el DNS actual.'
@@ -226,7 +226,7 @@ def main(args):
                         raise ValueError('No se confirmó el archivo. Vuelve a comprobar.')
             finally:
                 proc.stdin.close()
-        message=('Solución aplicada y verificada. ' if args[1].startswith('repair-') else
+        message=(('Solución aplicada y verificada: solo ajustes compatibles de Pacman; las demás diferencias no se aplicaron. ' if args[0]=='/etc/pacman.conf.pacnew' else 'Solución aplicada y verificada. ') if args[1].startswith('repair-') else
                  'Configuración conservada. ')+'Copias en /var/lib/ayusos/config-revisions. '
     with restart['guard']():
         rows=scan(mod,state)

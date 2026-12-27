@@ -147,13 +147,15 @@ def mirrors(f,current,vendor,base,probe):
     candidates=[u for u in active if u in available]+[u for u in available if u not in active]
     require(candidates,'No hay alternativas HTTPS autorizadas por tu configuración.')
     limit=time.monotonic()+35
+    selected=None
     for url in candidates[:6]:
-        if time.monotonic()>limit:
+        if time.monotonic()>=limit:
             break
         if probe(url):
+            if time.monotonic()<limit:
+                selected=url
             break
-    else:
-        raise ValueError('Sin conexión a un servidor oficial verificado. Revisa la red y vuelve a comprobar.')
+    require(selected is not None,'Sin conexión a un servidor oficial verificado. Revisa la red y vuelve a comprobar.')
     lines=[]
     for line in current.decode().splitlines(keepends=True):
         match=f.DIRECTIVE.fullmatch(line.strip())
@@ -161,8 +163,8 @@ def mirrors(f,current,vendor,base,probe):
             line='# '+line
         lines.append(line)
     result=''.join(lines)
-    if url not in active:
-        result=result.rstrip('\n')+'\nServer = '+url+'\n'
+    if selected not in active:
+        result=result.rstrip('\n')+'\nServer = '+selected+'\n'
     return result.encode()
 
 

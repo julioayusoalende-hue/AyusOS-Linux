@@ -57,6 +57,26 @@ class RepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'conexión'):
             p.repair.mirrors(self.policy([self.a],{self.a}),b'',b'',None,lambda url:False)
 
+    def test_deadline_before_second_server(self):
+        f=self.policy([self.a],{self.a})
+        f.parse.side_effect=[([self.a],set()),([self.b,self.c],{self.a})]
+        probe=Mock(return_value=False)
+        clock=Mock()
+        clock.monotonic.side_effect=[0,0,36]
+        with patch.dict(p.repair.mirrors.__globals__,time=clock):
+            with self.assertRaisesRegex(ValueError,'conexión'):
+                p.repair.mirrors(f,b'',b'',None,probe)
+        probe.assert_called_once_with(self.b)
+
+    def test_probe_success_after_deadline_is_not_accepted(self):
+        probe=Mock(return_value=True)
+        clock=Mock()
+        clock.monotonic.side_effect=[0,0,36]
+        with patch.dict(p.repair.mirrors.__globals__,time=clock):
+            with self.assertRaisesRegex(ValueError,'conexión'):
+                p.repair.mirrors(self.policy([self.a],{self.a}),b'',b'',None,probe)
+        probe.assert_called_once_with(self.b)
+
     def test_no_official(self):
         f=self.policy([],set())
         f.parse.side_effect=[([],set()),([],{self.a})]
