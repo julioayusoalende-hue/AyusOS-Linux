@@ -1,0 +1,115 @@
+name: Verificar actualización pública APT AyusOS 2.0.1
+on:
+  push:
+    branches: [ci/verify-debian201-public-apt]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 30
+    steps:
+      - name: Validar índices, firmas y paquete exacto con APT
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl gpg gpgv python3
+          base=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3
+          mkdir /tmp/verify && cd /tmp/verify
+          for f in ayusos-archive.asc InRelease Release Release.gpg Packages Packages.gz ayusos-release_1.5.1_all.deb ayusos-release_2.0_all.deb ayusos-release_2.0.1_all.deb; do
+            curl -fsSL --retry 5 --retry-all-errors --max-time 45 "$base/$f" -o "$f"
+          done
+          gpg --batch --dearmor -o official-key.gpg ayusos-archive.asc
+          test "$(gpg --show-keys --with-colons official-key.gpg | awk -F: '$1=="fpr"{print $10;exit}')" = D4556BDD015EBB368A903913B9EBD8201A2EEA9E
+          gpgv --status-fd 1 --keyring "$PWD/official-key.gpg" --output Release.verified InRelease | grep -F 'VALIDSIG D4556BDD015EBB368A903913B9EBD8201A2EEA9E '
+          gpgv --keyring "$PWD/official-key.gpg" Release.gpg Release
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,gzip
+          release=Path("Release").read_bytes()
+          clear=Path("Release.verified").read_bytes()
+          assert clear==release or clear==release+b"\n"
+          records={}
+          for line in release.decode().split("\nSHA256:\n",1)[1].splitlines():
+              if not line.startswith(" "): break
+              digest,size,name=line.split()
+              records[name]=(digest,int(size))
+          for name in ("Packages","Packages.gz"):
+              data=Path(name).read_bytes()
+              assert (hashlib.sha256(data).hexdigest(),len(data))==records[name]
+          assert gzip.decompress(Path("Packages.gz").read_bytes())==Path("Packages").read_bytes()
+          expected={"1.5.1":"bec9e9d917dbcb4df340f091c5e610923af69870719d6a755a40ff474cecafef","2.0":"ae0f4d9b5e649ce46bda0a0748a1aaca9a450095c5a6b183cc9023fe13f389eb","2.0.1":"275c78cb793afd973e8c8e3f134cc718e59cb7bb1d90179bf2e74ce750e6593f"}
+          found={}
+          for paragraph in Path("Packages").read_text().split("\n\n"):
+              row=dict(line.split(": ",1) for line in paragraph.splitlines() if ": " in line and not line.startswith((" ","\t")))
+              if row.get("Package")=="ayusos-release":
+                  ver=row["Version"]; assert row["Filename"]=="./ayusos-release_"+ver+"_all.deb"
+                  data=Path(row["Filename"]).read_bytes()
+                  assert (hashlib.sha256(data).hexdigest(),len(data))==(expected[ver],int(row["Size"]))
+                  assert row["SHA256"]==expected[ver]
+                  found[ver]=row["SHA256"]
+          assert found==expected
+          PY
+          install -m644 official-key.gpg /usr/share/keyrings/ayusos-v3-lab.gpg
+          printf 'deb [signed-by=/usr/share/keyrings/ayusos-v3-lab.gpg] %s ./\n' "$base" >/etc/apt/sources.list.d/ayusos-lab.list
+          apt-get -o Acquire::Retries=5 -o APT::Update::Error-Mode=any update
+          apt-cache policy ayusos-release | tee policy
+          grep -Eq 'Candidate: 2\.0\.1' policy
+          mkdir /tmp/apt-download && cd /tmp/apt-download
+          apt-get download ayusos-release=2.0.1
+          printf '%s  %s\n' 275c78cb793afd973e8c8e3f134cc718e59cb7bb1d90179bf2e74ce750e6593f ayusos-release_2.0.1_all.deb | sha256sum --strict -c
+          echo DEBIAN_201_PUBLIC_SIGNED_APT_VERIFIED
+  real-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Preparar herramientas
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y xorriso squashfs-tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.0-candidato
+          run-id: 51859767447
+          github-token: ${{ github.token }}
+          path: original
+      - name: Actualizar la ISO 2.0 original desde APT público firmado
+        run: |
+          set -Eeuo pipefail
+          cd original
+          iso=AyusOS-Linux-2.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          printf '%s  %s\n' 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f "$iso" | sha256sum --strict -c
+          rm -- "$iso".part-*
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs filesystem.squashfs
+          sudo unsquashfs -d rootfs filesystem.squashfs
+          root="$PWD/rootfs"
+          sudo mount --bind /dev "$root/dev"
+          sudo mount -t proc proc "$root/proc"
+          trap 'sudo umount "$root/proc" || :; sudo umount "$root/dev" || :' EXIT
+          sudo cp --dereference /etc/resolv.conf "$root/etc/resolv.conf.lab"
+          # The live image may have a resolv.conf symlink pointing to no runtime
+          # resolver inside this disposable chroot. Restore the original on exit.
+          sudo mv "$root/etc/resolv.conf" "$root/etc/resolv.conf.original-lab"
+          sudo mv "$root/etc/resolv.conf.lab" "$root/etc/resolv.conf"
+          sudo chroot "$root" apt-get -o Acquire::Retries=5 -o APT::Update::Error-Mode=any update
+          sudo chroot "$root" apt-cache policy ayusos-release | tee policy
+          grep -Eq 'Installed: 2.0$' policy
+          grep -Eq 'Candidate: 2.0.1$' policy
+          sudo chroot "$root" apt-get -s --no-remove install ayusos-release=2.0.1 | tee sim
+          ! grep -E '^Remv ' sim
+          sudo chroot "$root" apt-get -y --no-remove install ayusos-release=2.0.1
+          grep -Fxq 'AYUSOS_VERSION="2.0.1"' "$root/etc/ayusos-release"
+          sudo cmp "$root/etc/libreoffice/registry/main.xcd" "$root/usr/lib/libreoffice/share/.registry/main.xcd"
+          sudo find "$root/var/backups" -path '*/ayusos-libreoffice.*/main.xcd' -type f | grep -q .
+          sudo install -d -o 65534 -g 65534 -m700 "$root/tmp/lo-apt" "$root/tmp/lo-apt/runtime"
+          printf 'Prueba de actualización APT\n' | sudo tee "$root/tmp/lo-apt/prueba.txt" >/dev/null
+          sudo chown 65534:65534 "$root/tmp/lo-apt/prueba.txt"
+          sudo timeout 60 chroot --userspec=65534:65534 "$root" /usr/bin/env HOME=/tmp/lo-apt XDG_RUNTIME_DIR=/tmp/lo-apt/runtime LANG=es_ES.UTF-8 /usr/bin/libreoffice -env:UserInstallation=file:///tmp/lo-apt/profile --headless --convert-to pdf --outdir /tmp/lo-apt /tmp/lo-apt/prueba.txt
+          sudo test -s "$root/tmp/lo-apt/prueba.pdf"
+          sudo chroot "$root" dpkg --audit
+          echo DEBIAN_201_REAL_PUBLIC_APT_UPGRADE_REPAIR_PASS
