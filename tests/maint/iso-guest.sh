@@ -58,10 +58,31 @@ if flatpak --system info org.ayusos.Unused; then exit 1; fi
 # Restore the dependency from the verified archive and repeat the cycle.
 pacman -U --asdeps --noconfirm /var/lib/ayusos-maintenance/pacman/tree-*.zst
 pacman -Q tree
+mv /probe/repo /probe/disabled-repo
+mv /probe/org.ayusos.Unused.flatpak /probe/disabled.bundle
 for scope in system user; do
     fp=(flatpak --system)
     if [[ $scope == user ]]; then fp=(user dbus-run-session -- flatpak --user); fi
-    "${fp[@]}" install --noninteractive --bundle /probe/org.ayusos.Unused.flatpak
+    run=()
+    state=/var/lib/ayusos-maintenance
+    if [[ $scope == user ]]; then
+        run=(user)
+        state=/home/tester/.local/state/ayusos-maintenance
+    fi
+    ref=runtime/org.ayusos.Unused/x86_64/stable
+    commit=$(cat /probe/$scope.commit)
+    origin=$(cat /probe/$scope.origin)
+    grep -F "$commit" "$state/componentes.jsonl" | grep -F "$origin" |grep -F "$ref"
+    tmp=$("${run[@]}" mktemp -d)
+    "${run[@]}" ostree --repo="$tmp/recovered" init --mode=archive
+    "${run[@]}" ostree --repo="$tmp/recovered" pull-local "$state/ostree" "$commit"
+    "${run[@]}" ostree --repo="$tmp/recovered" refs --create="$ref" "$commit"
+    "${run[@]}" flatpak build-bundle --runtime "$tmp/recovered" "$tmp/org.ayusos.Unused.flatpak" org.ayusos.Unused stable
+    "${fp[@]}" install --noninteractive --bundle "$tmp/org.ayusos.Unused.flatpak"
+    test "$("${fp[@]}" info --show-commit "$ref")" = "$commit"
+    test "$("${fp[@]}" info --show-origin "$ref")" = "$origin"
+    grep -Fx org.ayusos.Unused "$("${fp[@]}" info --show-location "$ref")/files/share/test/value"
+    echo RESTORE_PASS "$scope" "$ref" "$commit" "$origin"
     "${fp[@]}" pin
     if "${fp[@]}" pin | grep -Fxq runtime/org.ayusos.Unused/x86_64/stable; then "${fp[@]}" pin --remove runtime/org.ayusos.Unused/x86_64/stable; fi
 done

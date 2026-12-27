@@ -8,13 +8,35 @@ tar -xf /dev/vdb
 sha256sum -c SHA256SUMS
 grep -F '0.1.1' /usr/share/ayusos-software/build/version.tsv
 pacman -Q ayusos-apps | grep '2026.12.27.5'
-# Stage only the exact candidate payload on this temporary VM. Never sign
-# it or change pacman trust. The installed DB keeps the stable version.
-mkdir candidate
-bsdtar -C candidate -xf ayusos-control-center-*.pkg.tar.zst usr etc
-cp -a candidate/* /
-systemctl daemon-reload
 systemctl enable ayusos-maintenance.timer
+test ! -e /etc/ayusos-maintenance-owner
+systemctl start ayusos-maintenance.service
+pacman -Q >before
+grep '^ayusos-control-center 1.0.0-9.520312642450001$' before
+export GNUPGHOME=/run/maintenance-test-key
+mkdir -m700 "$GNUPGHOME"
+gpg --batch --passphrase '' --quick-gen-key 'VM only <vm@example.invalid>' ed25519 sign 1d
+gpg --export >lab.pub
+key=$(gpg --list-keys --with-colons | awk -F: '/^fpr:/{print $10;exit}')
+pacman-key --add lab.pub
+pacman-key --lsign-key "$key"
+gpg --batch --detach-sign ayusos-control-center-*.zst
+repo-add -s -k "$key" maintenanceprobe.db.tar.gz ayusos-control-center-*.zst
+unset GNUPGHOME
+cat >probe.conf <<'CONF'
+[options]
+SigLevel = Required TrustedOnly
+[maintenanceprobe]
+Server = file:///probe
+CONF
+pacman --config probe.conf -Syu --noconfirm
+pacman -Q >after
+diff <(grep -v '^ayusos-control-center ' before) <(grep -v '^ayusos-control-center ' after)
+grep '^ayusos-control-center 1.0.0-10.520736093780001$' after
+pacman -Qkk ayusos-control-center
+systemctl daemon-reload
+systemctl is-enabled ayusos-maintenance.timer
+echo ONLY_CENTER_UPGRADED
 test ! -e /etc/ayusos-maintenance-owner
 systemctl start ayusos-maintenance.service
 test ! -e /etc/ayusos-maintenance-owner
@@ -55,6 +77,8 @@ for scope in system user; do
     if ! "${fp[@]}" pin | grep -q org.ayusos.Pinned; then
     "${fp[@]}" pin runtime/org.ayusos.Pinned/x86_64/stable
     fi
+    "${fp[@]}" info --show-origin org.ayusos.Unused >"$scope.origin"
+    "${fp[@]}" info --show-commit org.ayusos.Unused >"$scope.commit"
     u /usr/lib/ayusos-control-center/resources.py "$scope" | tee "$scope.json"
     grep -F org.ayusos.Unused "$scope.json"
     if grep -F org.ayusos.Pinned "$scope.json"; then exit 1; fi
