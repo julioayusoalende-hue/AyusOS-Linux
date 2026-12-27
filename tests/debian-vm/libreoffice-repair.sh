@@ -24,7 +24,35 @@ for p in sorted(registry.glob('*.xcd')):
         print('REGISTRY_INVALID',p.name,repr(e),proc.stdout.strip() or 'UNOWNED')
 PY
 chroot "$root" dpkg-query -S /usr/lib/libreoffice/share/registry/main.xcd || :
-sha256sum "$root/usr/lib/libreoffice/share/registry/main.xcd"
+chroot "$root" sha256sum /usr/lib/libreoffice/share/registry/main.xcd
+lo(){
+    local label=$1
+    shift
+    timeout 60 chroot --userspec=65534:65534 "$root" /usr/bin/env HOME=/tmp/lo-lab XDG_RUNTIME_DIR=/tmp/lo-lab/runtime LANG=es_ES.UTF-8 /usr/bin/libreoffice "-env:UserInstallation=file:///tmp/lo-lab/$label" "$@"
+}
+
+lo before --headless --version || :
+# Debian deliberately ships a versioned default in .registry and a ucf
+# managed live symlink. Check both inside the chroot (absolute symlinks).
+chroot "$root" readlink -f /usr/lib/libreoffice/share/registry/main.xcd
+chroot "$root" ls -l /usr/lib/libreoffice/share/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
+chroot "$root" sha256sum /usr/lib/libreoffice/share/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
+chroot "$root" dpkg-query -S /usr/lib/libreoffice/share/.registry/main.xcd
+chroot "$root" grep -F 'registry/main.xcd' /var/lib/ucf/hashfile || :
+if ! chroot "$root" cmp -s /usr/lib/libreoffice/share/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd; then
+    echo MAIN_REGISTRY_DIFFERS_FROM_PACKAGED_DEFAULT
+    target=$(chroot "$root" readlink -f /usr/lib/libreoffice/share/registry/main.xcd)
+    test "$target" = /etc/libreoffice/registry/main.xcd
+    cp -a -- "$root$target" "$root/tmp/main.xcd.before"
+    chroot "$root" install -o root -g root -m644 /usr/lib/libreoffice/share/.registry/main.xcd "$target.ayusos-test"
+    chroot "$root" mv -T "$target.ayusos-test" "$target"
+    if lo registry-fix --headless --version && lo registry-fix --headless --convert-to pdf --outdir /tmp/lo-lab /tmp/lo-lab/test.txt && test -s "$root/tmp/lo-lab/test.pdf"; then
+        echo TARGETED_MAIN_REGISTRY_REPAIR_PASS
+        exit 0
+    fi
+    echo TARGETED_MAIN_REGISTRY_NOT_SUFFICIENT
+    cp -a -- "$root/tmp/main.xcd.before" "$root$target"
+fi
 # Trace the C++ exception in the exact ISO. Do not fetch any protected memory;
 # output is from a throwaway test process with no personal information.
 set +e
@@ -33,12 +61,6 @@ timeout 90 gdb -q -batch -ex 'set pagination off' -ex 'set debuginfod enabled of
     chroot --userspec=65534:65534 "$root" /usr/bin/env HOME=/tmp/lo-lab XDG_RUNTIME_DIR=/tmp/lo-lab/runtime LANG=es_ES.UTF-8 /usr/lib/libreoffice/program/soffice.bin -env:UserInstallation=file:///tmp/lo-lab/trace --headless --version >"$out/gdb.log" 2>&1
 set -e
 tail -70 "$out/gdb.log"
-lo(){
-    local label=$1
-    shift
-    timeout 60 chroot --userspec=65534:65534 "$root" /usr/bin/env HOME=/tmp/lo-lab XDG_RUNTIME_DIR=/tmp/lo-lab/runtime LANG=es_ES.UTF-8 /usr/bin/libreoffice "-env:UserInstallation=file:///tmp/lo-lab/$label" "$@"
-}
-lo before --headless --version || :
 # This is an extracted disposable copy; no installed user's profile or host
 # package is touched. Use only signed official Debian packages, same version.
 cp --remove-destination /etc/resolv.conf "$root/etc/resolv.conf"
@@ -59,7 +81,7 @@ for pkg in libreoffice-common libreoffice-core libreoffice-gtk3 libreoffice-writ
 done
 aptlo -s --reinstall --no-remove install "${packages[@]}"
 DEBIAN_FRONTEND=noninteractive aptlo -y --reinstall --no-remove -o Dpkg::Options::=--force-confmiss install "${packages[@]}"
-sha256sum "$root/usr/lib/libreoffice/share/registry/main.xcd"
+chroot "$root" sha256sum /usr/lib/libreoffice/share/registry/main.xcd
 if lo reinstalled --headless --version && lo reinstalled --headless --convert-to pdf --outdir /tmp/lo-lab /tmp/lo-lab/test.txt && test -s "$root/tmp/lo-lab/test.pdf"; then
     echo EXACT_VERSION_REINSTALL_REPAIR_PASS
 else

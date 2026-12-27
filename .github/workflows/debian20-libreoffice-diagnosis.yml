@@ -57,6 +57,8 @@ jobs:
             apt-cache policy libreoffice-core libreoffice-common
             apt-get install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 libreoffice-l10n-es
             dpkg-query -W libreoffice-core libreoffice-common ure uno-libs-private
+            readlink -f /usr/lib/libreoffice/share/registry/main.xcd
+            sha256sum /usr/lib/libreoffice/share/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
             install -d -o nobody -g nogroup -m700 /tmp/lo-clean
             runuser -u nobody -- env HOME=/tmp/lo-clean LANG=C.UTF-8 libreoffice -env:UserInstallation=file:///tmp/lo-clean/profile --headless --version
             printf "Debian clean control\n" >/tmp/lo-clean/test.txt
