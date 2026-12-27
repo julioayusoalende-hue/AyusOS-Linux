@@ -24,3 +24,16 @@ SHA256: ae0f4d9b5e649ce46bda0a0748a1aaca9a450095c5a6b183cc9023fe13f389eb
 Description: Identidad, aplicaciones y actualización de AyusOS Linux
  Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
 
+Package: ayusos-release
+Version: 2.0.1
+Architecture: all
+Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
+Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui (>= 1:1.6.19), ayusos-control-center (>= 1.6.19), btrfs-progs, celluloid, dconf-cli, deluge, gnome-terminal, libreoffice-gtk3, pkexec, python3-apt, timeshift
+Filename: ./ayusos-release_2.0.1_all.deb
+Size: 5676
+MD5sum: 23c96d35e4697cac162d5497635a3e2c
+SHA1: b8befb0cb8fb48a584debc81704cc5b831666313
+SHA256: 275c78cb793afd973e8c8e3f134cc718e59cb7bb1d90179bf2e74ce750e6593f
+Description: Identidad, aplicaciones y actualización de AyusOS Linux
+ Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
+
