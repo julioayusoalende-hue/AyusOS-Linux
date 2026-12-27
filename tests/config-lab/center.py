@@ -34,7 +34,7 @@ for attempt in range(40):
             print("Accessible application",name,flush=True)
             seen.add(name)
         pid=app.get_process_id()
-        if mode=="auth":
+        if mode in ("auth","cancel-auth"):
             if name!="polkit-kde-authentication-agent-1":
                 continue
             unit=subprocess.check_output(["systemctl","--user","show","plasma-polkit-agent.service","-p","MainPID","--value"],text=True)
@@ -48,6 +48,10 @@ for attempt in range(40):
                 print("POLKIT",len(fields),[(n.get_role_name(), n.get_name()) for n in nodes if n.get_role()==Atspi.Role.PUSH_BUTTON],flush=True)
             if len(fields)==1 and fields[0].get_state_set().contains(Atspi.StateType.FOCUSED):
                 print("POLKIT_FOCUSED",pid,flush=True)
+                if mode=="cancel-auth":
+                    subprocess.run(["ydotool","key","1:1","1:0"],check=True)
+                    print("POLKIT_CANCEL_SENT",pid)
+                    sys.exit(0)
                 subprocess.run(["ydotool","type","--file","/run/desktop/credential"],check=True)
                 time.sleep(.3)
                 subprocess.run(["ydotool","key","28:1","28:0"],check=True)

@@ -100,7 +100,7 @@ jobs:
             -drive if=pflash,format=raw,file=lab/vars.fd -serial stdio -nic user,model=virtio-net-pci \
             -drive file=system.raw,format=raw,if=virtio \
             -drive file=packages.raw,format=raw,if=virtio,readonly=on | tee -a serial.log
-            grep -F CONFIG_UI_PASS serial.log
+            grep -F SIGNED_CONFIG_PASS serial.log
           done
           if grep -F 'error: command failed to execute correctly' serial.log; then exit 1; fi
       - uses: actions/upload-artifact@v4

@@ -56,4 +56,33 @@ for f in /etc/pacman.conf.pacnew /etc/resolv.conf.pacnew cachyos-mirrorlist.pacn
     cmp "/probe/$file" "/var/lib/ayusos/config-revisions/$file-$(sha256sum "/probe/$file"|cut -d' ' -f1)"
 done
 test ! -e /var/lib/pacman/db.lck
+pacman-conf | cmp - /probe/effective
 echo CONFIG_UI_PASS
+cd /probe
+# Recover the archived Pacman proposal, never replace the active configuration.
+proposal=/var/lib/ayusos/config-revisions/pacman.conf.pacnew-$(sha256sum pacman.conf.pacnew|cut -d' ' -f1)
+install -m644 "$proposal" /etc/pacman.conf.pacnew
+cmp /etc/pacman.conf.pacnew pacman.conf.pacnew
+echo ARCHIVE_RECOVERY_PASS
+pacman -U --noconfirm /lab/stable/ayusos-control-center-*.pkg.tar.zst </dev/null
+pacman -Q | cmp - before
+pacman -Qkk ayusos-control-center
+systemctl daemon-reload
+systemctl is-enabled ayusos-maintenance.timer
+systemctl is-active ayusos-maintenance.timer
+test ! -e /etc/ayusos-maintenance-owner
+sha256sum -c policy
+echo SIGNED_ROLLBACK_PASS
+pacman --config probe.conf -Syu --noconfirm </dev/null
+pacman -Q | cmp - after
+pacman -Qkk ayusos-control-center
+systemctl daemon-reload
+systemctl is-enabled ayusos-maintenance.timer
+systemctl is-active ayusos-maintenance.timer
+test ! -e /etc/ayusos-maintenance-owner
+sha256sum -c policy
+pacman-conf | cmp - effective
+cmp /etc/pacman.conf.pacnew pacman.conf.pacnew
+cd /etc/pacman.d
+sha256sum -c /probe/check
+echo SIGNED_CONFIG_PASS
