@@ -314,12 +314,12 @@ try:
     # A fresh LibreOffice profile offers an actual first-run welcome wizard.
     # Advance its defaults in the real GUI; a welcome alone does not count
     # as opening the document. Look for actual fixture content in the editor.
-    for app,marker in [("writer",r"AYUSOS\s*VALIDACION\s*WRITER"),("calc",r"AYUSOS\s*VALIDACION\s*CALC")]:
+    for app,marker in [("writer",r"AYUSOS\s*VALIDACI[OÓ]N\s*WRITER"),("calc",r"AYUSOS\s*VALIDACI[OÓ]N\s*CALC")]:
         vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" "+app)
         vm.wait_result(app)
         for i in range(24):
             v,p=vm.capture("libreoffice-"+app+f"-{i:02}")
-            if re.search(marker,v,re.I) and not re.search(r"Le damos la bienvenida|por primera vez|Welcome to LibreOffice|first time",v,re.I):
+            if re.search(marker,v,re.I) and re.search(r'prueba\.(txt|xlsx).*LibreOffice',v,re.I) and not re.search(r"Le damos la bienvenida|por primera vez|Welcome to LibreOffice|first time",v,re.I):
                 print("REAL_LIBREOFFICE_DOCUMENT_RENDERED:"+app,flush=True)
                 break
             if re.search(r"Le damos la bienvenida|por primera vez|Welcome to LibreOffice|first time|Interfaz de usuario|Apariencia",v,re.I):
