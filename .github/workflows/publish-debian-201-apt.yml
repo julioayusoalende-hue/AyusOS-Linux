@@ -1,0 +1,95 @@
+name: Publicar corrección AyusOS Debian 2.0.1 por APT firmado
+on:
+  push:
+    branches: [ci/publish-debian-201-apt]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ayusos-apt-stable-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      TARGET: 8e42a098a486fb552832d10b263294b3a6b9c3f8
+      PRIOR: b18dde1a45ea1eb98a5d228fa6f8939918f1df44
+      FINGERPRINT: D4556BDD015EBB368A903913B9EBD8201A2EEA9E
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8e42a098a486fb552832d10b263294b3a6b9c3f8
+          persist-credentials: false
+      - name: Verificar evidencia exacta de corrección y actualización
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52038914341" --jq '.conclusion+" "+.head_sha' | grep -Fx 'success 9135ef5e985cafafe4e31bd305a8fc225961d37b'
+          gh api "repos/$GH_REPO/actions/jobs/160893098124" --jq '.conclusion+" "+(.run_id|tostring)' | grep -Fx 'success 52035888789'
+          gh api "repos/$GH_REPO/actions/artifacts/17946706482" --jq '.digest+" "+(.expired|tostring)' | grep -Fx 'sha256:39e5fdb8fbcb6bd24f4cd98c0fc1cb56436407bc6e98a7693d8079135cb60d21 false'
+          gh api "repos/$GH_REPO/git/ref/heads/apt-stable-v3" --jq .object.sha | grep -Fx "$PRIOR"
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17946706482
+          run-id: 52035888789
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar paquete exacto y clave oficial disponible
+        env:
+          PRIVATE_KEY: ${{ secrets.AYUSOS_GPG_PRIVATE_KEY || secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -Eeuo pipefail
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          test "$(dpkg-deb -f candidate/ayusos-release_2.0.1_all.deb Package Version | sed 's/^[^:]*: //')" = $'ayusos-release\n2.0.1'
+          dpkg-deb -c candidate/ayusos-release_2.0.1_all.deb | grep -E '^-rwxr-xr-x .* /?\./usr/lib/ayusos/reparar-registro-libreoffice$'
+          test -n "$PRIVATE_KEY" || { echo 'SIGNING_KEY_UNAVAILABLE: canal APT intacto'; exit 1; }
+          GNUPGHOME="$RUNNER_TEMP/ayusos201-gnupg"
+          install -d -m700 "$GNUPGHOME"
+          export GNUPGHOME
+          printf '%s' "$PRIVATE_KEY" | gpg --batch --import >/dev/null 2>&1
+          gpg --batch --list-secret-keys "$FINGERPRINT" >/dev/null 2>&1
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: apt-stable-v3
+          path: apt-site
+      - name: Firmar índices y publicar sin alterar el histórico
+        env:
+          GPG_PASSPHRASE: ${{ secrets.AYUSOS_GPG_PASSPHRASE || secrets.GPG_PASSPHRASE }}
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y dpkg-dev apt-utils gnupg
+          test "$(git -C apt-site rev-parse HEAD)" = "$PRIOR"
+          test ! -e apt-site/ayusos-release_2.0.1_all.deb
+          gpg --batch --dearmor -o "$RUNNER_TEMP/previous-key.gpg" apt-site/ayusos-archive.asc
+          test "$(gpg --show-keys --with-colons "$RUNNER_TEMP/previous-key.gpg" | awk -F: '$1=="fpr"{print $10;exit}')" = "$FINGERPRINT"
+          gpgv --keyring "$RUNNER_TEMP/previous-key.gpg" apt-site/InRelease
+          gpgv --keyring "$RUNNER_TEMP/previous-key.gpg" apt-site/Release.gpg apt-site/Release
+          (cd apt-site && sha256sum ayusos-release_1.5.1_all.deb ayusos-release_2.0_all.deb ayusos-archive.asc) > prior-files.sha256
+          bash scripts/publish-system-update.sh candidate/ayusos-release_2.0.1_all.deb apt-site
+          (cd apt-site && sha256sum --strict -c ../prior-files.sha256 && sha256sum --strict -c ../candidate/SHA256SUMS)
+          gpgv --keyring "$RUNNER_TEMP/previous-key.gpg" apt-site/InRelease
+          gpgv --keyring "$RUNNER_TEMP/previous-key.gpg" apt-site/Release.gpg apt-site/Release
+          git -C apt-site config user.name 'github-actions[bot]'
+          git -C apt-site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C apt-site add -- Packages Packages.gz Release InRelease Release.gpg
+          git -C apt-site add -f -- ayusos-release_2.0.1_all.deb
+          printf '%s\n' InRelease Packages Packages.gz Release Release.gpg ayusos-release_2.0.1_all.deb | sort > expected-paths
+          git -C apt-site diff --cached --name-only | sort | diff -u expected-paths -
+          git -C apt-site commit -m 'AyusOS 2.0.1: reparación puntual de LibreOffice'
+          test "$(git -C apt-site ls-remote origin refs/heads/apt-stable-v3 | cut -f1)" = "$PRIOR"
+          git -C apt-site push origin HEAD:refs/heads/apt-stable-v3
+          commit=$(git -C apt-site rev-parse HEAD)
+          test "$(git -C apt-site ls-remote origin refs/heads/apt-stable-v3 | cut -f1)" = "$commit"
+          echo "DEBIAN_201_APT_SIGNED_PUBLISHED $commit"
+      - name: Eliminar llavero temporal
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/ayusos201-gnupg" ]; then
+              GNUPGHOME="$RUNNER_TEMP/ayusos201-gnupg" gpgconf --kill gpg-agent || true
+              rm -rf -- "$RUNNER_TEMP/ayusos201-gnupg"
+          fi
