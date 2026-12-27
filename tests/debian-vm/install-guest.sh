@@ -47,12 +47,12 @@ if [[ "$phase" == writer || "$phase" == calc ]]; then
     cmp /etc/libreoffice/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
     dir=$(mktemp -d)
     if [[ "$phase" == writer ]]; then
-        printf 'AYUSOSVALIDACIONWRITER\n' >"$dir/prueba.txt"
+        printf 'AYUSOS VALIDACION WRITER\n' >"$dir/prueba.txt"
         timeout 45 libreoffice "-env:UserInstallation=file://$dir/headless" --headless --convert-to pdf --outdir "$dir" "$dir/prueba.txt"
         test -s "$dir/prueba.pdf"
         head -c 5 "$dir/prueba.pdf" | grep -aFx '%PDF-'
     else
-        printf 'AYUSOSVALIDACIONCALC,123\n1,2\n' >"$dir/prueba.csv"
+        printf 'AYUSOS VALIDACION CALC,,\n1,2\n' >"$dir/prueba.csv"
         timeout 45 libreoffice "-env:UserInstallation=file://$dir/headless" --headless --convert-to xlsx --outdir "$dir" "$dir/prueba.csv"
         test -s "$dir/prueba.xlsx"
     fi
