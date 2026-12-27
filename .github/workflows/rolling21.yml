@@ -77,10 +77,11 @@ jobs:
             curl -fLsS --retry 3 --proto '=https' --proto-redir '=https' "https://archive.archlinux.org/packages/b/boost-libs/$item" -o "/tmp/$item"
           done
           pacman-key --verify "/tmp/$archive.sig" "/tmp/$archive"
-          sha256sum "/tmp/$archive"
+          echo "17ff6bb952bc2432680b050feac2ae61c1aec83110b80dd5a7f01c60cdafd14a  /tmp/$archive" | sha256sum -c
           test "$(pacman -Qp "/tmp/$archive")" = 'boost-libs 1.92.0-2'
           bsdtar -xf "/tmp/$archive" -C archiso/airootfs usr/lib/libboost_python314.so.1.92.0
-          mkdir -p archiso/airootfs/usr/share/licenses/ayusos-live-boost\n          bsdtar -xOf "/tmp/$archive" 'usr/share/licenses/*/*' >archiso/airootfs/usr/share/licenses/ayusos-live-boost/LICENSE
+          mkdir -p archiso/airootfs/usr/share/licenses/ayusos-live-boost
+          bsdtar -xOf "/tmp/$archive" 'usr/share/licenses/*/*' >archiso/airootfs/usr/share/licenses/ayusos-live-boost/LICENSE || cp /usr/share/licenses/spdx/BSL-1.0.txt archiso/airootfs/usr/share/licenses/ayusos-live-boost/LICENSE
           for i in {1..10}; do
             LD_LIBRARY_PATH="$PWD/archiso/airootfs/usr/lib" ldd archiso/airootfs/usr/lib/libboost_python314.so.1.92.0 | tee /tmp/boost.check
             mapfile -t missing < <(awk '/libboost_[a-z0-9_]+[.]so[.]1[.]92[.]0 => not found/ {print "usr/lib/"$1}' /tmp/boost.check)
