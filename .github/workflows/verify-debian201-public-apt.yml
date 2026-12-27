@@ -96,6 +96,30 @@ jobs:
           # resolver inside this disposable chroot. Restore the original on exit.
           sudo mv "$root/etc/resolv.conf" "$root/etc/resolv.conf.original-lab"
           sudo mv "$root/etc/resolv.conf.lab" "$root/etc/resolv.conf"
+          # This is an extracted Live root, not an actual Live boot. The
+          # installer removes the absent installation-medium source; mimic
+          # only that change in the disposable fixture, preserving APT policy.
+          sudo python3 - "$root" <<'PY'
+          from pathlib import Path
+          import re,sys
+          root=Path(sys.argv[1])
+          apt=root/"etc/apt"
+          sources=[apt/"sources.list",*sorted((apt/"sources.list.d").glob("*.list"))]
+          for p in sources:
+              if not p.is_file():continue
+              old=p.read_text()
+              new="".join(line for line in old.splitlines(keepends=True)
+                          if not re.match(r"^\s*deb(?:-src)?\s+.*\bfile:/+run/live/medium(?:/|\s|$)",line))
+              if new!=old:p.write_text(new)
+          for p in sorted((apt/"sources.list.d").glob("*.sources")):
+              old=p.read_text()
+              blocks=re.split(r"\n\s*\n",old)
+              keep=[b for b in blocks if not re.search(r"^URIs:\s*file:/+run/live/medium(?:/)?\s*$",b,re.M)]
+              if len(keep)!=len(blocks):p.write_text("\n\n".join(keep))
+          source=apt/"sources.list.d/ayusos.sources"
+          assert "https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/refs/heads/apt-stable-v3/" in source.read_text()
+          assert "Signed-By: /usr/share/keyrings/ayusos-archive.gpg" in source.read_text()
+          PY
           sudo chroot "$root" apt-get -o Acquire::Retries=5 -o APT::Update::Error-Mode=any update
           sudo chroot "$root" apt-cache policy ayusos-release | tee policy
           grep -Eq 'Installed: 2.0$' policy
