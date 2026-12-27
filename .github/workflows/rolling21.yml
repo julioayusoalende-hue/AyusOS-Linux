@@ -1,35 +1,112 @@
-name: Rolling 2.1 installed evidence
+name: Rolling 2.1 TESTING verification
 on:
   push:
     branches: [ci/rolling-21-verified]
 permissions:
   contents: read
-  actions: read
-concurrency: rolling21-proof
+concurrency: rolling21-cal
 jobs:
-  evidence:
+  install:
     runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
+    container:
+      image: archlinux:base-devel
+      options: --privileged
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
         with:
-          github-token: ${{ github.token }}
-          run-id: 52169047126
-          path: proof
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg tesseract-ocr imagemagick
-          for f in $(find proof -name quicktest.mp4); do
-            dir=frames/$(echo "$f"|cut -d/ -f2)
-            mkdir -p "$dir"
-            ffprobe -v error -show_entries stream=nb_frames,r_frame_rate,duration "$f"
-            ffmpeg -loglevel error -i "$f" -vf mpdecimate -fps_mode passthrough "$dir/%05d.png"
-            for p in $(ls "$dir"/*.png|tail -25);do
-              echo "$p"
-              convert "$p" -resize 200% /tmp/view.png
-              OMP_THREAD_LIMIT=1 tesseract /tmp/view.png stdout --psm 6 2>/dev/null|tail -29
+          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: staging
+          key: rolling21-52167713529-1
+          fail-on-cache-miss: true
+      - name: Calamares to installed Plasma
+        shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: testing
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          export PATH="$PWD/emulator:$PATH"
+          (cd staging && echo 'f09deea53b54bab988e40cba4a33f0541ec4b14bbaa6384aef75a38336b773d1  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
+          mkdir -p machines/cachyos-dailylive
+          mv staging/*.iso machines/cachyos-dailylive/
+          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
+          cat > /tmp/plasma-check <<'PLASMA'
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash --norc"
+              qt_wait_for_seconds 5
+              qt_send_string_return 'systemctl --user is-active arch-update.timer && test "$(pgrep -fc "^(/usr/bin/)?ayusos-software-tray( |$)")" = 1 && echo TRAY" "READY'
+              qt_wait_for_text "session" "TRAY READY" 8 4 || return 1
+              qt_send_string_return 'pacman -Q ayusos-apps ayusos-control-center && grep -F 0.1.1 /usr/share/ayusos-software/build/version.tsv && test -x /usr/lib/ayusos-control-center/pending.py && echo APPS" "READY'
+              qt_wait_for_text "session" "APPS READY" 8 4 || return 1
+              qt_send_string_return 'pacman-conf --repo-list && pacman-conf --repo ayusos Server && pacman -Q ayusos-apps ayusos-control-center limine-editor ayusos-branding && echo REPO" "CHECK'
+              qt_wait_for_text "versions" "REPO CHECK" 10 4 || return 1
+              qt_send_string_return 'ayusos-control-center'
+              qt_wait_for_text "center" "Control Center" 10 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return 'cachyos-pi --updates'
+              qt_wait_for_text "software" "Updates\|Actualizaciones\|AyusOS Software" 15 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return 'clear; ayusos-software-plan >/tmp/plan 2>/tmp/err; echo result $?; tail -c 500 /tmp/err; head -c 420 /tmp/plan; echo; echo PLAN" "DONE'
+              qt_wait_for_text "plan" "PLAN DONE" 65 5 || return 1
+              qt_send_string_return 'pacman -Q flatpak paru; ayusos-flatpak-plan; pacman -Qu |head; echo TEST" "DONE'
+              qt_wait_for_text "optional" "TEST DONE" 15 4 || return 1
+              qt_wait_for_seconds 4
+              qt_send_key_combo "alt-f4"
+          PLASMA
+          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'APPS READY' testcases/cachyos/dailylive/test_install_calamares
+          export AYUSOS_VM_PROOF="$(mktemp)"
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          for f in $(find results -name quicktest.mp4); do
+            mkdir -p shot
+            ffmpeg -loglevel error -i "$f" -vf mpdecimate -fps_mode passthrough shot/%04d.png
+            for p in $(ls shot/*.png|tail -14); do
+              magick "$p" -resize 300% /tmp/a.png
+              OMP_THREAD_LIMIT=1 tesseract /tmp/a.png stdout --psm 6 2>/dev/null|tail -25
             done
           done
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: installed-frames
-          path: frames
+          name: evidence-${{ matrix.bootloader }}
+          path: |
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            results/**/*.mp4
+            machines/**/*.log
