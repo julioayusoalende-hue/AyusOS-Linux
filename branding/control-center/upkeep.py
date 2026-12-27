@@ -87,6 +87,7 @@ def single_account():
 
 def backup_package(row):
     name, version = row['label'].split()
+    require(shutil.disk_usage('/var').free > row['size'] + 1024**3, 'Falta espacio para la copia.')
     base = r.DB/'local'/f'{name}-{version}'
     require(not (base/'install').exists() and '%BACKUP%' not in (base/'files').read_text(),
             'Paquete con scripts o configuración. Revisa individualmente.')
@@ -251,6 +252,7 @@ def configure(mode):
     uid = int(os.environ['PKEXEC_UID'])
     user = pwd.getpwuid(uid)
     require(1000<=uid<65534 and mode in ('full','cache','off'),'Selección no permitida.')
+    created = False
     if mode=='full':
         if OWNER.exists():
             require(owner().pw_uid==uid,'Otra cuenta ya tiene programada la limpieza completa.')
@@ -259,11 +261,17 @@ def configure(mode):
                 json.dump([uid,user.pw_name,user.pw_dir],f)
             try:
                 os.link(f.name,OWNER)
+                created = True
             finally:
                 os.unlink(f.name)
     else:
         OWNER.unlink(missing_ok=True)
-    sp.run(['/usr/bin/systemctl','enable' if mode!='off' else 'disable','--now',TIMER],check=True)
+    try:
+        sp.run(['/usr/bin/systemctl','enable' if mode!='off' else 'disable','--now',TIMER],check=True)
+    except Exception:
+        if created:
+            OWNER.unlink(missing_ok=True)
+        raise
     return dict(note='Programación guardada.')
 
 

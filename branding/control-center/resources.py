@@ -169,6 +169,24 @@ def apply(scope, token, name):
         remove_runtime(scope, token, name)
 
 
+def individual(scope, token, name):
+    upkeep = runpy.run_path('/usr/lib/ayusos-control-center/upkeep.py')
+    upkeep['installed']()
+    log = upkeep['record']
+    log(scope,'Selección individual '+name)
+    try:
+        row = select_row(scope, token, name)
+        if scope=='pacman':
+            upkeep['backup_package'](row)
+        else:
+            upkeep['backup_runtime'](scope,row)
+        apply(scope,token,name)
+    except Exception as exc:
+        log(scope,'Pendiente · '+str(exc))
+        raise
+    log(scope,'Retirado '+name)
+
+
 def services():
     failed = query('/usr/bin/systemctl','--failed','--type=service','--no-legend','--plain','--no-pager')
     rows = []
@@ -200,9 +218,9 @@ def main(args):
         if scope=='system':
             transaction = runpy.run_path('/usr/lib/ayusos-control-center/maintenance.py')['transaction']
             with transaction():
-                apply(scope,*rest)
+                individual(scope,*rest)
         else:
-            apply(scope,*rest)
+            individual(scope,*rest)
         return {}
     if rest and not os.access(RESTART, os.X_OK):
         raise ValueError('Se necesita AyusOS Software con protección de operaciones. No se hizo ningún cambio.')
@@ -241,7 +259,7 @@ def main(args):
     guard = runpy.run_path(RESTART)['guard']
     if scope=='user':
         with guard():
-            apply(scope, token, name)
+            individual(scope, token, name)
     elif scope in ('system','pacman'):
         with sp.Popen(['/usr/bin/pkexec',SELF,*args],stdin=sp.PIPE,stdout=sp.PIPE) as child:
             try:

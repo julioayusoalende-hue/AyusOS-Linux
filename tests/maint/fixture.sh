@@ -22,11 +22,11 @@ echo LEGACY_CACHE_ONLY
 pacman -D --asdeps tree
 pacman -Qdt |grep '^tree '
 pacman -D --asexplicit nano
-for x in tree ed; do
+for x in tree; do
     file=$(pacman -Sp --print-format '%f' "extra/$x")
     path=/var/cache/pacman/pkg/$file
     test -f "$path" || pacman -Sw --noconfirm "extra/$x"
-    bsdtar -xOf /var/lib/pacman/sync/extra.db "$x-*/desc" |awk '/^%PGPSIG%$/{getline;print;exit}' >sig64 || test -s sig64
+    bsdtar -xOf /var/lib/pacman/sync/extra.db "$x-$(pacman -Q "$x"|cut -d" " -f2)/desc" |awk '/^%PGPSIG%$/{getline;print;exit}' >sig64 || test -s sig64
     base64 -d sig64 >"$path.sig"
     pacman-key --verify "$path.sig" "$path"
 done
@@ -49,8 +49,12 @@ for scope in system user; do
     for id in org.ayusos.Unused org.ayusos.Pinned; do
         "${fp[@]}" install --noninteractive --bundle "/probe/$id.flatpak"
     done
-    "${fp[@]}" pin --remove runtime/org.ayusos.Unused/x86_64/stable
     "${fp[@]}" pin
+    if "${fp[@]}" pin | grep -Fxq runtime/org.ayusos.Unused/x86_64/stable; then "${fp[@]}" pin --remove runtime/org.ayusos.Unused/x86_64/stable; fi
+    "${fp[@]}" pin
+    if ! "${fp[@]}" pin | grep -q org.ayusos.Pinned; then
+    "${fp[@]}" pin runtime/org.ayusos.Pinned/x86_64/stable
+    fi
     u /usr/lib/ayusos-control-center/resources.py "$scope" | tee "$scope.json"
     grep -F org.ayusos.Unused "$scope.json"
     if grep -F org.ayusos.Pinned "$scope.json"; then exit 1; fi

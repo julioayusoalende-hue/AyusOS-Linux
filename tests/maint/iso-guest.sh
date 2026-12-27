@@ -7,7 +7,7 @@ test -d /sys/firmware/efi
 echo "BOOT_ID $(cat /proc/sys/kernel/random/boot_id)"
 user() { runuser -u tester -- env HOME=/home/tester "$@"; }
 pacman -Q ayusos-control-center | tee /root/base
-bash /root/fixture.sh
+bash -x /root/fixture.sh
 user mkdir -p /home/tester/.config/autostart /home/tester/.local/state/arch-update
     cat >/home/tester/.config/autostart/lab.desktop <<'DESKTOP'
 [Desktop Entry]
@@ -62,7 +62,8 @@ for scope in system user; do
     fp=(flatpak --system)
     if [[ $scope == user ]]; then fp=(user dbus-run-session -- flatpak --user); fi
     "${fp[@]}" install --noninteractive --bundle /probe/org.ayusos.Unused.flatpak
-    "${fp[@]}" pin --remove runtime/org.ayusos.Unused/x86_64/stable
+    "${fp[@]}" pin
+    if "${fp[@]}" pin | grep -Fxq runtime/org.ayusos.Unused/x86_64/stable; then "${fp[@]}" pin --remove runtime/org.ayusos.Unused/x86_64/stable; fi
 done
 for n in 1 2; do echo cache >/var/cache/pacman/pkg/ayuslab-$n-1-any.pkg.tar.zst; done
 exec 8<>/home/tester/.local/state/arch-update/operation.lock
