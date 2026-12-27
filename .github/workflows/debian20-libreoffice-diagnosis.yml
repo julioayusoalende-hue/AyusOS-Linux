@@ -1,7 +1,7 @@
-name: Rastrear excepción UNO en la imagen exacta de Debian 2.0
+name: Aislar causa de LibreOffice y probar reparación segura
 on:
   push:
-    branches: [ci/debian20-libreoffice-trace]
+    branches: [ci/debian20-libreoffice-repair]
 permissions:
   contents: read
   actions: read
@@ -17,7 +17,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools strace
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools strace gdb
           df -h .
       - uses: actions/download-artifact@v4
         with:
@@ -37,11 +37,30 @@ jobs:
           rm -- "$iso"
           sudo unsquashfs -d rootfs fs.squashfs
           rm fs.squashfs
-          sudo bash tests/debian-vm/libreoffice-trace.sh "$PWD/rootfs" "$PWD/results" 2>&1 | tee results/libreoffice-trace.log
+          sudo bash tests/debian-vm/libreoffice-repair.sh "$PWD/rootfs" "$PWD/results" 2>&1 | tee results/libreoffice-repair.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: libreoffice-iso-2.0-trace
+          name: libreoffice-iso-2.0-repair
           path: results/
           retention-days: 7
           if-no-files-found: ignore
+  clean-debian:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Probar la misma versión desde un Debian 13 limpio
+        run: |
+          docker run --rm debian:13 bash -ec '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -q
+            apt-cache policy libreoffice-core libreoffice-common
+            apt-get install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 libreoffice-l10n-es
+            dpkg-query -W libreoffice-core libreoffice-common ure uno-libs-private
+            install -d -o nobody -g nogroup -m700 /tmp/lo-clean
+            runuser -u nobody -- env HOME=/tmp/lo-clean LANG=C.UTF-8 libreoffice -env:UserInstallation=file:///tmp/lo-clean/profile --headless --version
+            printf "Debian clean control\n" >/tmp/lo-clean/test.txt
+            runuser -u nobody -- env HOME=/tmp/lo-clean LANG=C.UTF-8 libreoffice -env:UserInstallation=file:///tmp/lo-clean/profile --headless --convert-to pdf --outdir /tmp/lo-clean /tmp/lo-clean/test.txt
+            test -s /tmp/lo-clean/test.pdf
+            echo CLEAN_DEBIAN_LIBREOFFICE_PASS
+          '
