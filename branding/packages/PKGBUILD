@@ -17,6 +17,11 @@ package_ayusos-apps() {
     mapfile -t replaces < "$AYUSOS_PACKAGE_STAGE/apps.replaces"
     conflicts=("${replaces[@]}" arch-update cachy-update)
     cp -a --no-preserve=ownership -- "$AYUSOS_PACKAGE_STAGE/apps/." "$pkgdir/"
+    # A running Update 2026.12.25.95 reopens review.py after pacman has
+    # replaced this package. Use the native reviewer, including its exit code.
+    test -f "$pkgdir/usr/lib/ayusos/software-review.py" || return 1
+    install -d "$pkgdir/usr/share/arch-update/lib"
+    ln -s ../../../lib/ayusos/software-review.py "$pkgdir/usr/share/arch-update/lib/review.py"
 }
 
 package_ayusos-branding() {
