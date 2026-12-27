@@ -276,7 +276,10 @@ def configure(mode):
 
 
 def notify(text):
-    sp.run(['/usr/bin/notify-send','Mantenimiento de AyusOS',text],check=False,timeout=10)
+    try:
+        sp.run(['/usr/bin/notify-send','Mantenimiento de AyusOS',text],check=True,timeout=10)
+    except (OSError, sp.SubprocessError):
+        print('No se pudo mostrar el aviso de mantenimiento.',file=sys.stderr)
 
 
 def personal():
@@ -333,7 +336,11 @@ def main(args):
             return {}
         raise ValueError('Operación no permitida.')
     if args==['personal']:
-        personal()
+        try:
+            personal()
+        except Exception:
+            notify('Limpieza pendiente. Consulta el historial o vuelve a intentarlo desde Mantenimiento.')
+            raise
         return {}
     if args==['scan']:
         return preview()

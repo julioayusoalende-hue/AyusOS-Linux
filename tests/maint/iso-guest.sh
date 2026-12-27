@@ -72,6 +72,7 @@ systemctl start ayusos-maintenance.service
 sleep 5
 pacman -Q tree
 test -f /var/cache/pacman/pkg/ayuslab-1-1-any.pkg.tar.zst
+grep -F "Ciclo incompleto" /var/lib/ayusos-maintenance/historial
 flock -u 8
 echo WEEKLY_BUSY_PASS
 systemctl reset-failed ayusos-maintenance-full.service || :
@@ -81,7 +82,6 @@ test ! -e /usr/bin/tree
 test ! -e /var/cache/pacman/pkg/ayuslab-1-1-any.pkg.tar.zst
 if flatpak --system info org.ayusos.Unused; then exit 1; fi
 flatpak --system info org.ayusos.Pinned
-systemctl reset-failed ayusos-maintenance-full.service
 systemctl start ayusos-maintenance-full.service || { journalctl -u ayusos-maintenance-full.service; exit 1; }
 pacman -Q nano
 flatpak --system info org.ayusos.Pinned

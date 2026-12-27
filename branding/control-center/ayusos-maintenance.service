@@ -4,6 +4,7 @@ ConditionPathExists=!/run/archiso/bootmnt
 
 [Service]
 Type=oneshot
+SuccessExitStatus=75
 ExecStart=/usr/lib/ayusos-control-center/maintenance.py scheduled
 Nice=15
 IOSchedulingClass=idle

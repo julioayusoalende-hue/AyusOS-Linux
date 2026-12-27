@@ -154,4 +154,7 @@ if __name__=='__main__':
         else:
             print(json.dumps(execute(args)))
     except (ValueError,OSError,sp.TimeoutExpired) as exc:
+        if args == ["scheduled"]:
+            print("Mantenimiento aplazado · "+str(exc),file=sys.stderr)
+            sys.exit(75)
         sys.exit(str(exc))

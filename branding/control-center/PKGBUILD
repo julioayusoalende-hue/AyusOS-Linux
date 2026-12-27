@@ -4,7 +4,7 @@ pkgrel=10
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
-depends=(python-gobject qt6-base qt6-declarative qt6-svg kirigami pacman breeze-icons python gnupg curl polkit util-linux pacman-contrib)
+depends=(libnotify diffutils python-gobject qt6-base qt6-declarative qt6-svg kirigami pacman breeze-icons python gnupg curl polkit util-linux pacman-contrib)
 makedepends=(pkgconf)
 checkdepends=(desktop-file-utils)
 optdepends=('ghostty: terminal para Actualizaciones'
@@ -67,7 +67,7 @@ sha256sums=('5c77bb175e6594f547dea30fa2d7c371aebaf6e5014253418354d1e4c31c4686'
             'd5925e4aded2750907817f5e2633cc91777b2a2540192492130b5a994fde3b64'
             '2df39fd74a6e7751a8b2c0a50d64512123ecd5d3cfd38a2122516154153a5ad8'
             '2cb7782cf7fcf6189e5665d2648bc613b2351dc82ce13235fce01143fb3ceadb'
-            'eeeb8636d29eeda834ccff88d15899916511adce2da6322b7ad2bd60c3d3b543'
+            'c2637f0779104a08038feb3388fc91735ed48ef1cfb5b90cdd4e3744210e8d8d'
             'c23c49f19c3d0eff5a119a0949f24a53d5933155401027e95b67b14f07b8bcd7'
             'a60746b11a65d2547e443c9aedc7dfd2334ff71933a0407bc24643c0190176cd'
             'fdd337b344b1b3b9e74eb14b56c6cb38a2c5a5aeb441fb0c50f1660237d84db1'
@@ -81,11 +81,11 @@ sha256sums=('5c77bb175e6594f547dea30fa2d7c371aebaf6e5014253418354d1e4c31c4686'
             '377d9dbc12b229a85c4865a96d2c43c2e99fabe5c1d84a126c96a70e3097b047'
             'deae9d3817937311b4b6bf0617ba2a9add1f1b3201467feb9433f9c554dd28bf'
             '2b3c6203d38715f90942162c87e1cea5780b48fbddbc526f20f2f0b429adb4b6'
-            'fa77872e95fcf7708985110ccdf27938ac40062068dbc03debc5b6b51eb70b39'
+            'dc2927d612d5a9fd621dad0608fbc7be044d5aa6e732a5e1097a50ccc51deca7'
             '8c4ba0419b405da6a507ea0d7af9dd04c9780920d8ed39c7d6f997846bf81ecd'
             '4616d9d1128abf8ac5aad8f06c331d731c7a88aa38c12267765ccc5869233227'
             'b170676e71e89cb3c25bcc6f15c02cff71d6b7c9939f3f7a9f3a88d478da074e'
             'c2e99124e300bb3205bc6f6ef232b8035f1801158c50f351039cf26608e24150'
-            '9d11865d7bb687d0ba7426fef1c46b4fcd5d31d06a0f6895cf896f94b4e8e8c6'
+            '93b7912833500fde51561e0f8aba6dba299f86da94b6508048f0f8fda4ef6297'
             'b9431f7b04d46de0398d0429cc7176385ffc014f9ef6c78908a0eb345b6314d6'
             '5547af214cd60d2b73565fb64c91f835e8b5825072f10c4b0b53b19f89cdaecd')
