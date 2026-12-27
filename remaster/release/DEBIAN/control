@@ -1,5 +1,5 @@
 Package: ayusos-release
-Version: 2.0
+Version: 2.0.1
 Architecture: all
 Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
 Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui (>= 1:1.6.19), ayusos-control-center (>= 1.6.19), btrfs-progs, celluloid, dconf-cli, deluge, gnome-terminal, libreoffice-gtk3, pkexec, python3-apt, timeshift

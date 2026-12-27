@@ -442,6 +442,29 @@ chroot "$raiz" /bin/sh -s < "$repositorio/config/hooks/live/0900-ayusos.hook.chr
 chroot "$raiz" dconf compile /tmp/gdm-dconf.test /usr/share/gdm/dconf
 rm -f -- "$raiz/tmp/gdm-dconf.test"
 
+# No basta con comprobar que los paquetes están instalados: verificar la
+# aplicación como un usuario sin privilegios, con perfil temporal y datos
+# sintéticos. El paquete ayusos-release repara solo el hash afectado por 2.0.
+echo 'Comprobando el registro y arranque real de LibreOffice...'
+chroot "$raiz" cmp -s /usr/lib/libreoffice/share/.registry/main.xcd /etc/libreoffice/registry/main.xcd
+lo_dir=$(mktemp -d "$raiz/tmp/ayusos-lo.XXXXXX")
+lo_inside=/tmp/$(basename -- "$lo_dir")
+install -d -m700 -o 65534 -g 65534 "$lo_dir/runtime"
+printf 'Prueba de Writer\n' > "$lo_dir/prueba.txt"
+printf 'uno,dos\n1,2\n' > "$lo_dir/tabla.csv"
+chown -R 65534:65534 "$lo_dir"
+lo_prueba() {
+    timeout 90 chroot --userspec=65534:65534 "$raiz" /usr/bin/env HOME="$lo_inside" XDG_RUNTIME_DIR="$lo_inside/runtime" LANG=es_ES.UTF-8 LC_ALL=es_ES.UTF-8 /usr/bin/libreoffice "-env:UserInstallation=file://$lo_inside/profile" "$@"
+}
+lo_prueba --headless --version
+lo_prueba --headless --convert-to pdf --outdir "$lo_inside" "$lo_inside/prueba.txt"
+lo_prueba --headless --convert-to xlsx --outdir "$lo_inside" "$lo_inside/tabla.csv"
+test -s "$lo_dir/prueba.pdf"
+test -s "$lo_dir/tabla.xlsx"
+head -c5 "$lo_dir/prueba.pdf" | grep -aFxq '%PDF-'
+echo 'LIBREOFFICE_WRITER_CALC_SMOKE_PASS'
+rm -rf -- "$lo_dir"
+
 echo 'Generando el initramfs Live con el tema de arranque de AyusOS...'
 chroot "$raiz" plymouth-set-default-theme ayusos
 # El metapaquete firmado linux-image-amd64 determina el kernel vigente.

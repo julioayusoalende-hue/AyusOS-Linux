@@ -1,5 +1,5 @@
 Package: ayusos-branding
-Version: 2.0
+Version: 2.0.1
 Architecture: all
 Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
 Depends: desktop-base

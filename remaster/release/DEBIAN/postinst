@@ -6,6 +6,8 @@ if [ "$1" = configure ]; then
         dpkg-divert --package ayusos-release --divert /etc/os-release.debian --rename --add /etc/os-release
     fi
     ln -sfn ayusos-release /etc/os-release
+    # Only repair the exact overwritten registry from the affected 2.0 image.
+    /usr/lib/ayusos/reparar-registro-libreoffice
     dconf update
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
