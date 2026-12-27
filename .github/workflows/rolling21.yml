@@ -268,7 +268,9 @@ jobs:
           pacman -Q |cmp - after
           test ! -e /var/lib/pacman/db.lck
           test "$(find /var/cache/pacman/pkg -name 'ayuslab-*'|wc -l)" = 3
-          snapper --no-dbus -c root create-config /
+          if ! test -e /etc/snapper/configs/root; then snapper --no-dbus -c root create-config /; fi
+          snapper --no-dbus -c root list
+          findmnt /
           num=$(snapper --no-dbus -c root create -p -d '2.1 validated')
           touch /root/after-snapshot
           mount -o subvolid=5 /dev/vda2 /mnt
@@ -387,3 +389,15 @@ jobs:
             serial.log
             install.log
             bootstrap.log
+  evidence:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52169047126
+          path: proof
+      - run: |
+          find proof -type f | head -50 || true
+          find proof -iname '*versions*' -o -iname '*session*'
+          find proof -name '*versions*.txt' -exec tail -40 {} \;
