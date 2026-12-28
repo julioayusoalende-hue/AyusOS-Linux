@@ -68,6 +68,21 @@ int main(int argc,char **argv){
       }
     }
     qInfo()<<theme<<"OPTICAL_PANEL_SCALE_PASS";
+    // Never let generic preference aliases shadow the distinct inherited
+    // KDE System Settings/KCM icons (Qt falls back through hyphen prefixes).
+    const QString inherited=theme.endsWith("Light")?"Papirus":"Papirus-Dark";
+    QList<QImage> resolvedCategories;
+    for(const QString &name:QStringList{"preferences-desktop-mouse","preferences-desktop-keyboard","preferences-desktop-sound","preferences-desktop-display","preferences-desktop-accessibility","preferences-desktop-wallpaper","preferences-desktop-color","preferences-desktop-font","preferences-system-network","preferences-system-notifications"}){
+      QIcon::setThemeName(inherited);
+      QImage expected=QIcon::fromTheme(name).pixmap(32,32).toImage();
+      QIcon::setThemeName(theme);
+      QImage actual=QIcon::fromTheme(name).pixmap(32,32).toImage();
+      if(actual.isNull()){qCritical()<<"Missing KCM icon"<<name;return 6;}
+      if(!expected.isNull() && actual!=expected){qCritical()<<"Incorrect category fallback"<<theme<<name;return 7;}
+      if(!resolvedCategories.contains(actual)) resolvedCategories.push_back(actual);
+    }
+    if(resolvedCategories.size()<6){qCritical()<<"Categories insufficiently distinct"<<theme;return 8;}
+    qInfo()<<theme<<"KCM_CATEGORY_FALLBACK_PASS"<<resolvedCategories.size();
     for(const QString &name:QStringList{"document-save","edit-copy","dialog-warning","audio-volume-high","network-wireless","dialog-error"}){
       if(QIcon::fromTheme(name).pixmap(32,32).isNull()){qCritical()<<"fallback missing"<<theme<<name;return 3;}
     }

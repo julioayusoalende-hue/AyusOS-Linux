@@ -3,6 +3,7 @@
 Tema original de AyusOS Linux basado en la **herencia** de Papirus, no en modificar sus archivos. Dos variantes, oscura y clara, un lenguaje visual teal, carpetas con pictogramas legibles y aplicaciones de uso diario. Las aplicaciones propias conservan su iconografía oficial byte a byte; los nuevos SVG son originales y se escalan sin perder calidad.
 
 - Cobertura explícita de la selección de aplicaciones predeterminadas de AyusOS: Firefox, Thunderbird, Ghostty, GIMP, Okular, KTorrent, LibreOffice, Discos, htop y btop (la traducción de LibreOffice no incorpora lanzador). Cada una dispone de su iconografía propia.
+- Las categorías de Preferencias del sistema y del menú conservan los iconos distintos de Papirus/Breeze; evitamos que los nombres genéricos hagan aparecer el mismo engranaje en todos los módulos de Plasma.
 - Las aplicaciones y carpetas reconocidas usan diseños de AyusOS; los iconos que faltan (especialmente indicadores, acciones y alertas) siguen procediendo de Papirus.
 - Instala como paquete independiente `ayusos-icons`, sin reemplazar el tema legado AyusOS, Papirus ni la configuración de los usuarios.
 - En Plasma: **Preferencias del sistema → Colores y temas → Iconos → AyusOS Icons** o **AyusOS Icons Claro**. Selecciona después el tema anterior si quieres revertir.

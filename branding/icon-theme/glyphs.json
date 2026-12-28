@@ -38,10 +38,8 @@
       "names": [
         "systemsettings",
         "org.kde.systemsettings",
-        "preferences-system",
         "org.gnome.Settings",
-        "gnome-control-center",
-        "preferences-desktop"
+        "gnome-control-center"
       ],
       "g": "<path d=\"M31 13h3l3 7 6 2 7-1 4 6-4 6v5l4 6-4 6-7-1-6 2-3 7h-5l-3-7-6-2-7 1-4-6 4-6v-5l-4-6 4-6 7 1 6-2 3-7z\" transform=\"translate(0 -3) scale(1 .96)\" fill=\"#63d2bc\"/><circle cx=\"32\" cy=\"32\" r=\"11\" fill=\"#1b5751\"/><circle cx=\"32\" cy=\"32\" r=\"6\" fill=\"#c6fff0\"/>"
     },
@@ -272,8 +270,7 @@
         "heroic",
         "com.heroicgameslauncher.hgl",
         "org.retroarch.RetroArch",
-        "retroarch",
-        "applications-games"
+        "retroarch"
       ],
       "g": "<path d=\"M21 21h22c7 0 11 14 12 22 1 7-5 9-9 4l-9-9H27l-9 9c-4 5-10 3-9-4 1-8 5-22 12-22z\" fill=\"#54bfae\"/><path d=\"M20 27v10m-5-5h10\" stroke=\"#e5fff5\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"42\" cy=\"29\" r=\"2.5\" fill=\"#e5fff5\"/><circle cx=\"47\" cy=\"34\" r=\"2.5\" fill=\"#e5fff5\"/>"
     },
@@ -291,8 +288,7 @@
         "org.keepassxc.KeePassXC",
         "keepassxc",
         "bitwarden",
-        "com.bitwarden.desktop",
-        "preferences-system-privacy"
+        "com.bitwarden.desktop"
       ],
       "g": "<path d=\"M32 11 51 18v15c0 11-11 19-19 22-8-3-19-11-19-22V18z\" fill=\"#66cdb5\"/><rect x=\"24\" y=\"28\" width=\"16\" height=\"13\" rx=\"2\" fill=\"#e5fff5\"/><path d=\"M27 29v-5a5 5 0 0 1 10 0v5\" fill=\"none\" stroke=\"#e5fff5\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"34\" r=\"2\" fill=\"#24796a\"/>"
     },

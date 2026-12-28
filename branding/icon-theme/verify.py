@@ -13,6 +13,7 @@ glyphs=json.loads((source/"glyphs.json").read_text())
 brand=source.parent.parent/"archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps"
 names=sum(len(d["names"]) for entries in glyphs.values() for d in entries.values())
 owned={x for category in glyphs.values() for d in category.values() for x in d["names"]}
+assert not {x for x in owned if x.startswith(("preferences-", "applications-"))}, "Generic category names must be inherited, not aliased to an app"
 defaults=(source.parent.parent/"archiso/airootfs/usr/local/share/ayusos/default-apps.list").read_text().splitlines()
 coverage=json.loads((source/"default-coverage.json").read_text())
 assert set(defaults) | {"firefox"} == set(coverage), (defaults,coverage)
