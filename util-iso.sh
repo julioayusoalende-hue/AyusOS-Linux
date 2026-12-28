@@ -215,7 +215,7 @@ run_build() {
         "$live_root/etc/pacman-more.conf" "${work_dir}/archiso/pacman.conf"
     sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
         "${work_dir}/archiso/packages.x86_64"
-    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center qt5-wayland python-yaml kdialog >> "${work_dir}/archiso/packages.x86_64"
+    printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center ayusos-icons qt5-wayland python-yaml kdialog >> "${work_dir}/archiso/packages.x86_64"
     # Resolve the offline profile before adding the build-only ABI repository.
     sudo bash "$src_dir/branding/offline/build.sh" "$live_root" "$work_dir/archiso/pacman.conf" \
         || die "No se pudo verificar el perfil local de instalación"

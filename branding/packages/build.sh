@@ -225,3 +225,16 @@ bump_pkgrel "$stage/control-center/PKGBUILD"
 (cd "$stage/control-center" && PKGDEST="$output" makepkg --noconfirm --cleanbuild)
 control=("$output"/ayusos-control-center-*.pkg.tar.zst)
 [[ ${#control[@]} == 1 && $(pacman -Qqp "${control[0]}") == ayusos-control-center ]]
+
+# Independent original icon theme, built in a private staging tree. The release
+# token prevents overwriting a previously published package with different bytes.
+icons_root="$stage/icons-source"
+install -d "$icons_root/branding" "$icons_root/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps" "$icons_root/branding/packages" "$icons_root/archiso/airootfs/usr/local/share/ayusos"
+cp -a "$project/branding/icon-theme" "$icons_root/branding/"
+cp -a "$project/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps/." "$icons_root/archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps/"
+install -m644 "$project/branding/packages/ayusos-update-pending.svg" "$icons_root/branding/packages/ayusos-update-pending.svg"
+install -m644 "$project/archiso/airootfs/usr/local/share/ayusos/default-apps.list" "$icons_root/archiso/airootfs/usr/local/share/ayusos/default-apps.list"
+bump_pkgrel "$icons_root/branding/icon-theme/PKGBUILD"
+(cd "$icons_root/branding/icon-theme" && PKGDEST="$output" makepkg --nodeps --noconfirm)
+icons=("$output"/ayusos-icons-*.pkg.tar.zst)
+[[ ${#icons[@]} == 1 && $(pacman -Qqp "${icons[0]}") == ayusos-icons ]]

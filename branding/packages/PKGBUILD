@@ -58,6 +58,6 @@ BRIDGE
 package_ayusos-branding() {
     install=ayusos-branding.install
     pkgdesc='Identidad, fondos y preferencias de AyusOS Rolling Release'
-    depends=(bash python coreutils grep sed gtk3 kconfig papirus-icon-theme)
+    depends=(bash python coreutils grep sed gtk3 kconfig papirus-icon-theme 'ayusos-icons>=0.1.0')
     cp -a --no-preserve=ownership -- "$AYUSOS_PACKAGE_STAGE/branding/." "$pkgdir/"
 }

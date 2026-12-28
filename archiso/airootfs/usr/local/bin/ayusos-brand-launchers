@@ -69,6 +69,11 @@ if [[ -f "$autostart" ]] && ! grep -Fxq "Exec=/usr/local/bin/ayusos-app bienveni
         -e '/^Comment/s/[Cc]achy[Oo][Ss]/AyusOS/g' "$autostart"
 fi
 
+# New accounts use the new theme only when installed; never edit a user's home.
+default_icons=AyusOS
+if [[ -f "${root%/}/usr/share/icons/AyusOS-Icons/index.theme" ]]; then
+    default_icons=AyusOS-Icons
+fi
 for config in "$skeleton/kdeglobals" "$skeleton/kdedefaults/kdeglobals"; do
     if [[ -f "$config" ]]; then
         kde_defaults="${root%/}/etc/xdg/kdeglobals"
@@ -79,17 +84,20 @@ for config in "$skeleton/kdeglobals" "$skeleton/kdedefaults/kdeglobals"; do
         value=$(kreadconfig6 --file "$kde_defaults" --group WM --key activeFont)
         [[ -z "$value" ]] || kwriteconfig6 --file "$config" --group WM --key activeFont "$value"
         kwriteconfig6 --file "$config" --group KDE --key LookAndFeelPackage org.ayusos.rolling.desktop
-        kwriteconfig6 --file "$config" --group Icons --key Theme AyusOS
+        current_icons=$(kreadconfig6 --file "$config" --group Icons --key Theme)
+        case "$current_icons" in
+            ""|AyusOS|breeze-dark) kwriteconfig6 --file "$config" --group Icons --key Theme "$default_icons" ;;
+        esac
         kwriteconfig6 --file "$config" --group General --key AccentColor 25,181,121
         kwriteconfig6 --file "$config" --group General --key TerminalApplication ghostty
         kwriteconfig6 --file "$config" --group General --key TerminalService com.mitchellh.ghostty.desktop
     fi
 done
 for config in "$skeleton/gtk-3.0/settings.ini" "$skeleton/gtk-4.0/settings.ini"; do
-    [[ ! -f "$config" ]] || sed -i 's/^gtk-icon-theme-name=breeze-dark$/gtk-icon-theme-name=AyusOS/' "$config"
+    [[ ! -f "$config" ]] || sed -i -E "s/^gtk-icon-theme-name=(breeze-dark|AyusOS)\$/gtk-icon-theme-name=$default_icons/" "$config"
 done
 config="$skeleton/xsettingsd/xsettingsd.conf"
-[[ ! -f "$config" ]] || sed -i 's/^Net\/IconThemeName "breeze-dark"$/Net\/IconThemeName "AyusOS"/' "$config"
+[[ ! -f "$config" ]] || sed -i -E "s@^Net/IconThemeName \"(breeze-dark|AyusOS)\"\$@Net/IconThemeName \"$default_icons\"@" "$config"
 config="$skeleton/alacritty/alacritty.toml"
 [[ ! -f "$config" ]] || sed -i 's/^title = "Alacritty@CachyOS"$/title = "Alacritty@AyusOS"/' "$config"
 

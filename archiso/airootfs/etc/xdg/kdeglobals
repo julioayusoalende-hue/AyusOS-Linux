@@ -10,7 +10,7 @@ TerminalApplication=ghostty
 TerminalService=com.mitchellh.ghostty.desktop
 
 [Icons]
-Theme=AyusOS
+Theme=AyusOS-Icons
 
 [KDE]
 LookAndFeelPackage=org.ayusos.rolling.desktop

@@ -1,0 +1,570 @@
+{
+  "apps": {
+    "archivo": {
+      "names": [
+        "org.kde.dolphin",
+        "dolphin",
+        "system-file-manager",
+        "org.gnome.Nautilus",
+        "nautilus",
+        "thunar",
+        "org.xfce.Thunar",
+        "nemo",
+        "org.cinnamon.Nemo"
+      ],
+      "g": "<path d=\"M13 21h15l5 5h18v23H13z\" fill=\"#33b8a8\"/><path d=\"M10 28h44l-5 22H13z\" fill=\"#a2e8d6\"/><path d=\"M19 36h26\" stroke=\"#14685f\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "navegador": {
+      "names": [
+        "web-browser",
+        "internet-web-browser"
+      ],
+      "g": "<circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"#29a99b\"/><circle cx=\"32\" cy=\"32\" r=\"14\" fill=\"none\" stroke=\"#c7fff0\" stroke-width=\"2\"/><path d=\"m41 22-6 15-15 6 6-15z\" fill=\"#e1fff5\"/><path d=\"m35 37-9-9 9 9z\" fill=\"#12756a\"/>"
+    },
+    "terminal": {
+      "names": [
+        "org.kde.konsole",
+        "konsole",
+        "utilities-terminal",
+        "org.gnome.Terminal",
+        "org.gnome.Console",
+        "kgx",
+        "alacritty",
+        "kitty"
+      ],
+      "g": "<rect x=\"11\" y=\"16\" width=\"42\" height=\"32\" rx=\"5\" fill=\"#153d3f\" stroke=\"#7ee8d4\" stroke-width=\"2\"/><path d=\"M12 24h40\" stroke=\"#337d75\" stroke-width=\"2\"/><circle cx=\"17\" cy=\"20\" r=\"1.5\" fill=\"#b7ffe5\"/><path d=\"m19 30 7 6-7 6m12 0h12\" fill=\"none\" stroke=\"#b7ffe5\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "ajustes": {
+      "names": [
+        "systemsettings",
+        "org.kde.systemsettings",
+        "preferences-system",
+        "org.gnome.Settings",
+        "gnome-control-center",
+        "preferences-desktop"
+      ],
+      "g": "<path d=\"M31 13h3l3 7 6 2 7-1 4 6-4 6v5l4 6-4 6-7-1-6 2-3 7h-5l-3-7-6-2-7 1-4-6 4-6v-5l-4-6 4-6 7 1 6-2 3-7z\" transform=\"translate(0 -3) scale(1 .96)\" fill=\"#63d2bc\"/><circle cx=\"32\" cy=\"32\" r=\"11\" fill=\"#1b5751\"/><circle cx=\"32\" cy=\"32\" r=\"6\" fill=\"#c6fff0\"/>"
+    },
+    "editor": {
+      "names": [
+        "org.kde.kate",
+        "kate",
+        "org.kde.kwrite",
+        "kwrite",
+        "accessories-text-editor",
+        "org.gnome.TextEditor",
+        "org.gnome.gedit",
+        "gedit"
+      ],
+      "g": "<path d=\"M17 11h24l10 10v32H17z\" fill=\"#9ce3ce\"/><path d=\"M41 11v11h10\" fill=\"#339b8a\"/><path d=\"M22 30h18M22 37h15M22 44h10\" stroke=\"#16675c\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"m43 34 8-8 5 5-9 8-7 2z\" fill=\"#d9fff0\" stroke=\"#176c60\" stroke-width=\"2\"/>"
+    },
+    "escritura": {
+      "names": [
+        "libreoffice-writer",
+        "org.libreoffice.LibreOffice.writer",
+        "org.libreoffice.LibreOffice.Writer",
+        "x-office-document"
+      ],
+      "g": "<path d=\"M17 10h24l10 10v34H17z\" fill=\"#b4eadc\"/><path d=\"M41 10v11h10\" fill=\"#298e80\"/><path d=\"M22 29h24M22 35h24M22 41h24M22 47h16\" stroke=\"#187a6d\" stroke-width=\"2.8\" stroke-linecap=\"round\"/>"
+    },
+    "hoja": {
+      "names": [
+        "libreoffice-calc",
+        "org.libreoffice.LibreOffice.calc",
+        "org.libreoffice.LibreOffice.Calc",
+        "x-office-spreadsheet"
+      ],
+      "g": "<path d=\"M17 10h24l10 10v34H17z\" fill=\"#9ddcc5\"/><path d=\"M41 10v11h10\" fill=\"#288f75\"/><rect x=\"22\" y=\"27\" width=\"24\" height=\"21\" rx=\"1\" fill=\"#d6fff1\" stroke=\"#227f69\" stroke-width=\"2\"/><path d=\"M30 27v21m8-21v21M22 34h24m-24 7h24\" stroke=\"#227f69\" stroke-width=\"2\"/>"
+    },
+    "presentacion": {
+      "names": [
+        "libreoffice-impress",
+        "org.libreoffice.LibreOffice.impress",
+        "org.libreoffice.LibreOffice.Impress",
+        "x-office-presentation"
+      ],
+      "g": "<path d=\"M17 10h24l10 10v34H17z\" fill=\"#b5e7d6\"/><path d=\"M41 10v11h10\" fill=\"#329987\"/><rect x=\"22\" y=\"27\" width=\"24\" height=\"18\" rx=\"2\" fill=\"#286f64\"/><path d=\"m26 40 7-8 4 5 5-7\" fill=\"none\" stroke=\"#d4fff0\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><path d=\"M30 49h10\" stroke=\"#286f64\" stroke-width=\"2.8\"/>"
+    },
+    "dibujo": {
+      "names": [
+        "libreoffice-draw",
+        "org.libreoffice.LibreOffice.draw",
+        "org.libreoffice.LibreOffice.Draw"
+      ],
+      "g": "<path d=\"M17 10h24l10 10v34H17z\" fill=\"#b6eedd\"/><path d=\"M41 10v11h10\" fill=\"#278e7d\"/><circle cx=\"29\" cy=\"34\" r=\"8\" fill=\"#29a897\"/><path d=\"m37 31 10 16H27z\" fill=\"#286c65\" stroke=\"#dcfff2\" stroke-width=\"1.5\"/>"
+    },
+    "matematicas": {
+      "names": [
+        "libreoffice-math",
+        "org.libreoffice.LibreOffice.math",
+        "org.libreoffice.LibreOffice.Math"
+      ],
+      "g": "<path d=\"M17 10h24l10 10v34H17z\" fill=\"#a7e8d1\"/><path d=\"M41 10v11h10\" fill=\"#258d78\"/><path d=\"M44 28H25l10 9-10 10h19\" fill=\"none\" stroke=\"#1b7769\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "base-datos": {
+      "names": [
+        "libreoffice-base",
+        "org.libreoffice.LibreOffice.base",
+        "org.libreoffice.LibreOffice.Base"
+      ],
+      "g": "<ellipse cx=\"32\" cy=\"19\" rx=\"19\" ry=\"8\" fill=\"#b4ead9\"/><path d=\"M13 19v27c0 12 38 12 38 0V19M13 28c0 12 38 12 38 0M13 37c0 12 38 12 38 0\" fill=\"#378e80\" stroke=\"#9de9d6\" stroke-width=\"2.5\"/><ellipse cx=\"32\" cy=\"19\" rx=\"19\" ry=\"8\" fill=\"#caffef\"/>"
+    },
+    "oficina": {
+      "names": [
+        "libreoffice-startcenter",
+        "libreoffice",
+        "org.libreoffice.LibreOffice",
+        "onlyoffice-desktopeditors",
+        "org.onlyoffice.desktopeditors"
+      ],
+      "g": "<rect x=\"13\" y=\"13\" width=\"38\" height=\"38\" rx=\"5\" fill=\"#94dfc8\"/><path d=\"M22 22h20v7H22zm0 12h8v8h-8zm12 0h8v8h-8z\" fill=\"#237e70\"/>"
+    },
+    "imagen": {
+      "names": [
+        "org.kde.gwenview",
+        "gwenview",
+        "org.gnome.Loupe",
+        "org.gnome.eog",
+        "eog",
+        "image-viewer",
+        "gpicview",
+        "ristretto"
+      ],
+      "g": "<rect x=\"10\" y=\"14\" width=\"44\" height=\"36\" rx=\"5\" fill=\"#93dcc7\" stroke=\"#c3ffed\" stroke-width=\"2\"/><circle cx=\"42\" cy=\"23\" r=\"5\" fill=\"#eefff7\"/><path d=\"m12 45 13-16 9 11 7-8 11 13z\" fill=\"#237b6c\"/><path d=\"m24 29 4 5-7 1z\" fill=\"#e4fff5\"/>"
+    },
+    "captura": {
+      "names": [
+        "org.kde.spectacle",
+        "spectacle",
+        "flameshot",
+        "org.flameshot.Flameshot",
+        "org.gnome.Screenshot",
+        "accessories-screenshot"
+      ],
+      "g": "<path d=\"M20 14h-6v12m30-12h6v12M14 38v12h12m24-12v12H38\" fill=\"none\" stroke=\"#baffea\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"22\" y=\"23\" width=\"25\" height=\"19\" rx=\"3\" fill=\"#2ca495\"/><circle cx=\"34.5\" cy=\"32.5\" r=\"6\" fill=\"#e6fff6\" stroke=\"#135e55\" stroke-width=\"2\"/>"
+    },
+    "archivo-comprimido": {
+      "names": [
+        "org.kde.ark",
+        "ark",
+        "org.gnome.FileRoller",
+        "file-roller",
+        "xarchiver",
+        "org.kde.karchiver",
+        "application-x-archive",
+        "package-x-generic"
+      ],
+      "g": "<path d=\"M13 18h38v10H13z\" fill=\"#a9ead4\"/><rect x=\"16\" y=\"28\" width=\"32\" height=\"23\" rx=\"4\" fill=\"#449f91\"/><path d=\"M31 19v23m0-16h5m-5 5h5m-5 5h5\" stroke=\"#e1fff2\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"40\" width=\"8\" height=\"6\" rx=\"1\" fill=\"#e3fff4\"/>"
+    },
+    "lector": {
+      "names": [
+        "org.kde.okular",
+        "okular",
+        "org.gnome.Evince",
+        "evince",
+        "com.github.johnfactotum.Foliate",
+        "application-pdf"
+      ],
+      "g": "<path d=\"M15 15c7-3 12-1 17 2 5-3 10-5 17-2v36c-7-3-12-1-17 2-5-3-10-5-17-2z\" fill=\"#c1edde\"/><path d=\"M32 17v36M20 24h8m-8 7h8m-8 7h8m8-14h8m-8 7h8m-8 7h8\" stroke=\"#238477\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"
+    },
+    "calculadora": {
+      "names": [
+        "org.kde.kcalc",
+        "kcalc",
+        "org.gnome.Calculator",
+        "gnome-calculator",
+        "accessories-calculator"
+      ],
+      "g": "<rect x=\"17\" y=\"10\" width=\"30\" height=\"44\" rx=\"6\" fill=\"#80cdbd\"/><rect x=\"22\" y=\"15\" width=\"20\" height=\"11\" rx=\"2\" fill=\"#164e4b\"/><path d=\"M23 32h5m8 0h5m-18 7h5m8 0h5m-18 7h5m8 0h5\" stroke=\"#edfff8\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>"
+    },
+    "monitor": {
+      "names": [
+        "org.kde.plasma-systemmonitor",
+        "plasma-systemmonitor",
+        "org.gnome.SystemMonitor",
+        "gnome-system-monitor",
+        "utilities-system-monitor",
+        "org.kde.ksysguard",
+        "ksysguard"
+      ],
+      "g": "<rect x=\"10\" y=\"14\" width=\"44\" height=\"34\" rx=\"5\" fill=\"#143f3c\" stroke=\"#74dbcc\" stroke-width=\"2.5\"/><path d=\"M14 33h11l5-12 6 20 6-9h8\" fill=\"none\" stroke=\"#b5ffe4\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 48v5h12v-5m-16 6h20\" stroke=\"#8ed8ca\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "musica": {
+      "names": [
+        "org.kde.elisa",
+        "elisa",
+        "org.gnome.Music",
+        "gnome-music",
+        "rhythmbox",
+        "audacious",
+        "org.kde.amarok",
+        "amarok",
+        "multimedia-audio-player"
+      ],
+      "g": "<path d=\"M28 17v25m0-20 23-5v21M28 17l23-5v6\" stroke=\"#b9ffeb\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/><ellipse cx=\"21\" cy=\"44\" rx=\"9\" ry=\"6\" transform=\"rotate(-16 21 44)\" fill=\"#5ed3b7\"/><ellipse cx=\"44\" cy=\"40\" rx=\"9\" ry=\"6\" transform=\"rotate(-16 44 40)\" fill=\"#5ed3b7\"/>"
+    },
+    "video": {
+      "names": [
+        "mpv",
+        "io.mpv.Mpv",
+        "org.kde.haruna",
+        "haruna",
+        "org.kde.dragonplayer",
+        "dragonplayer",
+        "org.gnome.Totem",
+        "totem",
+        "multimedia-video-player"
+      ],
+      "g": "<rect x=\"10\" y=\"15\" width=\"44\" height=\"34\" rx=\"6\" fill=\"#297f71\" stroke=\"#7de4cd\" stroke-width=\"2.5\"/><path d=\"m27 23 14 9-14 9z\" fill=\"#e4fff3\"/>"
+    },
+    "correo": {
+      "names": [
+        "org.kde.kmail2",
+        "kmail",
+        "internet-mail",
+        "org.gnome.Evolution",
+        "evolution"
+      ],
+      "g": "<rect x=\"10\" y=\"18\" width=\"44\" height=\"30\" rx=\"5\" fill=\"#a3e6d3\"/><path d=\"m12 21 20 16 20-16M13 46l15-14m23 14L36 32\" fill=\"none\" stroke=\"#237c72\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "calendario": {
+      "names": [
+        "org.kde.kalendar",
+        "org.kde.korganizer",
+        "korganizer",
+        "org.gnome.Calendar",
+        "gnome-calendar",
+        "office-calendar"
+      ],
+      "g": "<rect x=\"13\" y=\"16\" width=\"38\" height=\"36\" rx=\"5\" fill=\"#a9e5d1\"/><path d=\"M13 24h38M23 12v9m18-9v9\" stroke=\"#268f7d\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M23 31h5m8 0h5m-18 8h5m8 0h5m-18 8h5m8 0h5\" stroke=\"#267e70\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "tienda": {
+      "names": [
+        "org.kde.discover",
+        "plasma-discover",
+        "org.gnome.Software",
+        "gnome-software",
+        "system-software-install",
+        "package-manager"
+      ],
+      "g": "<path d=\"M14 24h36l4 27H10z\" fill=\"#50bda5\"/><path d=\"M23 25v-8a9 9 0 0 1 18 0v8\" stroke=\"#b3ffe9\" stroke-width=\"3\" fill=\"none\"/><path d=\"m32 30 9 5v9l-9 5-9-5v-9z\" fill=\"#e2fff0\"/><path d=\"m23 35 9 5 9-5m-9 5v9\" stroke=\"#277f70\" fill=\"none\" stroke-width=\"1.8\"/>"
+    },
+    "edicion-video": {
+      "names": [
+        "org.kde.kdenlive",
+        "kdenlive",
+        "org.shotcut.Shotcut",
+        "shotcut"
+      ],
+      "g": "<rect x=\"12\" y=\"15\" width=\"40\" height=\"21\" rx=\"4\" fill=\"#4ab7a6\"/><path d=\"m29 20 9 5-9 6z\" fill=\"#e4fff5\"/><rect x=\"12\" y=\"40\" width=\"18\" height=\"6\" rx=\"2\" fill=\"#b9ffeb\"/><rect x=\"33\" y=\"40\" width=\"19\" height=\"6\" rx=\"2\" fill=\"#64c8be\"/><rect x=\"12\" y=\"49\" width=\"31\" height=\"4\" rx=\"2\" fill=\"#79decc\"/>"
+    },
+    "audio-editor": {
+      "names": [
+        "audacity",
+        "org.audacityteam.Audacity"
+      ],
+      "g": "<path d=\"M13 32h4l4-13 6 27 5-24 5 20 5-17 5 7h4\" fill=\"none\" stroke=\"#b5ffdf\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14 51h36\" stroke=\"#2e9480\" stroke-width=\"2\"/>"
+    },
+    "juegos": {
+      "names": [
+        "steam",
+        "com.valvesoftware.Steam",
+        "heroic",
+        "com.heroicgameslauncher.hgl",
+        "org.retroarch.RetroArch",
+        "retroarch",
+        "applications-games"
+      ],
+      "g": "<path d=\"M21 21h22c7 0 11 14 12 22 1 7-5 9-9 4l-9-9H27l-9 9c-4 5-10 3-9-4 1-8 5-22 12-22z\" fill=\"#54bfae\"/><path d=\"M20 27v10m-5-5h10\" stroke=\"#e5fff5\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"42\" cy=\"29\" r=\"2.5\" fill=\"#e5fff5\"/><circle cx=\"47\" cy=\"34\" r=\"2.5\" fill=\"#e5fff5\"/>"
+    },
+    "config-impresora": {
+      "names": [
+        "system-config-printer",
+        "org.kde.print-manager",
+        "org.kde.kcm_printer_manager",
+        "printer"
+      ],
+      "g": "<path d=\"M20 11h24v13H20z\" fill=\"#bdebd9\"/><rect x=\"12\" y=\"24\" width=\"40\" height=\"22\" rx=\"5\" fill=\"#56b5a3\"/><path d=\"M20 38h24v15H20z\" fill=\"#dbfff1\"/><path d=\"M23 44h18m-18 4h13\" stroke=\"#2b8a78\" stroke-width=\"2\"/><circle cx=\"45\" cy=\"30\" r=\"2\" fill=\"#f3fff9\"/>"
+    },
+    "seguridad": {
+      "names": [
+        "org.keepassxc.KeePassXC",
+        "keepassxc",
+        "bitwarden",
+        "com.bitwarden.desktop",
+        "preferences-system-privacy"
+      ],
+      "g": "<path d=\"M32 11 51 18v15c0 11-11 19-19 22-8-3-19-11-19-22V18z\" fill=\"#66cdb5\"/><rect x=\"24\" y=\"28\" width=\"16\" height=\"13\" rx=\"2\" fill=\"#e5fff5\"/><path d=\"M27 29v-5a5 5 0 0 1 10 0v5\" fill=\"none\" stroke=\"#e5fff5\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"34\" r=\"2\" fill=\"#24796a\"/>"
+    },
+    "bluetooth": {
+      "names": [
+        "blueman",
+        "org.blueman.Manager"
+      ],
+      "g": "<path d=\"M32 10v44l15-13-30-25m15-6 15 13-30 25\" stroke=\"#b2ffe5\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>"
+    },
+    "firefox": {
+      "names": [
+        "firefox",
+        "firefox-esr",
+        "org.mozilla.firefox"
+      ],
+      "g": "<circle cx=\"32\" cy=\"33\" r=\"20\" fill=\"#287c75\"/><path d=\"M22 18c-2-7-8-7-9-6 2 3 2 7 0 11-2 5-2 12 1 17 4 9 14 15 24 11 8-3 14-10 14-20 0-5-3-10-6-12 1 7-5 10-8 9 1-4-1-8-4-11-3 5-9 5-12 1z\" fill=\"#64d8bd\"/><path d=\"M27 29c-6 7-2 16 6 18 7 2 14-4 14-11-4 4-9 5-13 2-3-2-4-5-1-8-2-2-4-3-6-1z\" fill=\"#e1fff5\"/>"
+    },
+    "chromium": {
+      "names": [
+        "chromium",
+        "org.chromium.Chromium",
+        "google-chrome"
+      ],
+      "g": "<circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"#4ab7aa\"/><path d=\"M14 20h36L37 39H23z\" fill=\"#a5efda\"/><path d=\"M13 21l18 31 8-15-9-15z\" fill=\"#176d67\"/><path d=\"M33 53l17-32H32l-7 13z\" fill=\"#49a597\"/><circle cx=\"32\" cy=\"32\" r=\"10\" fill=\"#1e6865\" stroke=\"#e2fff4\" stroke-width=\"2.5\"/>"
+    },
+    "ghostty": {
+      "names": [
+        "com.mitchellh.ghostty",
+        "ghostty"
+      ],
+      "g": "<path d=\"M15 49V27a17 17 0 0 1 34 0v22l-7-5-6 5-7-5-7 5z\" fill=\"#9be7d1\" stroke=\"#d1fff1\" stroke-width=\"2\"/><path d=\"m22 27 5 5-5 5m10 0h9\" fill=\"none\" stroke=\"#15655b\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "vlc": {
+      "names": [
+        "vlc",
+        "org.videolan.VLC"
+      ],
+      "g": "<ellipse cx=\"32\" cy=\"50\" rx=\"22\" ry=\"5\" fill=\"#277c71\"/><path d=\"M29 10h6l12 35c1 4-3 7-15 7s-16-3-15-7z\" fill=\"#65c6b5\"/><path d=\"M25 25h14l4 10H21zm-8 18h30l-1 5c-10 4-18 4-28 0z\" fill=\"#eafff5\"/>"
+    },
+    "thunderbird": {
+      "names": [
+        "thunderbird",
+        "org.mozilla.Thunderbird"
+      ],
+      "g": "<path d=\"M12 30 22 17c5-7 14-9 22-4l-3 6 8 4-7 2c7 5 10 12 9 18-3 8-11 12-20 11-11-1-18-8-21-19z\" fill=\"#42bca9\"/><path d=\"M12 30c6-7 16-9 22-6 7 3 12 9 12 18-4 8-12 12-20 9-8-3-15-9-14-21z\" fill=\"#8fead4\"/><path d=\"M19 30h25v18H19z\" fill=\"#e1fff6\"/><path d=\"m20 32 12 10 11-10M20 47l8-8m15 8-8-8\" stroke=\"#287d70\" stroke-width=\"2.1\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"34\" cy=\"18\" r=\"2\" fill=\"#e5fff6\"/>"
+    },
+    "gimp": {
+      "names": [
+        "gimp",
+        "gimp-2.10",
+        "gimp-3.0",
+        "gimp-3",
+        "org.gimp.GIMP",
+        "org.gimp.GIMP.3"
+      ],
+      "g": "<path d=\"M12 34 14 14l13 11c5-3 12-3 18 0l8-10 1 22c1 10-9 16-23 16S11 46 12 34z\" fill=\"#64c8b7\"/><path d=\"M25 42c8 2 14 2 23-3-5 9-18 10-23 3z\" fill=\"#23746a\"/><ellipse cx=\"22\" cy=\"33\" rx=\"6\" ry=\"7\" fill=\"#ddfff2\"/><ellipse cx=\"37\" cy=\"33\" rx=\"6\" ry=\"7\" fill=\"#ddfff2\"/><circle cx=\"24\" cy=\"34\" r=\"2.6\" fill=\"#1c5550\"/><circle cx=\"39\" cy=\"34\" r=\"2.6\" fill=\"#1c5550\"/><ellipse cx=\"33\" cy=\"42\" rx=\"4\" ry=\"2.6\" fill=\"#194b46\"/><path d=\"m33 46 19-17 4 4-17 19z\" fill=\"#e2fff0\" stroke=\"#1b766b\" stroke-width=\"1.5\"/><path d=\"m48 33 4-4 4 4-4 5z\" fill=\"#2f9584\"/>"
+    },
+    "ktorrent": {
+      "names": [
+        "ktorrent",
+        "org.kde.ktorrent"
+      ],
+      "g": "<circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"#226e65\" stroke=\"#73d9c2\" stroke-width=\"2.5\"/><path d=\"M32 13v13m-9-7 9 9 9-9M32 34v13m-9-5 9 9 9-9\" fill=\"none\" stroke=\"#d7fff1\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12 31h9m22 0h9\" stroke=\"#4dbda9\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "disks": {
+      "names": [
+        "gnome-disk-utility",
+        "gnome-disks",
+        "org.gnome.DiskUtility"
+      ],
+      "g": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" fill=\"#6fc8b6\"/><circle cx=\"32\" cy=\"30\" r=\"13\" fill=\"#d5fff1\" stroke=\"#256f65\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"30\" r=\"4\" fill=\"#2a8273\"/><path d=\"m44 42-14-10\" stroke=\"#275f58\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"44\" cy=\"42\" r=\"3\" fill=\"#e4fff5\"/><path d=\"M18 46h13\" stroke=\"#d7fff1\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"
+    },
+    "htop": {
+      "names": [
+        "htop"
+      ],
+      "g": "<rect x=\"10\" y=\"13\" width=\"44\" height=\"38\" rx=\"5\" fill=\"#153d3f\" stroke=\"#7ee8d4\" stroke-width=\"2\"/><path d=\"M16 20h15m-15 5h23m-23 5h12m-12 5h28m-28 5h18\" stroke=\"#7cdbc7\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M35 20h12m-4 5h4m-15 5h15m-1 5h1m-9 5h9\" stroke=\"#d9fff0\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "btop": {
+      "names": [
+        "btop"
+      ],
+      "g": "<rect x=\"10\" y=\"13\" width=\"44\" height=\"38\" rx=\"5\" fill=\"#143f3c\" stroke=\"#76ddc9\" stroke-width=\"2\"/><path d=\"M14 34h36M29 36v12\" stroke=\"#398b7a\" stroke-width=\"1.7\"/><path d=\"M15 30h7l5-11 6 12 7-8h8\" stroke=\"#b5ffe4\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M16 46v-6m5 6v-8m5 8v-4m8 4h13m-13-5h9\" stroke=\"#82ddc6\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"
+    }
+  },
+  "places": {
+    "folder": {
+      "names": [
+        "folder",
+        "inode-directory",
+        "folder-teal",
+        "folder-open",
+        "folder-open-teal"
+      ],
+      "g": ""
+    },
+    "home": {
+      "names": [
+        "user-home",
+        "folder-home",
+        "folder-teal-home",
+        "user-teal-home"
+      ],
+      "g": "<path d=\"m24 39 8-8 8 8v9h-5v-6h-6v6h-5z\" fill=\"#e1fff5\"/>"
+    },
+    "documents": {
+      "names": [
+        "folder-documents",
+        "folder-teal-documents",
+        "user-documents"
+      ],
+      "g": "<path d=\"M25 29h10l5 5v16H25zm10 0v6h5\" fill=\"#e1fff5\"/><path d=\"M28 39h9m-9 4h9m-9 4h6\" stroke=\"#14685f\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>"
+    },
+    "downloads": {
+      "names": [
+        "folder-download",
+        "folder-downloads",
+        "folder-teal-download",
+        "folder-teal-downloads",
+        "user-download"
+      ],
+      "g": "<path d=\"M32 28v14m-7-7 7 7 7-7M23 46h18\" stroke=\"#e1fff5\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "desktop": {
+      "names": [
+        "user-desktop",
+        "folder-desktop",
+        "folder-teal-desktop",
+        "user-teal-desktop"
+      ],
+      "g": "<rect x=\"22\" y=\"30\" width=\"20\" height=\"14\" rx=\"2\" fill=\"none\" stroke=\"#e1fff5\" stroke-width=\"2.5\"/><path d=\"M32 44v4m-6 0h12\" stroke=\"#e1fff5\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"
+    },
+    "pictures": {
+      "names": [
+        "folder-pictures",
+        "folder-image",
+        "folder-images",
+        "folder-teal-pictures",
+        "user-pictures"
+      ],
+      "g": "<rect x=\"21\" y=\"30\" width=\"22\" height=\"17\" rx=\"2\" fill=\"#e1fff5\"/><circle cx=\"37\" cy=\"34\" r=\"2\" fill=\"#3ba999\"/><path d=\"m22 45 7-8 4 5 3-3 6 6z\" fill=\"#198374\"/>"
+    },
+    "music": {
+      "names": [
+        "folder-music",
+        "folder-teal-music",
+        "user-music"
+      ],
+      "g": "<path d=\"M29 33v13m0-10 12-3v11m-12-11 12-3\" stroke=\"#e1fff5\" stroke-width=\"2.7\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"26\" cy=\"46\" rx=\"4\" ry=\"2.7\" fill=\"#e1fff5\"/><ellipse cx=\"38\" cy=\"44\" rx=\"4\" ry=\"2.7\" fill=\"#e1fff5\"/>"
+    },
+    "videos": {
+      "names": [
+        "folder-videos",
+        "folder-video",
+        "folder-teal-videos",
+        "user-videos"
+      ],
+      "g": "<rect x=\"22\" y=\"30\" width=\"20\" height=\"18\" rx=\"3\" fill=\"#e1fff5\"/><path d=\"m30 34 7 5-7 5z\" fill=\"#167e70\"/>"
+    },
+    "templates": {
+      "names": [
+        "folder-templates",
+        "folder-teal-templates",
+        "user-templates"
+      ],
+      "g": "<rect x=\"23\" y=\"30\" width=\"18\" height=\"19\" rx=\"2\" fill=\"#e1fff5\"/><path d=\"M26 34h12m-12 5h12m-12 5h7\" stroke=\"#268d7d\" stroke-width=\"1.8\"/>"
+    },
+    "public": {
+      "names": [
+        "folder-public",
+        "folder-publicshare",
+        "folder-teal-public",
+        "folder-teal-publicshare",
+        "user-publicshare"
+      ],
+      "g": "<circle cx=\"25\" cy=\"39\" r=\"3\" fill=\"#e1fff5\"/><circle cx=\"39\" cy=\"32\" r=\"3\" fill=\"#e1fff5\"/><circle cx=\"39\" cy=\"46\" r=\"3\" fill=\"#e1fff5\"/><path d=\"m28 38 8-5m-8 7 8 5\" stroke=\"#e1fff5\" stroke-width=\"2.4\"/>"
+    },
+    "network": {
+      "names": [
+        "folder-network",
+        "folder-remote",
+        "folder-teal-network",
+        "folder-teal-remote",
+        "network-workgroup",
+        "network-server"
+      ],
+      "g": "<rect x=\"27\" y=\"29\" width=\"10\" height=\"7\" rx=\"1.5\" fill=\"#e1fff5\"/><rect x=\"21\" y=\"42\" width=\"9\" height=\"7\" rx=\"1.5\" fill=\"#e1fff5\"/><rect x=\"34\" y=\"42\" width=\"9\" height=\"7\" rx=\"1.5\" fill=\"#e1fff5\"/><path d=\"M32 36v4m-7 2v-2h14v2\" stroke=\"#e1fff5\" stroke-width=\"2\"/>"
+    },
+    "cloud": {
+      "names": [
+        "folder-cloud",
+        "folder-teal-cloud",
+        "folder-onedrive",
+        "folder-dropbox"
+      ],
+      "g": "<path d=\"M25 45a6 6 0 0 1 0-12 8 8 0 0 1 15 4 5 5 0 0 1-1 9z\" fill=\"#e1fff5\"/>"
+    },
+    "games": {
+      "names": [
+        "folder-games",
+        "folder-teal-games"
+      ],
+      "g": "<path d=\"M25 33h14l4 11c0 4-4 4-6 1l-4-4h-3l-4 4c-2 3-6 3-6-1z\" fill=\"#e1fff5\"/><path d=\"M26 35v6m-3-3h6\" stroke=\"#268a79\" stroke-width=\"1.6\"/><circle cx=\"37\" cy=\"37\" r=\"1.2\" fill=\"#268a79\"/>"
+    },
+    "locked": {
+      "names": [
+        "folder-locked",
+        "folder-private",
+        "folder-teal-locked",
+        "folder-teal-private"
+      ],
+      "g": "<rect x=\"25\" y=\"37\" width=\"14\" height=\"11\" rx=\"2\" fill=\"#e1fff5\"/><path d=\"M28 37v-5a4 4 0 0 1 8 0v5\" stroke=\"#e1fff5\" stroke-width=\"2.5\" fill=\"none\"/><circle cx=\"32\" cy=\"42\" r=\"1.5\" fill=\"#268a79\"/>"
+    },
+    "favorites": {
+      "names": [
+        "folder-favorites",
+        "folder-bookmarks",
+        "folder-teal-favorites",
+        "folder-teal-bookmarks"
+      ],
+      "g": "<path d=\"m32 28 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z\" fill=\"#e1fff5\"/>"
+    },
+    "root": {
+      "names": [
+        "folder-root",
+        "folder-teal-root"
+      ],
+      "g": "<path d=\"M26 30h12l-3 8h4l-6 10-1-8h-7z\" fill=\"#e1fff5\"/>"
+    }
+  },
+  "devices": {
+    "trash-empty": {
+      "names": [
+        "user-trash",
+        "trash-empty",
+        "user-trash-empty"
+      ],
+      "g": "<path d=\"M19 24h26l-3 29H22z\" fill=\"#7bcdbd\" stroke=\"#c5f9e9\" stroke-width=\"2\"/><path d=\"M15 22h34m-22-4h10M27 31v15m10-15v15\" stroke=\"#276e65\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "trash-full": {
+      "names": [
+        "user-trash-full",
+        "trash-full"
+      ],
+      "g": "<path d=\"M19 24h26l-3 29H22z\" fill=\"#7bcdbd\" stroke=\"#c5f9e9\" stroke-width=\"2\"/><path d=\"M24 13l9-4 8 8-4 7H23z\" fill=\"#e3fff2\"/><path d=\"M15 22h34m-22-4h10M27 31v15m10-15v15\" stroke=\"#276e65\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "disk": {
+      "names": [
+        "drive-harddisk",
+        "drive-harddisk-solidstate",
+        "drive-harddisk-usb",
+        "drive-harddisk-system"
+      ],
+      "g": "<rect x=\"12\" y=\"16\" width=\"40\" height=\"33\" rx=\"5\" fill=\"#75c7b9\" stroke=\"#b9f4e3\" stroke-width=\"2\"/><path d=\"M16 36h32\" stroke=\"#2c7970\" stroke-width=\"3\"/><circle cx=\"43\" cy=\"42\" r=\"2\" fill=\"#e1fff6\"/><path d=\"M20 25h20\" stroke=\"#d7fff1\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "removable": {
+      "names": [
+        "drive-removable-media",
+        "drive-removable-media-usb",
+        "media-flash",
+        "media-flash-usb"
+      ],
+      "g": "<rect x=\"23\" y=\"10\" width=\"18\" height=\"13\" rx=\"2\" fill=\"#bcf5e3\"/><rect x=\"17\" y=\"22\" width=\"30\" height=\"31\" rx=\"5\" fill=\"#5ab4a5\"/><path d=\"M27 14v4m10-4v4M32 30v14m-6-8 6-6 6 6\" stroke=\"#e3fff2\" stroke-width=\"2.7\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "computer": {
+      "names": [
+        "computer",
+        "computer-laptop",
+        "video-display"
+      ],
+      "g": "<rect x=\"11\" y=\"12\" width=\"42\" height=\"32\" rx=\"4\" fill=\"#19574f\" stroke=\"#a9ead9\" stroke-width=\"2.5\"/><path d=\"M12 38h40M32 44v8m-10 0h20\" stroke=\"#a9ead9\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"41\" r=\"1.4\" fill=\"#e1fff2\"/>"
+    }
+  }
+}
