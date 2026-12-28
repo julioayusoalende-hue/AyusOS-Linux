@@ -11,7 +11,7 @@ package_ayusos-apps() {
     install=ayusos-apps.install
     pkgdesc='Aplicaciones de AyusOS Rolling Release'
     mapfile -t depends < "$AYUSOS_PACKAGE_STAGE/apps.depends"
-    depends+=(ayusos-branding "ayusos-control-center>=1.0.0-9" libnotify)
+    depends+=(ayusos-branding "ayusos-control-center>=1.0.0-12" libnotify)
     mapfile -t optdepends < "$AYUSOS_PACKAGE_STAGE/apps.optdepends"
     mapfile -t provides < "$AYUSOS_PACKAGE_STAGE/apps.provides"
     mapfile -t replaces < "$AYUSOS_PACKAGE_STAGE/apps.replaces"
