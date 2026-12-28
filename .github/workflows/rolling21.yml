@@ -1,81 +1,262 @@
-name: Rolling 2.1 TESTING - verified download
+name: Rolling - native avatar candidate
 on:
   push:
     branches: [ci/rolling-21-verified]
 permissions:
   contents: read
-  actions: read
-concurrency: rolling21-testing-delivery
+concurrency: rolling-avatar
 jobs:
-  deliver:
+  install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
+    container:
+      image: archlinux:base-devel
+      options: --privileged
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
         with:
-          github-token: ${{ github.token }}
-          run-id: 52178992688
-          name: evidence-grub
-          path: evidence/grub
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52179100117
-          name: evidence-limine
-          path: evidence/limine
-      - name: Confirm independent installed-guest evidence
+          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
+      - name: Build exact branding-only candidate
         shell: bash
         run: |
           set -euo pipefail
-          grub=$(find evidence/grub -name guest.log -type f)
-          limine=$(find evidence/limine -name guest.log -type f)
-          test -f "$grub" && test -f "$limine"
-          for proof in "$grub" "$limine"; do
-            grep -Fx PROFILE_PASS "$proof"
-            grep -Fx LAB_PASS "$proof"
-            grep -E '^paru [0-9]' "$proof"
-            grep -E '^flatpak [0-9]' "$proof"
-            grep -F 'ayusos-control-center 1.0.0-12.520867870960001' "$proof"
-            grep -Fx 'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64' "$proof"
-            if grep -Eq '^(LAB_ERROR|PHASE_[0-9]_ERROR)' "$proof"; then exit 1; fi
-          done
-          grep -Fx SYU_PASS "$grub"
-          grep -E '^FLATPAK_PASS system [0-9a-f]{64}$' "$grub"
-          grep -E '^FLATPAK_PASS user [0-9a-f]{64}$' "$grub"
-          grep -Fx LOCAL_RECIPE_PASS "$grub"
-          grep -Fx DEFER_PASS "$grub"
-          grep -E '^CUPS_PASS [0-9]+ [0-9]+$' "$grub"
-          grep -E '^MISSED_PASS ExecMainStartTimestampMonotonic=[0-9]+$' "$limine"
-          echo INSTALLED_GUEST_EVIDENCE_PASS
+          test "$(git hash-object branding/packages/avatar.png)" = 06ded9dc36d428f1f910a78b4b5ee1eeae2bd8c3
+          test "$(stat -c %s branding/packages/avatar.png)" = 916343
+          pacman -S --needed --noconfirm curl gnupg
+          work="$PWD/avatar-build"
+          mkdir -p "$work/stage/branding" "$work/out" "$work/gnupg"
+          chmod 700 "$work/gnupg"
+          old=ayusos-branding-2026.12.27.1-1.520312642450001-x86_64.pkg.tar.zst
+          url=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/4a931d8aa7a9525ac528af0a7b63321029fe0f0b/x86_64
+          curl -fL --retry 3 "$url/$old" -o "$work/$old"
+          curl -fL --retry 3 "$url/$old.sig" -o "$work/$old.sig"
+          gpg --homedir "$work/gnupg" --import branding/packages/ayusos.asc
+          gpg --homedir "$work/gnupg" --status-fd 1 --verify "$work/$old.sig" "$work/$old" | tee "$work/signature"
+          grep 'VALIDSIG.*6CE1E4751A400903E43BE89C57F5D9D9BB75A13D' "$work/signature"
+          test "$(pacman -Qp "$work/$old")" = "ayusos-branding 2026.12.27.1-1.520312642450001"
+          bsdtar -xf "$work/$old" -C "$work/stage/branding" --exclude .PKGINFO --exclude .BUILDINFO --exclude .MTREE --exclude .INSTALL
+          cp -a "$work/stage/branding" "$work/baseline"
+          bash branding/packages/stage-avatar.sh "$work/stage/branding"
+          cmp branding/packages/avatar.png "$work/stage/branding/usr/share/ayusos-profile/etc/skel/.face"
+          cmp branding/packages/avatar.png "$work/stage/branding/usr/share/ayusos/avatars/default.png"
+          diff -qr "$work/baseline" "$work/stage/branding" > "$work/diff" || test $? = 1
+          cat "$work/diff"
+          test "$(wc -l < "$work/diff")" -eq 2
+          cp branding/packages/{PKGBUILD,ayusos-branding.install} "$work/stage/"
+          sed -i -e 's/^pkgname=.*/pkgname=(ayusos-branding)/' -e "s/^pkgrel=1$/pkgrel=1.$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")/" "$work/stage/PKGBUILD"
+          useradd -m avatarbuilder
+          chown -R avatarbuilder:avatarbuilder "$work/stage" "$work/out"
+          (cd "$work/stage" && runuser -u avatarbuilder -- env AYUSOS_PACKAGE_VERSION=2026.12.28.1 AYUSOS_PACKAGE_STAGE="$work/stage" PKGDEST="$work/out" makepkg --nodeps --noconfirm)
+          pkg=$(find "$work/out" -type f -name '*.pkg.tar.zst')
+          test -f "$pkg"
+          pacman -Qp "$pkg"
+          bsdtar -xOf "$pkg" usr/share/ayusos-profile/etc/skel/.face | cmp - branding/packages/avatar.png
+          cp "$pkg" "$work/candidate.pkg.tar.zst"
+          (cd "$work" && sha256sum candidate.pkg.tar.zst > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: branding-avatar-candidate
+          path: |
+            avatar-build/out/*.pkg.tar.zst
+            avatar-build/SHA256SUMS
+            avatar-build/signature
+            avatar-build/diff
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
       - uses: actions/cache/restore@v4
         with:
           path: staging
           key: rolling21-52175976203-1
           fail-on-cache-miss: true
-      - name: Restore and verify exact tested ISO
+      - name: Calamares to installed Plasma
         shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: testing
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
         run: |
           set -euo pipefail
-          mkdir delivery
-          name=ayusos-rolling-2.1-TESTING-x86_64.iso
-          test "$(stat -c %s "staging/$name")" = 6966044672
-          mv "staging/$name" delivery/
-          cd delivery
-          echo "710e25ef02cc4ea0e37b236db0c54251015d5dfb73dbf187b820d36be5616a1d  $name" > SHA256SUMS
+          test -c /dev/kvm
+          export PATH="$PWD/emulator:$PATH"
+          (cd staging && echo '710e25ef02cc4ea0e37b236db0c54251015d5dfb73dbf187b820d36be5616a1d  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
+          mkdir -p machines/cachyos-dailylive
+          mv staging/*.iso machines/cachyos-dailylive/
+          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
+          export PROOF_DIR="$PWD/proof"
+          mkdir proof
+          cp avatar-build/{candidate.pkg.tar.zst,SHA256SUMS} proof/
+          cat >proof/probe <<'PROBE'
+          #!/bin/bash
+          set -Eeuo pipefail
+          export SYSTEMD_PAGER=cat PAGER=cat
+          root=$(mktemp -d /tmp/ayus-avatar.XXXXXXXX)
+          cd "$root"
+          chmod 755 .
+          touch proof
+          cat >"$root/auth" <<'AUTH'
+          #!/bin/bash
+          exec /usr/bin/sudo -S -p '' "$@" <<<ILoveCandy
+          AUTH
+          chmod 700 "$root/auth"
+          auth="$root/auth"
+          send(){ curl -fsS -T "$root/proof" http://10.0.2.2:8071/proof; }
+          trap 'echo LAB_ERROR "$LINENO"; send || true' ERR
+          exec >>proof 2>&1
+          test "$(id -un)" = ayustest
+          test "$XDG_SESSION_TYPE" = wayland
+          test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+          account_service=org.freedesktop.Accounts
+          manager=/org/freedesktop/Accounts
+          account=org.freedesktop.Accounts.User
+          obj(){ busctl call "$account_service" "$manager" "$account_service" FindUserByName s "$1" | cut -d '"' -f2; }
+          icon(){ busctl get-property "$account_service" "$(obj "$1")" "$account" IconFile | cut -d '"' -f2; }
+          avatar_hash(){ "$auth" sha256sum "$(icon "$1")" | cut -d' ' -f1; }
+          own=$(id -un)
+          pacman -Q ayusos-branding
+          # Before the upgrade, create one old account and set a custom avatar on the running account.
+          "$auth" useradd -m -s /bin/bash oldblank
+          oldicon=$(icon oldblank)
+          "$auth" busctl call "$account_service" "$(obj "$own")" "$account" SetIconFile s /usr/share/icons/hicolor/256x256/apps/ayusos.png
+          ownicon=$(icon "$own")
+          ownhash=$(avatar_hash "$own")
+          test -n "$ownhash"
+          "$auth" stat -c '%a %n' /etc/skel
+          if "$auth" test -e /etc/skel/.face; then "$auth" sha256sum /etc/skel/.face; fi
+          curl -fsS http://10.0.2.2:8071/candidate.pkg.tar.zst -o candidate.pkg.tar.zst
+          curl -fsS http://10.0.2.2:8071/SHA256SUMS -o SHA256SUMS
           sha256sum -c SHA256SUMS
-          stat -c '%s %n' "$name"
-          cat SHA256SUMS
-          echo EXACT_TESTING_ISO_VERIFIED
+          "$auth" pacman -U --noconfirm --noprogressbar "$root/candidate.pkg.tar.zst"
+          pacman -Q ayusos-branding
+          shared=/usr/share/ayusos/avatars/default.png
+          cmp "$shared" /etc/skel/.face
+          source_hash=$(sha256sum "$shared" | cut -d' ' -f1)
+          test "$(icon "$own")" = "$ownicon"
+          test "$(avatar_hash "$own")" = "$ownhash"
+          test "$(icon oldblank)" = "$oldicon"
+          if "$auth" test -f /home/oldblank/.face; then
+              test "$("$auth" sha256sum /home/oldblank/.face | cut -d' ' -f1)" != "$source_hash"
+          fi
+          echo EXISTING_ACCOUNTS_PASS
+          # KDE's Users module creates ordinary and administrator accounts using AccountsService.
+          "$auth" busctl call "$account_service" "$manager" "$account_service" CreateUser ssi avatarstd "Avatar standard" 0
+          "$auth" busctl call "$account_service" "$manager" "$account_service" CreateUser ssi avataradmin "Avatar admin" 1
+          "$auth" useradd -m -s /bin/bash avatarcli
+          for name in avatarstd avataradmin avatarcli; do
+              "$auth" cmp "$shared" "/home/$name/.face"
+              test "$("$auth" stat -c %U "/home/$name/.face")" = "$name"
+              path=$(icon "$name")
+              echo "AVATAR_ICON $name $path"
+              test "$(avatar_hash "$name")" = "$source_hash"
+              # The new user can display the image without broadening the home's permissions.
+              "$auth" runuser -u "$name" -- test -r "$path"
+              "$auth" stat -c '%a %n' "/home/$name"
+              echo "NEW_AVATAR_PASS $name"
+          done
+          # Select a different avatar via the same AccountsService operation that Plasma uses.
+          "$auth" busctl call "$account_service" "$(obj avataradmin)" "$account" SetIconFile s /usr/share/icons/hicolor/256x256/apps/ayusos.png
+          newicon=$(icon avataradmin)
+          newhash=$(avatar_hash avataradmin)
+          test "$newhash" != "$source_hash"
+          "$auth" pacman -U --noconfirm --noprogressbar "$root/candidate.pkg.tar.zst"
+          test "$(icon avataradmin)" = "$newicon"
+          test "$(avatar_hash avataradmin)" = "$newhash"
+          test "$(avatar_hash "$own")" = "$ownhash"
+          echo PERSONAL_AVATAR_REINSTALL_PASS
+          echo LAB_PASS
+          send
+          PROBE
+          bash -n proof/probe
+          export CHECK=$(sha256sum proof/probe|cut -d' ' -f1)
+          cat >proof/server.py <<'PY'
+          from http.server import HTTPServer,BaseHTTPRequestHandler
+          from pathlib import Path
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path not in ('/probe','/candidate.pkg.tar.zst','/SHA256SUMS'): return self.send_error(404)
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(Path(self.path[1:]).read_bytes())
+              def do_PUT(self):
+                  n=int(self.headers['Content-Length'])
+                  if self.path!='/proof' or not 0<n<3000000: return self.send_error(400)
+                  Path('temp').write_bytes(self.rfile.read(n))
+                  Path('temp').replace('guest.log')
+                  self.send_response(200)
+                  self.end_headers()
+          HTTPServer(('127.0.0.1',8071),Handler).serve_forever()
+          PY
+          (cd proof && python server.py) &
+          trap 'tail -80 proof/guest.log || true' EXIT
+          cat > /tmp/plasma-check <<'PLASMA'
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash --norc"
+              qt_wait_for_seconds 5
+              qt_send_string_return 'systemctl --user is-active arch-update.timer && test "$(pgrep -fc "^(/usr/bin/)?ayusos-software-tray( |$)")" = 1 && echo TRAY" "READY'
+              qt_wait_for_text "session" "TRAY READY" 8 4 || return 1
+              qt_send_string_return 'pacman -Q ayusos-apps ayusos-control-center && grep -F 0.1.1 /usr/share/ayusos-software/build/version.tsv && test -x /usr/lib/ayusos-control-center/pending.py && echo APPS" "READY'
+              qt_wait_for_text "session" "APPS READY" 8 4 || return 1
+              qt_send_string_return 'pacman-conf --repo-list && pacman-conf --repo ayusos Server && pacman -Q ayusos-apps ayusos-control-center limine-editor flatpak paru ayusos-branding && echo REPO" "CHECK'
+              qt_wait_for_text "versions" "REPO CHECK" 10 4 || return 1
+              qt_send_string_return 'ayusos-control-center'
+              qt_wait_for_text "center" "Control Center" 10 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return 'cachyos-pi --updates'
+              qt_wait_for_text "software" "Updates\|Actualizaciones\|AyusOS Software" 15 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return "curl -fsS http://10.0.2.2:8071/probe -o lab.sh && echo '$CHECK  lab.sh' | sha256sum -c - && bash lab.sh"
+              qt_wait_for_seconds 4
+              qt_wait_for_seconds 4
+              qt_wait_for_text "launch" "bash" 1 1 || true
+              for n in {1..100}; do
+                  if grep -qsE 'LAB_PASS|LAB_ERROR' "$PROOF_DIR/guest.log"; then break; fi
+                  qt_wait_for_seconds 3
+              done
+              qt_wait_for_text "finish" "bash" 1 1 || true
+              qt_send_string_return "kcmshell6 kcm_users"
+              qt_wait_for_text "avatar-users" "Users|Usuarios" 10 4 || true
+              qt_send_key_combo "alt-f4"
+          PLASMA
+          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'APPS READY' testcases/cachyos/dailylive/test_install_calamares
+          export AYUSOS_VM_PROOF="$(mktemp)"
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
+          grep -Fx LAB_PASS proof/guest.log
       - uses: actions/upload-artifact@v4
-        id: deliver
+        if: always()
         with:
-          name: AyusOS-Rolling-2.1-TESTING-ISO
-          path: delivery/
-          compression-level: 0
-          retention-days: 30
-          if-no-files-found: error
-      - name: Record artifact identity
-        run: |
-          echo 'Artifact ID: ${{ steps.deliver.outputs.artifact-id }}'
-          echo 'Artifact SHA256: ${{ steps.deliver.outputs.artifact-digest }}'
-          echo 'TESTING_DOWNLOAD_AVAILABLE'
+          name: avatar-installed-evidence
+          path: |
+            proof/guest.log
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            results/**/*.mp4
+            machines/**/*.log

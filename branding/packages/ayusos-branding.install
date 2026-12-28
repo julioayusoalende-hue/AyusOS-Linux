@@ -1,0 +1,10 @@
+# Remove only the AyusOS-managed skeleton image, never an account's avatar.
+pre_remove() {
+    local src=/usr/share/ayusos-profile/etc/skel/.face
+    local dst=/etc/skel/.face
+    local saved=/var/lib/ayusos/defaults/etc/skel/.face
+    if [[ -f $src && -f $saved && ! -L $saved && -f $dst && ! -L $dst ]] &&
+       cmp -s "$src" "$saved" && cmp -s "$src" "$dst"; then
+        rm -- "$dst" "$saved"
+    fi
+}
