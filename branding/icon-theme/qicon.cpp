@@ -4,9 +4,20 @@
 #include <QStringList>
 #include <QDir>
 #include <QDebug>
+#include <QRect>
+#include <algorithm>
+#include <cmath>
+
+static QRect solidBounds(const QImage &im){
+  QRect bounds;
+  for(int y=0;y<im.height();++y) for(int x=0;x<im.width();++x)
+    if(qAlpha(im.pixel(x,y))>=128) bounds=bounds.united(QRect(x,y,1,1));
+  return bounds;
+}
+
 int main(int argc,char **argv){
   QApplication app(argc,argv);
-  if(argc!=2) return 1;
+  if(argc!=3) return 1;
   QString root=QString::fromLocal8Bit(argv[1]);
   QIcon::setThemeSearchPaths({root,"/usr/share/icons"});
   const QStringList variants={"AyusOS-Icons","AyusOS-Icons-Light"};
@@ -36,6 +47,27 @@ int main(int argc,char **argv){
         if(actual.isNull()||actual!=direct){qCritical()<<theme<<pair.first<<size;return 2;}
       }
     }
+    // Real rasterized optical footprint, compared with our native panel references.
+    // Test canonical SVGs at common panel sizes; aliases are checked above.
+    for(const QString &context:QStringList{"apps","devices"}){
+      QDir dir(root+"/"+theme+"/scalable/"+context);
+      for(const QString &file:dir.entryList({"*.svg"}, QDir::Files|QDir::NoSymLinks)){
+        for(int size:{16,24,32,48,64,96,128}){
+          QRect actual=solidBounds(QIcon(dir.filePath(file)).pixmap(size,size).toImage());
+          QRect launcher=solidBounds(QIcon(root+"/"+theme+"/128x128/apps/start-here-kde-plasma.png").pixmap(size,size).toImage());
+          QRect control=solidBounds(QIcon(QString::fromLocal8Bit(argv[2])).pixmap(size,size).toImage());
+          if(actual.isEmpty()||launcher.isEmpty()||control.isEmpty()) return 4;
+          int lo=std::min(launcher.width(),control.width())-1;
+          int hi=std::max(launcher.width(),control.width())+1;
+          if(actual.width()<lo||actual.width()>hi||actual.height()<lo||actual.height()>hi||
+             std::abs(actual.left()+actual.right()-(size-1))>2||
+             std::abs(actual.top()+actual.bottom()-(size-1))>2){
+            qCritical()<<"Optical size mismatch"<<theme<<file<<size<<actual<<launcher<<control;return 5;
+          }
+        }
+      }
+    }
+    qInfo()<<theme<<"OPTICAL_PANEL_SCALE_PASS";
     for(const QString &name:QStringList{"document-save","edit-copy","dialog-warning","audio-volume-high","network-wireless","dialog-error"}){
       if(QIcon::fromTheme(name).pixmap(32,32).isNull()){qCritical()<<"fallback missing"<<theme<<name;return 3;}
     }

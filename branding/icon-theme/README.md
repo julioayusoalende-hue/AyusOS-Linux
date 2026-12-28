@@ -6,7 +6,7 @@ Tema original de AyusOS Linux basado en la **herencia** de Papirus, no en modifi
 - Las aplicaciones y carpetas reconocidas usan diseños de AyusOS; los iconos que faltan (especialmente indicadores, acciones y alertas) siguen procediendo de Papirus.
 - Instala como paquete independiente `ayusos-icons`, sin reemplazar el tema legado AyusOS, Papirus ni la configuración de los usuarios.
 - En Plasma: **Preferencias del sistema → Colores y temas → Iconos → AyusOS Icons** o **AyusOS Icons Claro**. Selecciona después el tema anterior si quieres revertir.
-- No se cambia el tema predeterminado de la distribución durante la fase de pruebas.
+- Desde la versión 0.1.1, el contorno de los iconos vectoriales de aplicaciones y dispositivos ocupa aproximadamente el 94,5 % del lienzo, entre los tamaños ópticos del lanzador de Plasma y del Centro de Control. Se prueba el tamaño real dibujado por Qt a siete escalas; los iconos originales y las carpetas permanecen intactos.
 - Para ampliar la colección, añade un diseño vectorial y sus nombres FreeDesktop/desktop IDs en `glyphs.json`; el generador rechaza colisiones y crea alias internos. Los iconos de origen AyusOS siguen viniendo de sus activos nativos.
 
 ```bash

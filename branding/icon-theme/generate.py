@@ -30,7 +30,12 @@ def svg(context, glyph, palette):
     else:
         base = f'<rect x="4" y="4" width="56" height="56" rx="13" fill="{palette["bg"]}"/>'
         base += f'<rect x="5" y="5" width="54" height="54" rx="12" fill="none" stroke="{palette["rim"]}" stroke-width="1.5"/>'
-    content=f'<svg xmlns="{NS}" width="64" height="64" viewBox="0 0 64 64">{base}{glyph}</svg>\n'
+    artwork = base + glyph
+    # Rounded app/device plates match the native 118/128 Control Center and
+    # 124/128 Plasma launcher footprints. Folder silhouettes stay unchanged.
+    if context != "places":
+        artwork = f'<g transform="translate(32 32) scale(1.08) translate(-32 -32)">{artwork}</g>'
+    content=f'<svg xmlns="{NS}" width="64" height="64" viewBox="0 0 64 64">{artwork}</svg>\n'
     ET.fromstring(content)
     return content
 

@@ -1,6 +1,6 @@
 # Maintainer: AyusOS Linux
 pkgname=ayusos-icons
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='Tema original AyusOS Icons con variantes teal clara y oscura y compatibilidad Papirus'
 arch=(any)
