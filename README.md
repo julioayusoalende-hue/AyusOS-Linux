@@ -16,7 +16,7 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 [SourceForge · SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso.sha256) · [Verificación de la ISO completa](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52042348203). [Verificación completa de Internet Archive](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52054611254).
 
-[Web oficial](https://ayusos-linux.transparentjet17.chatgpt.site) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
+[Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling)
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian)
 
