@@ -21,6 +21,9 @@ STYLES = {
                                bg="#154943", rim="#258775", folder="#168779", back="#116b5f", shine="#78cfb8"),
 }
 CONTEXTS = {"apps": "Applications", "places": "Places", "devices": "Devices"}
+# Native PNG assets stay intact in the legacy theme. The new theme renders
+# the Software store bag and its historical name with its own coherent vector.
+BRAND_VECTOR_OVERRIDES = {"ayusos-software", "cachyos-pi"}
 
 def svg(context, glyph, palette):
     if context == "places":
@@ -30,7 +33,12 @@ def svg(context, glyph, palette):
     else:
         base = f'<rect x="4" y="4" width="56" height="56" rx="13" fill="{palette["bg"]}"/>'
         base += f'<rect x="5" y="5" width="54" height="54" rx="12" fill="none" stroke="{palette["rim"]}" stroke-width="1.5"/>'
-    content=f'<svg xmlns="{NS}" width="64" height="64" viewBox="0 0 64 64">{base}{glyph}</svg>\n'
+    artwork = base + glyph
+    # Rounded app/device plates match the native 118/128 Control Center and
+    # 124/128 Plasma launcher footprints. Folder silhouettes stay unchanged.
+    if context != "places":
+        artwork = f'<g transform="translate(32 32) scale(1.08) translate(-32 -32)">{artwork}</g>'
+    content=f'<svg xmlns="{NS}" width="64" height="64" viewBox="0 0 64 64">{artwork}</svg>\n'
     ET.fromstring(content)
     return content
 
@@ -57,11 +65,12 @@ def build(output):
         brand_dir=dst/"128x128/apps"
         brand_dir.mkdir(parents=True)
         for file in sorted(BRAND.glob("*.png")):
-            shutil.copyfile(file,brand_dir/file.name)
-        assert (brand_dir/"ayusos-software.png").is_file()
+            if file.stem not in BRAND_VECTOR_OVERRIDES:
+                shutil.copyfile(file,brand_dir/file.name)
+        assert BRAND_VECTOR_OVERRIDES <= {file.stem for file in BRAND.glob("*.png")}
         shutil.copyfile(PENDING,brand_dir/"ayusospending.svg")
         (brand_dir/"ayusos-update-pending.svg").symlink_to("ayusospending.svg")
-        seen=set(p.name.removesuffix(".png") for p in BRAND.glob("*.png")) | {"ayusospending","ayusos-update-pending"}
+        seen={p.stem for p in BRAND.glob("*.png")} - BRAND_VECTOR_OVERRIDES | {"ayusospending","ayusos-update-pending"}
         for ctx, glyphs in GLYPHS.items():
             dest=dst/"scalable"/ctx
             dest.mkdir(parents=True)
