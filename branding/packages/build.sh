@@ -176,6 +176,8 @@ install -Dm644 "$project/branding/packages/04-ayusos-snapper.hook" "$stage/brand
 install -Dm755 "$project/branding/packages/fix-limine" "$stage/branding/usr/lib/ayusos/fix-limine"
 install -Dm755 "$project/branding/packages/refresh-boot-art" "$stage/branding/usr/lib/ayusos/refresh-boot-art"
 install -Dm644 "$project/branding/packages/migrate.desktop" "$stage/branding/etc/xdg/autostart/ayusos-migrate.desktop"
+bash "$project/branding/packages/stage-avatar.sh" "$stage/branding"
+install -m644 "$project/branding/packages/ayusos-branding.install" "$stage/ayusos-branding.install"
 cp "$project/branding/packages/PKGBUILD" "$stage/PKGBUILD"
 bump_pkgrel "$stage/PKGBUILD"
 (cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)

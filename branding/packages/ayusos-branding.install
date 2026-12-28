@@ -1,0 +1,13 @@
+# Remove only AyusOS-managed skeleton entries. Never change account homes.
+pre_remove() {
+    local rel src dst saved
+    for rel in .face .config/ayusos/avatar-default.pending; do
+        src="/usr/share/ayusos-profile/etc/skel/$rel"
+        dst="/etc/skel/$rel"
+        saved="/var/lib/ayusos/defaults/etc/skel/$rel"
+        if [[ -f $src && -f $saved && ! -L $saved && -f $dst && ! -L $dst ]] &&
+           cmp -s "$src" "$saved" && cmp -s "$src" "$dst"; then
+            rm -- "$dst" "$saved"
+        fi
+    done
+}

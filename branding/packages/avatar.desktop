@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AyusOS: imagen inicial de usuario
+Exec=/usr/lib/ayusos/register-avatar
+OnlyShowIn=KDE;
+NoDisplay=true
+Terminal=false
