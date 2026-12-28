@@ -1,0 +1,113 @@
+name: Restore Papirus Teal default candidate
+on:
+  push:
+    branches: [dev/ayusos-default-papirus]
+permissions:
+  contents: read
+  actions: read
+concurrency: ayusos-default-papirus
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed curl git python gnupg gtk3 kconfig papirus-icon-theme imagemagick
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52229414250
+          name: ayusos-icons-preview-and-candidate
+          path: theme
+      - name: Build exact branding integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          (cd theme/packages && echo 'b7c93cc11f91e5d28bfb9a525d58664ab0a34da95c5ef3195982f0169a0a0dd3  ayusos-icons-0.1.0-1-any.pkg.tar.zst' | sha256sum -c -)
+          work="$PWD/integration"
+          mkdir -p "$work/stage/branding" "$work/out" "$work/gnupg"
+          chmod 700 "$work/gnupg"
+          old=ayusos-branding-2026.12.28.2-1.522348017840001-x86_64.pkg.tar.zst
+          base=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/7bd0c5b526f48218ef4983243e9cbf5874055a9d/x86_64
+          curl -fsSL --retry 3 "$base/$old" -o "$work/$old"
+          curl -fsSL --retry 3 "$base/$old.sig" -o "$work/$old.sig"
+          echo "346896aae9d6a34e90f73c51b6b2ac64d4a48fc899c26b1f5c38081fe688aa19  $work/$old" | sha256sum -c -
+          gpg --homedir "$work/gnupg" --import branding/packages/ayusos.asc
+          gpg --homedir "$work/gnupg" --status-fd 1 --verify "$work/$old.sig" "$work/$old" | tee "$work/signature"
+          grep 'VALIDSIG.*6CE1E4751A400903E43BE89C57F5D9D9BB75A13D' "$work/signature"
+          bsdtar -xf "$work/$old" -C "$work/stage/branding" --exclude .PKGINFO --exclude .BUILDINFO --exclude .MTREE --exclude .INSTALL
+          cp -a "$work/stage/branding" "$work/original"
+          profile="$work/stage/branding/usr/share/ayusos-profile"
+          for path in etc/xdg/kdeglobals usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop/contents/defaults usr/local/bin/ayusos-brand-launchers; do
+            test -f "$profile/$path"
+            [ "$path" != usr/local/bin/ayusos-brand-launchers ] || bash -n "archiso/airootfs/$path"
+            cp "archiso/airootfs/$path" "$profile/$path"
+          done
+          diff -qr --no-dereference "$work/original" "$work/stage/branding" > "$work/diff" || test $? = 1
+          cat "$work/diff"
+          test "$(wc -l < "$work/diff")" -eq 3
+          cp branding/packages/{PKGBUILD,ayusos-branding.install} "$work/stage/"
+          sed -i -e 's/^pkgname=.*/pkgname=(ayusos-branding)/' -e "s/^pkgrel=1$/pkgrel=1.$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")/" "$work/stage/PKGBUILD"
+          useradd -m integrationbuilder
+          chown -R integrationbuilder:integrationbuilder "$work/stage" "$work/out"
+          (cd "$work/stage" && runuser -u integrationbuilder -- env AYUSOS_PACKAGE_VERSION=2026.12.28.3 AYUSOS_PACKAGE_STAGE="$work/stage" PKGDEST="$work/out" makepkg --nodeps --noconfirm)
+          pkg=$(find "$work/out" -type f -name '*.pkg.tar.zst')
+          pacman -Qp "$pkg"
+          bsdtar -xOf "$pkg" .PKGINFO | grep -Fx 'depend = ayusos-icons>=0.1.0'
+          (cd "$work/out" && sha256sum *.pkg.tar.zst > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: branding-papirus-default
+          path: |
+            integration/out/*.pkg.tar.zst
+            integration/out/SHA256SUMS
+            integration/diff
+      - name: Existing user, new user and package transaction
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$PWD/integration"
+          old="$work/ayusos-branding-2026.12.28.2-1.522348017840001-x86_64.pkg.tar.zst"
+          pkg=$(find "$work/out" -type f -name '*.pkg.tar.zst')
+          # Signature of the predecessor was checked independently above.
+          rm "$old.sig"
+          pacman -U --noconfirm "$old" theme/packages/ayusos-icons-0.1.0-1-any.pkg.tar.zst
+          mkdir -p /etc/skel/.config/gtk-3.0
+          printf '[Icons]\nTheme=AyusOS-Icons\n' > /etc/skel/.config/kdeglobals
+          printf '[Settings]\ngtk-icon-theme-name=AyusOS-Icons\n' > /etc/skel/.config/gtk-3.0/settings.ini
+          useradd -m testexisting
+          runuser -u testexisting -- kwriteconfig6 --file /home/testexisting/.config/kdeglobals --group Icons --key Theme Papirus-Dark
+          useradd -m testicons
+          runuser -u testicons -- kwriteconfig6 --file /home/testicons/.config/kdeglobals --group Icons --key Theme AyusOS-Icons
+          sha256sum /home/testexisting/.config/kdeglobals /home/testicons/.config/kdeglobals >/tmp/theme-before
+          mkdir -p /etc/skel/.config/gtk-4.0 /etc/skel/.config/xsettingsd /etc/skel/.config/kdedefaults
+          printf '[Icons]\nTheme=AyusOS-Icons\n' > /etc/skel/.config/kdedefaults/kdeglobals
+          printf '[Settings]\ngtk-icon-theme-name=AyusOS-Icons\n' > /etc/skel/.config/gtk-4.0/settings.ini
+          printf 'Net/IconThemeName "AyusOS-Icons"\n' > /etc/skel/.config/xsettingsd/xsettingsd.conf
+          pacman -U --noconfirm "$pkg"
+          pacman -Q ayusos-branding ayusos-icons
+          sha256sum -c /tmp/theme-before
+          grep -Fx 'Theme=AyusOS' /etc/xdg/kdeglobals
+          grep -Fx 'Theme=AyusOS' /etc/skel/.config/kdeglobals
+          grep -Fx 'gtk-icon-theme-name=AyusOS' /etc/skel/.config/gtk-3.0/settings.ini
+          grep -Fx 'gtk-icon-theme-name=AyusOS' /etc/skel/.config/gtk-4.0/settings.ini
+          grep -Fx 'Theme=AyusOS' /etc/skel/.config/kdedefaults/kdeglobals
+          grep -Fx 'Net/IconThemeName "AyusOS"' /etc/skel/.config/xsettingsd/xsettingsd.conf
+          grep -Fx 'Theme=AyusOS' /usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop/contents/defaults
+          grep -Fx 'Name=AyusOS · Papirus Teal' /usr/local/share/icons/AyusOS/index.theme
+          useradd -m testnew
+          grep -Fx 'Theme=AyusOS' /home/testnew/.config/kdeglobals
+          cmp /home/testnew/.face /etc/skel/.face
+          echo '6dc510fb95a2e9ced4d7985ffb01c9e000f3434e689b84fc023fbefabb2d6c3c  /etc/skel/.face' | sha256sum -c -
+          test -f /usr/share/icons/AyusOS-Icons/index.theme
+          test -f /usr/share/icons/AyusOS-Icons-Light/index.theme
+          kwriteconfig6 --file /etc/skel/.config/kdeglobals --group Icons --key Theme Papirus
+          pacman -U --noconfirm "$pkg"
+          grep -Fx 'Theme=Papirus' /etc/skel/.config/kdeglobals
+          sha256sum -c /tmp/theme-before
+          if pacman -R --noconfirm ayusos-icons; then echo 'Dependency guard failed'; exit 1; fi
+          pacman -Dk
+          echo PAPIRUS_TEAL_DEFAULT_AND_OPT_IN_PRESERVED_PASS
