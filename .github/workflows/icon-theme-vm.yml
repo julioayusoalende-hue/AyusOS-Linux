@@ -258,6 +258,11 @@ jobs:
                   qt_wait_for_seconds 3
               done
               grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
+              qt_send_string_return 'systemctl --user restart plasma-plasmashell.service && echo PANEL REFRESHED'
+              qt_wait_for_text "panel-restart" "PANEL REFRESHED" 10 4 || return 1
+              qt_wait_for_seconds 3
+              qt_screenshot_ppm "panel-reloaded-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_panel-reloaded-actual.ppm" "$PROOF_DIR/panel.png"
               qt_send_string_return "systemsettings"
               qt_wait_for_text "settings-dark" "Quick Settings\|System Settings\|Mouse" 12 4 || return 1
               qt_screenshot_ppm "settings-dark-actual"
@@ -282,7 +287,7 @@ jobs:
               qt_send_key_combo "alt-f4"
               qt_wait_for_seconds 2
               qt_send_string_return "kcmshell6 kcm_icons"
-              qt_wait_for_text "icons-kcm" "AyusOS Icons" 10 4
+              qt_wait_for_text "icons-kcm" "AyusOS.*Icons" 10 4 || return 1
               qt_screenshot_ppm "icons-kcm-actual"
               magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_icons-kcm-actual.ppm" "$PROOF_DIR/kcm.png"
               qt_send_key_combo "alt-f4"
