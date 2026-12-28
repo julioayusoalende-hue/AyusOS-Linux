@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 # New home directories inherit the image through the standard skeleton.
-# protect-profile preserves any locally customised skeleton; do not write into homes.
+# protect-profile preserves a locally customised skeleton; never write into existing homes.
 set -euo pipefail
 stage=${1:?Indica staging de ayusos-branding}
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-install -Dm644 "$here/avatar.png" "$stage/usr/share/ayusos/avatars/default.png"
-install -Dm644 "$here/avatar.png" "$stage/usr/share/ayusos-profile/etc/skel/.face"
+logo="$here/../../archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.png"
+gallery="$stage/usr/share/plasma/avatars/ayusos"
+install -Dm644 "$logo" "$gallery/AyusOS Rolling.png"
+install -Dm644 "$here/avatar.png" "$gallery/AyusOS Hacker.png"
+install -Dm644 "$here/blason.png" "$gallery/AyusOS Blason.png"
+install -Dm644 "$logo" "$stage/usr/share/ayusos/avatars/default.png"
+install -Dm644 "$logo" "$stage/usr/share/ayusos-profile/etc/skel/.face"
+install -Dm644 "$here/avatar-pending" "$stage/usr/share/ayusos-profile/etc/skel/.config/ayusos/avatar-default.pending"
+install -Dm755 "$here/register-avatar" "$stage/usr/lib/ayusos/register-avatar"
+install -Dm644 "$here/avatar.desktop" "$stage/etc/xdg/autostart/ayusos-avatar.desktop"

@@ -43,11 +43,43 @@ jobs:
           bsdtar -xf "$work/$old" -C "$work/stage/branding" --exclude .PKGINFO --exclude .BUILDINFO --exclude .MTREE --exclude .INSTALL
           cp -a "$work/stage/branding" "$work/baseline"
           bash branding/packages/stage-avatar.sh "$work/stage/branding"
-          cmp branding/packages/avatar.png "$work/stage/branding/usr/share/ayusos-profile/etc/skel/.face"
-          cmp branding/packages/avatar.png "$work/stage/branding/usr/share/ayusos/avatars/default.png"
-          diff -qr "$work/baseline" "$work/stage/branding" > "$work/diff" || test $? = 1
-          cat "$work/diff"
-          test "$(wc -l < "$work/diff")" -eq 2
+          logo=archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.png
+          test "$(git hash-object "$logo")" = 4ec7ea347ee29dd32a7e28053a75ecc7c70019f1
+          echo '934810e08354d108d156315961905c96929d58abf2d26a9d447406cd035e8099  branding/packages/blason.png' | sha256sum -c -
+          cmp "$logo" "$work/stage/branding/usr/share/ayusos-profile/etc/skel/.face"
+          cmp "$logo" "$work/stage/branding/usr/share/ayusos/avatars/default.png"
+          cmp "$logo" "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Rolling.png"
+          cmp branding/packages/avatar.png "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Hacker.png"
+          cmp branding/packages/blason.png "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Blason.png"
+          python - "$work" <<'PY' | tee "$work/diff"
+          import hashlib, os, stat, sys
+          from pathlib import Path
+          work = Path(sys.argv[1])
+          def manifest(root):
+              result={}
+              for item in root.rglob('*'):
+                  if item.is_symlink():
+                      result[str(item.relative_to(root))] = ('symlink',os.readlink(item))
+                  elif item.is_file():
+                      result[str(item.relative_to(root))] = ('file',stat.S_IMODE(item.stat().st_mode),hashlib.sha256(item.read_bytes()).hexdigest())
+              return result
+          before=manifest(work/'baseline')
+          after=manifest(work/'stage/branding')
+          assert all(k in after and after[k]==v for k,v in before.items())
+          expected={
+              'usr/share/ayusos/avatars/default.png',
+              'usr/share/ayusos-profile/etc/skel/.face',
+              'usr/share/ayusos-profile/etc/skel/.config/ayusos/avatar-default.pending',
+              'usr/share/plasma/avatars/ayusos/AyusOS Rolling.png',
+              'usr/share/plasma/avatars/ayusos/AyusOS Hacker.png',
+              'usr/share/plasma/avatars/ayusos/AyusOS Blason.png',
+              'usr/lib/ayusos/register-avatar',
+              'etc/xdg/autostart/ayusos-avatar.desktop',
+          }
+          assert set(after)-set(before)==expected,(set(after)-set(before))
+          print(*sorted(expected),sep='\n')
+          print('ONLY_AVATAR_FILES_ADDED')
+          PY
           cp branding/packages/{PKGBUILD,ayusos-branding.install} "$work/stage/"
           sed -i -e 's/^pkgname=.*/pkgname=(ayusos-branding)/' -e "s/^pkgrel=1$/pkgrel=1.$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")/" "$work/stage/PKGBUILD"
           useradd -m avatarbuilder
@@ -56,7 +88,7 @@ jobs:
           pkg=$(find "$work/out" -type f -name '*.pkg.tar.zst')
           test -f "$pkg"
           pacman -Qp "$pkg"
-          bsdtar -xOf "$pkg" usr/share/ayusos-profile/etc/skel/.face | cmp - branding/packages/avatar.png
+          bsdtar -xOf "$pkg" usr/share/ayusos-profile/etc/skel/.face | cmp - "$logo"
           cp "$pkg" "$work/candidate.pkg.tar.zst"
           (cd "$work" && sha256sum candidate.pkg.tar.zst > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
@@ -140,7 +172,9 @@ jobs:
           # Before the upgrade, create one old account and set a custom avatar on the running account.
           "$auth" useradd -m -s /bin/bash oldblank
           oldicon=$(icon oldblank)
-          "$auth" busctl call "$account_service" "$(obj "$own")" "$account" SetIconFile s /usr/share/icons/hicolor/256x256/apps/ayusos.png
+          custom=$(find /usr/share/plasma/avatars -type f -name '*.png' -print -quit)
+          test -f "$custom"
+          "$auth" busctl call "$account_service" "$(obj "$own")" "$account" SetIconFile s "$custom"
           ownicon=$(icon "$own")
           ownhash=$(avatar_hash "$own")
           test -n "$ownhash"
@@ -154,6 +188,14 @@ jobs:
           shared=/usr/share/ayusos/avatars/default.png
           cmp "$shared" /etc/skel/.face
           source_hash=$(sha256sum "$shared" | cut -d' ' -f1)
+          test "$source_hash" = 6dc510fb95a2e9ced4d7985ffb01c9e000f3434e689b84fc023fbefabb2d6c3c
+          gallery=/usr/share/plasma/avatars/ayusos
+          cmp "$shared" "$gallery/AyusOS Rolling.png"
+          echo '934810e08354d108d156315961905c96929d58abf2d26a9d447406cd035e8099  '"$gallery/AyusOS Blason.png" | sha256sum -c -
+          test -s "$gallery/AyusOS Hacker.png"
+          test "$(find "$gallery" -maxdepth 1 -name '*.png' -type f | wc -l)" = 3
+          pacman -Qo "$gallery/"*.png
+          echo GALLERY_FILES_PASS
           test "$(icon "$own")" = "$ownicon"
           test "$(avatar_hash "$own")" = "$ownhash"
           test "$(icon oldblank)" = "$oldicon"
@@ -177,7 +219,11 @@ jobs:
               echo "NEW_AVATAR_PASS $name"
           done
           # Select a different avatar via the same AccountsService operation that Plasma uses.
-          "$auth" busctl call "$account_service" "$(obj avataradmin)" "$account" SetIconFile s /usr/share/icons/hicolor/256x256/apps/ayusos.png
+          for alternative in "AyusOS Hacker.png" "AyusOS Blason.png"; do
+              "$auth" busctl call "$account_service" "$(obj avataradmin)" "$account" SetIconFile s "$gallery/$alternative"
+              test "$(avatar_hash avataradmin)" = "$(sha256sum "$gallery/$alternative" | cut -d' ' -f1)"
+              echo "SELECTABLE_AVATAR_PASS $alternative"
+          done
           newicon=$(icon avataradmin)
           newhash=$(avatar_hash avataradmin)
           test "$newhash" != "$source_hash"
@@ -186,6 +232,23 @@ jobs:
           test "$(avatar_hash avataradmin)" = "$newhash"
           test "$(avatar_hash "$own")" = "$ownhash"
           echo PERSONAL_AVATAR_REINSTALL_PASS
+          # Actual active Wayland session: reproduce a newly inherited account
+          # after the existing-avatar preservation tests finish.
+          "$auth" busctl call "$account_service" "$(obj "$own")" "$account" SetIconFile s ""
+          install -Dm644 "$shared" "$HOME/.face"
+          install -Dm644 /etc/skel/.config/ayusos/avatar-default.pending "$HOME/.config/ayusos/avatar-default.pending"
+          /usr/lib/ayusos/register-avatar
+          iconpath=$(icon "$own")
+          echo "REGISTERED_ICON $iconpath"
+          test "$(avatar_hash "$own")" = "$source_hash"
+          "$auth" runuser -u avatarstd -- test -r "$iconpath"
+          test ! -e "$HOME/.config/ayusos/avatar-default.pending"
+          echo FIRST_SESSION_REGISTRATION_PASS
+          # Registering again cannot change a deliberate choice.
+          "$auth" busctl call "$account_service" "$(obj "$own")" "$account" SetIconFile s "$gallery/AyusOS Blason.png"
+          /usr/lib/ayusos/register-avatar
+          test "$(avatar_hash "$own")" = "$(sha256sum "$gallery/AyusOS Blason.png" | cut -d' ' -f1)"
+          echo CUSTOM_RETAINED_PASS
           echo LAB_PASS
           send
           PROBE
@@ -240,7 +303,9 @@ jobs:
               done
               qt_wait_for_text "finish" "bash" 1 1 || true
               qt_send_string_return "kcmshell6 kcm_users"
-              qt_wait_for_text "avatar-users" "Users|Usuarios" 10 4 || true
+              qt_wait_for_text "avatar-users" "Your Account" 10 4
+              qt_screenshot_ppm "avatar-users-full"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_avatar-users-full.ppm" "$PROOF_DIR/kcm-users.png"
               qt_send_key_combo "alt-f4"
           PLASMA
           sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
@@ -255,6 +320,7 @@ jobs:
           name: avatar-installed-evidence
           path: |
             proof/guest.log
+            proof/kcm-users.png
             results/**/*.png
             results/**/*.log
             results/**/*.txt
