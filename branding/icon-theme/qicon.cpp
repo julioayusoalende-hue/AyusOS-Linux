@@ -16,6 +16,13 @@ int main(int argc,char **argv){
     {"user-home","scalable/places/user-home.svg"},
     {"org.kde.dolphin","scalable/apps/org.kde.dolphin.svg"},
     {"firefox","scalable/apps/firefox.svg"},
+    {"thunderbird","scalable/apps/thunderbird.svg"},
+    {"org.gimp.GIMP","scalable/apps/org.gimp.GIMP.svg"},
+    {"org.kde.ktorrent","scalable/apps/org.kde.ktorrent.svg"},
+    {"org.gnome.DiskUtility","scalable/apps/org.gnome.DiskUtility.svg"},
+    {"btop","scalable/apps/btop.svg"},
+    {"htop","scalable/apps/htop.svg"},
+    {"libreoffice-writer","scalable/apps/libreoffice-writer.svg"},
     {"com.mitchellh.ghostty","scalable/apps/com.mitchellh.ghostty.svg"},
     {"org.kde.spectacle","scalable/apps/org.kde.spectacle.svg"},
     {"ayusos-software","128x128/apps/ayusos-software.png"}

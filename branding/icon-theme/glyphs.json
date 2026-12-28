@@ -219,8 +219,6 @@
     },
     "correo": {
       "names": [
-        "thunderbird",
-        "org.mozilla.Thunderbird",
         "org.kde.kmail2",
         "kmail",
         "internet-mail",
@@ -334,6 +332,51 @@
         "org.videolan.VLC"
       ],
       "g": "<ellipse cx=\"32\" cy=\"50\" rx=\"22\" ry=\"5\" fill=\"#277c71\"/><path d=\"M29 10h6l12 35c1 4-3 7-15 7s-16-3-15-7z\" fill=\"#65c6b5\"/><path d=\"M25 25h14l4 10H21zm-8 18h30l-1 5c-10 4-18 4-28 0z\" fill=\"#eafff5\"/>"
+    },
+    "thunderbird": {
+      "names": [
+        "thunderbird",
+        "org.mozilla.Thunderbird"
+      ],
+      "g": "<path d=\"M12 30 22 17c5-7 14-9 22-4l-3 6 8 4-7 2c7 5 10 12 9 18-3 8-11 12-20 11-11-1-18-8-21-19z\" fill=\"#42bca9\"/><path d=\"M12 30c6-7 16-9 22-6 7 3 12 9 12 18-4 8-12 12-20 9-8-3-15-9-14-21z\" fill=\"#8fead4\"/><path d=\"M19 30h25v18H19z\" fill=\"#e1fff6\"/><path d=\"m20 32 12 10 11-10M20 47l8-8m15 8-8-8\" stroke=\"#287d70\" stroke-width=\"2.1\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"34\" cy=\"18\" r=\"2\" fill=\"#e5fff6\"/>"
+    },
+    "gimp": {
+      "names": [
+        "gimp",
+        "gimp-2.10",
+        "gimp-3.0",
+        "gimp-3",
+        "org.gimp.GIMP",
+        "org.gimp.GIMP.3"
+      ],
+      "g": "<path d=\"M12 34 14 14l13 11c5-3 12-3 18 0l8-10 1 22c1 10-9 16-23 16S11 46 12 34z\" fill=\"#64c8b7\"/><path d=\"M25 42c8 2 14 2 23-3-5 9-18 10-23 3z\" fill=\"#23746a\"/><ellipse cx=\"22\" cy=\"33\" rx=\"6\" ry=\"7\" fill=\"#ddfff2\"/><ellipse cx=\"37\" cy=\"33\" rx=\"6\" ry=\"7\" fill=\"#ddfff2\"/><circle cx=\"24\" cy=\"34\" r=\"2.6\" fill=\"#1c5550\"/><circle cx=\"39\" cy=\"34\" r=\"2.6\" fill=\"#1c5550\"/><ellipse cx=\"33\" cy=\"42\" rx=\"4\" ry=\"2.6\" fill=\"#194b46\"/><path d=\"m33 46 19-17 4 4-17 19z\" fill=\"#e2fff0\" stroke=\"#1b766b\" stroke-width=\"1.5\"/><path d=\"m48 33 4-4 4 4-4 5z\" fill=\"#2f9584\"/>"
+    },
+    "ktorrent": {
+      "names": [
+        "ktorrent",
+        "org.kde.ktorrent"
+      ],
+      "g": "<circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"#226e65\" stroke=\"#73d9c2\" stroke-width=\"2.5\"/><path d=\"M32 13v13m-9-7 9 9 9-9M32 34v13m-9-5 9 9 9-9\" fill=\"none\" stroke=\"#d7fff1\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12 31h9m22 0h9\" stroke=\"#4dbda9\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "disks": {
+      "names": [
+        "gnome-disk-utility",
+        "gnome-disks",
+        "org.gnome.DiskUtility"
+      ],
+      "g": "<rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" rx=\"6\" fill=\"#6fc8b6\"/><circle cx=\"32\" cy=\"30\" r=\"13\" fill=\"#d5fff1\" stroke=\"#256f65\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"30\" r=\"4\" fill=\"#2a8273\"/><path d=\"m44 42-14-10\" stroke=\"#275f58\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"44\" cy=\"42\" r=\"3\" fill=\"#e4fff5\"/><path d=\"M18 46h13\" stroke=\"#d7fff1\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"
+    },
+    "htop": {
+      "names": [
+        "htop"
+      ],
+      "g": "<rect x=\"10\" y=\"13\" width=\"44\" height=\"38\" rx=\"5\" fill=\"#153d3f\" stroke=\"#7ee8d4\" stroke-width=\"2\"/><path d=\"M16 20h15m-15 5h23m-23 5h12m-12 5h28m-28 5h18\" stroke=\"#7cdbc7\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M35 20h12m-4 5h4m-15 5h15m-1 5h1m-9 5h9\" stroke=\"#d9fff0\" stroke-width=\"3\" stroke-linecap=\"round\"/>"
+    },
+    "btop": {
+      "names": [
+        "btop"
+      ],
+      "g": "<rect x=\"10\" y=\"13\" width=\"44\" height=\"38\" rx=\"5\" fill=\"#143f3c\" stroke=\"#76ddc9\" stroke-width=\"2\"/><path d=\"M14 34h36M29 36v12\" stroke=\"#398b7a\" stroke-width=\"1.7\"/><path d=\"M15 30h7l5-11 6 12 7-8h8\" stroke=\"#b5ffe4\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M16 46v-6m5 6v-8m5 8v-4m8 4h13m-13-5h9\" stroke=\"#82ddc6\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"
     }
   },
   "places": {

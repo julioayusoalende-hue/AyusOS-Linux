@@ -1,0 +1,43 @@
+{
+  "firefox": [
+    "firefox"
+  ],
+  "ghostty": [
+    "com.mitchellh.ghostty"
+  ],
+  "okular": [
+    "org.kde.okular"
+  ],
+  "thunderbird": [
+    "thunderbird",
+    "org.mozilla.Thunderbird"
+  ],
+  "gimp": [
+    "gimp",
+    "org.gimp.GIMP"
+  ],
+  "ktorrent": [
+    "ktorrent",
+    "org.kde.ktorrent"
+  ],
+  "libreoffice-still": [
+    "libreoffice-startcenter",
+    "libreoffice-writer",
+    "libreoffice-calc",
+    "libreoffice-impress",
+    "libreoffice-draw",
+    "libreoffice-math",
+    "libreoffice-base"
+  ],
+  "libreoffice-still-es": [],
+  "gnome-disk-utility": [
+    "org.gnome.DiskUtility",
+    "gnome-disks"
+  ],
+  "htop": [
+    "htop"
+  ],
+  "btop": [
+    "btop"
+  ]
+}

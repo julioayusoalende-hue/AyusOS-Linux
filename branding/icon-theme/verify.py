@@ -12,6 +12,14 @@ source=Path(__file__).resolve().parent
 glyphs=json.loads((source/"glyphs.json").read_text())
 brand=source.parent.parent/"archiso/airootfs/usr/local/share/icons/AyusOS/128x128/apps"
 names=sum(len(d["names"]) for entries in glyphs.values() for d in entries.values())
+owned={x for category in glyphs.values() for d in category.values() for x in d["names"]}
+defaults=(source.parent.parent/"archiso/airootfs/usr/local/share/ayusos/default-apps.list").read_text().splitlines()
+coverage=json.loads((source/"default-coverage.json").read_text())
+assert set(defaults) | {"firefox"} == set(coverage), (defaults,coverage)
+for package, aliases in coverage.items():
+    assert aliases or package=="libreoffice-still-es", package
+    assert set(aliases) <= owned, package
+print("DEFAULT_APP_ICON_COVERAGE_PASS",len(defaults)+1,"packages including Firefox")
 themes=["AyusOS-Icons","AyusOS-Icons-Light"]
 for theme in themes:
     base=root/theme
