@@ -100,13 +100,25 @@ jobs:
           before=$(theme)
           echo "ORIGINAL_THEME $before"
           test -n "$before"
-          "$auth" pacman -Qkk papirus-icon-theme > papirus.before 2>&1 || true
+          # Gtk's transaction hook may regenerate cache files. Verify vendor
+          # actual paths, modes, source bytes and symlink targets instead.
+          cat > vendor_manifest.py <<'PY'
+          import hashlib,os,stat
+          from pathlib import Path
+          for root in sorted(Path('/usr/share/icons').glob('Papirus*')):
+              for p in sorted(root.rglob('*')):
+                  if p.name=='icon-theme.cache': continue
+                  if p.is_symlink(): print(str(p), 'link', os.readlink(p))
+                  elif p.is_file(): print(str(p), 'file', stat.S_IMODE(p.stat().st_mode),hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+          python vendor_manifest.py > papirus.before
+          test -s papirus.before
           curl -fsS http://10.0.2.2:8071/candidate.pkg.tar.zst -o candidate.pkg.tar.zst
           echo 'b7c93cc11f91e5d28bfb9a525d58664ab0a34da95c5ef3195982f0169a0a0dd3  candidate.pkg.tar.zst' | sha256sum -c -
           "$auth" pacman -U --noconfirm --noprogressbar "$root/candidate.pkg.tar.zst"
           test "$(theme)" = "$before"
-          "$auth" pacman -Qkk papirus-icon-theme > papirus.after 2>&1 || true
-          cmp papirus.before papirus.after
+          python vendor_manifest.py > papirus.after
+          diff -u papirus.before papirus.after
           echo USER_THEME_AND_PAPIRUS_PRESERVED
           python - <<'PY'
           from pathlib import Path
