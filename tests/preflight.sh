@@ -38,4 +38,8 @@ if grep -Eq 'snapper --root=|limine-snapper-sync|(^|[ (])snapper([ )]|$)' "$inst
     echo "Snapper debe depender del sistema de archivos de destino" >&2
     exit 1
 fi
-grep -Fq 'base_apps+=(ayusos-apps ayusos-branding limine-editor ayusos-control-center' "$installer"
+# Require the complete AyusOS package set without tying the test to its order.
+ayusos_apps=$(grep -E '^[[:space:]]*base_apps\+=\(' "$installer" | grep -E '(^|[[:space:](])ayusos-apps([[:space:])]|$)')
+for package in ayusos-apps ayusos-branding limine-editor ayusos-icons ayusos-control-center; do
+    grep -Eq "(^|[[:space:](])${package}([[:space:])]|$)" <<< "$ayusos_apps"
+done
