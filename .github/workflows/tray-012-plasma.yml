@@ -44,10 +44,10 @@ jobs:
           mkdir payload candidate-all
           # Wait only for this exact isolated candidate, not latest or a release.
           api=https://api.github.com/repos/julioayusoalende-hue/AyusOS-Rolling/actions
-          run=52286198851
+          run=52290297860
           for i in {1..70}; do
             curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/runs/$run" >package-run.json
-            jq -e --arg head 8f87188629fb54fb7eebb7dc0506ce41d053320e --argjson id "$run" '.head_sha==$head and .id==$id' package-run.json >/dev/null
+            jq -e --arg head 17f345bf62cc3c9d60dc3cb2637507e39d0fc7d5 --argjson id "$run" '.head_sha==$head and .id==$id' package-run.json >/dev/null
             if [[ $(jq -r .status package-run.json) == completed ]]; then
               jq -e '.conclusion=="success"' package-run.json >/dev/null
               break
