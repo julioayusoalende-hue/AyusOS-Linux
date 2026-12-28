@@ -19,7 +19,7 @@ for variant,bg,ink in [("AyusOS-Icons","#122322","#d5f7ea"),("AyusOS-Icons-Light
     for category,items in data.items():
         for label,v in items.items():
             icons.append((label,theme/"scalable"/category/(v["names"][0]+".svg")))
-    for name in ("ayusos-software","ayusos-bienvenida","ayusos-kernel","ayusos-planificador","ayusos-update"):
+    for name in ("ayusos-bienvenida","ayusos-kernel","ayusos-planificador","ayusos-update"):
         icons.append((name,theme/"128x128/apps"/(name+".png")))
     cols=8; cellw=170; cellh=119
     rows=(len(icons)+cols-1)//cols

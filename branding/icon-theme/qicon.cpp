@@ -36,7 +36,8 @@ int main(int argc,char **argv){
     {"libreoffice-writer","scalable/apps/libreoffice-writer.svg"},
     {"com.mitchellh.ghostty","scalable/apps/com.mitchellh.ghostty.svg"},
     {"org.kde.spectacle","scalable/apps/org.kde.spectacle.svg"},
-    {"ayusos-software","128x128/apps/ayusos-software.png"}
+    {"ayusos-software","scalable/apps/ayusos-software.svg"},
+    {"cachyos-pi","scalable/apps/cachyos-pi.svg"}
   };
   for(const QString &theme:variants){
     QIcon::setThemeName(theme);

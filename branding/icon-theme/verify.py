@@ -41,7 +41,11 @@ for theme in themes:
                 f=base/"scalable"/context/(alias+".svg")
                 assert f.resolve()==canonical.resolve() and f.is_file()
     for file in brand.glob("*.png"):
-        assert (base/"128x128/apps"/file.name).read_bytes()==file.read_bytes()
+        if file.stem in {"ayusos-software", "cachyos-pi"}:
+            assert not (base/"128x128/apps"/file.name).exists()
+            assert (base/"scalable/apps"/(file.stem+".svg")).is_file()
+        else:
+            assert (base/"128x128/apps"/file.name).read_bytes()==file.read_bytes()
     for f in base.rglob("*"):
         if f.is_symlink():
             assert not os.path.isabs(os.readlink(f)) and f.resolve().is_file() and base.resolve() in f.resolve().parents
