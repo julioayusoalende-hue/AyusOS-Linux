@@ -1,0 +1,51 @@
+name: AyusOS Icons - isolated candidate
+on:
+  push:
+    branches: [dev/ayusos-icons]
+permissions:
+  contents: read
+concurrency: ayusos-icons-candidate
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed python python-pillow qt6-base qt6-svg papirus-icon-theme breeze-icons librsvg ttf-dejavu pkgconf gtk3
+      - name: Build and verify theme
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir stage preview packages
+          python branding/icon-theme/generate.py "$PWD/stage"
+          python branding/icon-theme/verify.py "$PWD/stage"
+          g++ -std=c++17 -fPIC branding/icon-theme/qicon.cpp -o icon-check $(pkg-config --cflags --libs Qt6Widgets Qt6Gui Qt6Core)
+          QT_QPA_PLATFORM=offscreen ./icon-check "$PWD/stage"
+          for theme in AyusOS-Icons AyusOS-Icons-Light; do
+            gtk-update-icon-cache -f -t "$PWD/stage/$theme"
+          done
+          python branding/icon-theme/preview.py "$PWD/stage" "$PWD/preview"
+          useradd -m iconsbuilder
+          chown -R iconsbuilder:iconsbuilder branding/icon-theme packages
+          output="$PWD/packages"
+          (cd branding/icon-theme && runuser -u iconsbuilder -- env PKGDEST="$output" makepkg --nodeps --noconfirm)
+          pkg=$(find packages -name '*.pkg.tar.zst')
+          test -f "$pkg"
+          pacman -Qp "$pkg"
+          mkdir extracted
+          bsdtar -xf "$pkg" -C extracted
+          python branding/icon-theme/verify.py "$PWD/extracted/usr/share/icons"
+          QT_QPA_PLATFORM=offscreen ./icon-check "$PWD/extracted/usr/share/icons"
+          (cd packages && sha256sum *.pkg.tar.zst > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-icons-preview-and-candidate
+          path: |
+            preview/*.png
+            packages/*.pkg.tar.zst
+            packages/SHA256SUMS
+          if-no-files-found: error

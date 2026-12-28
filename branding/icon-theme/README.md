@@ -1,0 +1,16 @@
+# AyusOS Icons
+
+Tema original de AyusOS Linux basado en la **herencia** de Papirus, no en modificar sus archivos. Dos variantes, oscura y clara, un lenguaje visual teal, carpetas con pictogramas legibles y aplicaciones de uso diario. Las aplicaciones propias conservan su iconografía oficial byte a byte; los nuevos SVG son originales y se escalan sin perder calidad.
+
+- Las aplicaciones y carpetas reconocidas usan diseños de AyusOS; los iconos que faltan (especialmente indicadores, acciones y alertas) siguen procediendo de Papirus.
+- Instala como paquete independiente `ayusos-icons`, sin reemplazar el tema legado AyusOS, Papirus ni la configuración de los usuarios.
+- En Plasma: **Preferencias del sistema → Colores y temas → Iconos → AyusOS Icons** o **AyusOS Icons Claro**. Selecciona después el tema anterior si quieres revertir.
+- No se cambia el tema predeterminado de la distribución durante la fase de pruebas.
+- Para ampliar la colección, añade un diseño vectorial y sus nombres FreeDesktop/desktop IDs en `glyphs.json`; el generador rechaza colisiones y crea alias internos. Los iconos de origen AyusOS siguen viniendo de sus activos nativos.
+
+```bash
+python generate.py /tmp/ayusos-icons
+python verify.py /tmp/ayusos-icons
+```
+
+Licencia GPL-3.0-or-later, en el marco del repositorio. Papirus conserva su propia licencia y se instala como dependencia; no se redistribuyen ni alteran sus SVG.

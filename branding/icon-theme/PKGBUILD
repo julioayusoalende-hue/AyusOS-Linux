@@ -1,0 +1,16 @@
+# Maintainer: AyusOS Linux
+pkgname=ayusos-icons
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Tema original AyusOS Icons con variantes teal clara y oscura y compatibilidad Papirus'
+arch=(any)
+url=https://github.com/julioayusoalende-hue/AyusOS-Rolling
+license=(GPL-3.0-or-later)
+depends=(papirus-icon-theme)
+makedepends=(python)
+options=(!debug !strip)
+
+package() {
+    install -d "$pkgdir/usr/share/icons"
+    python "$startdir/generate.py" "$pkgdir/usr/share/icons"
+}
