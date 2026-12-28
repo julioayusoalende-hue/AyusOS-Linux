@@ -8,7 +8,11 @@ logo="$here/../../archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.p
 gallery="$stage/usr/share/plasma/avatars/ayusos"
 install -Dm644 "$logo" "$gallery/AyusOS Rolling.png"
 install -Dm644 "$here/avatar.png" "$gallery/AyusOS Hacker.png"
-install -Dm644 "$here/blason.png" "$gallery/AyusOS Blason.png"
+# AccountsService rejects large files; retain the source at original resolution
+# and make a lossless PNG derivative of the same approved artwork for the chooser.
+magick "$here/blason.png" -resize '512x512>' -strip "PNG24:$gallery/AyusOS Blason.png"
+chmod 644 "$gallery/AyusOS Blason.png"
+test "$(stat -c %s "$gallery/AyusOS Blason.png")" -lt 1000000
 install -Dm644 "$logo" "$stage/usr/share/ayusos/avatars/default.png"
 install -Dm644 "$logo" "$stage/usr/share/ayusos-profile/etc/skel/.face"
 install -Dm644 "$here/avatar-pending" "$stage/usr/share/ayusos-profile/etc/skel/.config/ayusos/avatar-default.pending"

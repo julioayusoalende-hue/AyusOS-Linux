@@ -50,7 +50,9 @@ jobs:
           cmp "$logo" "$work/stage/branding/usr/share/ayusos/avatars/default.png"
           cmp "$logo" "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Rolling.png"
           cmp branding/packages/avatar.png "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Hacker.png"
-          cmp branding/packages/blason.png "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Blason.png"
+          magick identify -format '%wx%h' "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Blason.png" | grep -Fx 512x512
+          test "$(stat -c %s "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Blason.png")" -lt 1000000
+          sha256sum "$work/stage/branding/usr/share/plasma/avatars/ayusos/AyusOS Blason.png"
           python - "$work" <<'PY' | tee "$work/diff"
           import hashlib, os, stat, sys
           from pathlib import Path
@@ -191,7 +193,8 @@ jobs:
           test "$source_hash" = 6dc510fb95a2e9ced4d7985ffb01c9e000f3434e689b84fc023fbefabb2d6c3c
           gallery=/usr/share/plasma/avatars/ayusos
           cmp "$shared" "$gallery/AyusOS Rolling.png"
-          echo '934810e08354d108d156315961905c96929d58abf2d26a9d447406cd035e8099  '"$gallery/AyusOS Blason.png" | sha256sum -c -
+          test "$(stat -c %s "$gallery/AyusOS Blason.png")" -lt 1000000
+          sha256sum "$gallery/AyusOS Blason.png"
           test -s "$gallery/AyusOS Hacker.png"
           test "$(find "$gallery" -maxdepth 1 -name '*.png' -type f | wc -l)" = 3
           pacman -Qo "$gallery/"*.png
