@@ -1,0 +1,305 @@
+name: AyusOS Icons on installed Plasma
+on:
+  push:
+    branches: [dev/ayusos-icons-optical-vm]
+permissions:
+  contents: read
+  actions: read
+concurrency: ayusos-icons-optical-vm
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52238501613
+          name: ayusos-icons-preview-and-candidate
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52229414250
+          name: ayusos-icons-preview-and-candidate
+          path: previous
+      - name: Verify the exact candidate package
+        run: |
+          cd candidate/packages
+          echo '1021b6eface3a251f09c2055c20c8ca51e8901568ab0fc903b177e853393ae99  ayusos-icons-0.1.1-1-any.pkg.tar.zst' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52181268600
+          name: AyusOS-Rolling-2.1-TESTING-ISO
+          path: staging
+      - name: Calamares to installed Plasma
+        shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: testing
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          export PATH="$PWD/emulator:$PATH"
+          (cd staging && echo '710e25ef02cc4ea0e37b236db0c54251015d5dfb73dbf187b820d36be5616a1d  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
+          mkdir -p machines/cachyos-dailylive
+          mv staging/*.iso machines/cachyos-dailylive/
+          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
+          export PROOF_DIR="$PWD/proof"
+          mkdir proof
+          cp candidate/packages/ayusos-icons-0.1.1-1-any.pkg.tar.zst proof/candidate.pkg.tar.zst
+          cp previous/packages/ayusos-icons-0.1.0-1-any.pkg.tar.zst proof/previous.pkg.tar.zst
+          echo 'b7c93cc11f91e5d28bfb9a525d58664ab0a34da95c5ef3195982f0169a0a0dd3  proof/previous.pkg.tar.zst' | sha256sum -c -
+          cat >proof/probe <<'PROBE'
+          #!/bin/bash
+          set -Eeuo pipefail
+          export SYSTEMD_PAGER=cat PAGER=cat
+          root=$(mktemp -d /tmp/ayus-icon-lab.XXXXXXXX)
+          cd "$root"
+          chmod 755 .
+          touch proof
+          cat >"$root/auth" <<'AUTH'
+          #!/bin/bash
+          exec /usr/bin/sudo -S -p '' "$@" <<<ILoveCandy
+          AUTH
+          chmod 700 "$root/auth"
+          auth="$root/auth"
+          send(){ curl -fsS -T "$root/proof" http://10.0.2.2:8071/proof; }
+          trap 'echo LAB_ERROR "$LINENO"; send || true' ERR
+          exec >>proof 2>&1
+          test "$(id -un)" = ayustest
+          test "$XDG_SESSION_TYPE" = wayland
+          test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+          theme(){ kreadconfig6 --file kdeglobals --group Icons --key Theme; }
+          before=$(theme)
+          echo "ORIGINAL_THEME $before"
+          test -n "$before"
+          # Gtk's transaction hook may regenerate cache files. Verify vendor
+          # actual paths, modes, source bytes and symlink targets instead.
+          cat > vendor_manifest.py <<'PY'
+          import hashlib,os,stat
+          from pathlib import Path
+          for root in sorted(Path('/usr/share/icons').glob('Papirus*')):
+              for p in sorted(root.rglob('*')):
+                  if p.name=='icon-theme.cache': continue
+                  if p.is_symlink(): print(str(p), 'link', os.readlink(p))
+                  elif p.is_file(): print(str(p), 'file', stat.S_IMODE(p.stat().st_mode),hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+          python vendor_manifest.py > papirus.before
+          test -s papirus.before
+          curl -fsS http://10.0.2.2:8071/previous.pkg.tar.zst -o previous.pkg.tar.zst
+          echo 'b7c93cc11f91e5d28bfb9a525d58664ab0a34da95c5ef3195982f0169a0a0dd3  previous.pkg.tar.zst' | sha256sum -c -
+          "$auth" pacman -U --noconfirm --noprogressbar "$root/previous.pkg.tar.zst"
+          /usr/lib/plasma-changeicons AyusOS-Icons
+          test "$(theme)" = AyusOS-Icons
+          curl -fsS http://10.0.2.2:8071/candidate.pkg.tar.zst -o candidate.pkg.tar.zst
+          echo '1021b6eface3a251f09c2055c20c8ca51e8901568ab0fc903b177e853393ae99  candidate.pkg.tar.zst' | sha256sum -c -
+          "$auth" pacman -U --noconfirm --noprogressbar "$root/candidate.pkg.tar.zst"
+          test "$(theme)" = AyusOS-Icons
+          echo ACTIVE_THEME_PRESERVED_ON_UPGRADE
+          python vendor_manifest.py > papirus.after
+          diff -u papirus.before papirus.after
+          echo USER_THEME_AND_PAPIRUS_PRESERVED
+          python - <<'PY'
+          from pathlib import Path
+          import configparser,subprocess
+          packages='firefox ghostty okular thunderbird gimp ktorrent libreoffice-still gnome-disk-utility htop btop dolphin'.split()
+          result=[]
+          for package in packages:
+              q=subprocess.run(['pacman','-Ql',package],text=True,capture_output=True)
+              if q.returncode: print('NOT_INSTALLED_IN_FIXTURE',package); continue
+              for line in q.stdout.splitlines():
+                  path=Path(line.partition(' ')[2])
+                  if path.parent!=Path('/usr/share/applications') or path.suffix!='.desktop': continue
+                  ini=configparser.ConfigParser(interpolation=None,strict=False)
+                  ini.optionxform=str
+                  try:
+                      ini.read(path)
+                      desktop=ini['Desktop Entry']
+                  except Exception as exc:
+                      raise RuntimeError(f'{path}: {exc}')
+                  if desktop.get('Type','Application')!='Application' or desktop.get('NoDisplay','false').lower()=='true' or desktop.get('Hidden','false').lower()=='true': continue
+                  name=desktop.get('Icon','')
+                  if not name: continue
+                  print('APPLICATION_ICON',package,path.name,name)
+                  result.append(name)
+          assert result
+          Path('desktop-icons').write_text('\n'.join(sorted(set(result)))+'\n')
+          PY
+          command -v kiconfinder6
+          test -x /usr/lib/plasma-changeicons
+          check_variant(){
+              local variant="$1" name path
+              /usr/lib/plasma-changeicons "$variant"
+              sleep 2
+              test "$(theme)" = "$variant"
+              for name in folder inode-directory user-home folder-documents org.kde.dolphin ayusos-software firefox thunderbird com.mitchellh.ghostty org.gimp.GIMP; do
+                  path=$(kiconfinder6 "$name")
+                  case "$path" in /usr/share/icons/"$variant"/*) ;; *) echo "WRONG_ICON $name $path"; return 1;; esac
+                  echo "RESOLVED $variant $name $path"
+              done
+              while IFS= read -r name; do
+                  path=$(kiconfinder6 "$name")
+                  case "$path" in /usr/share/icons/"$variant"/*) ;; *) echo "DEFAULT_APP_GAP $name $path"; return 1;; esac
+              done < desktop-icons
+              for name in edit-copy dialog-warning audio-volume-high; do
+                  path=$(kiconfinder6 "$name")
+                  test -f "$path"
+                  echo "FALLBACK $variant $name $path"
+              done
+              : > category-paths
+              for name in preferences-desktop-mouse preferences-desktop-keyboard preferences-desktop-sound preferences-desktop-display preferences-desktop-accessibility preferences-desktop-wallpaper preferences-desktop-color preferences-desktop-font preferences-system-network preferences-system-notifications; do
+                  path=$(kiconfinder6 "$name")
+                  test -f "$path"
+                  case "$path" in /usr/share/icons/Papirus*/*|/usr/share/icons/breeze*/*) ;; *) echo "INVALID_CATEGORY $name $path"; return 1;; esac
+                  printf '%s\n' "$(readlink -f "$path")" >> category-paths
+                  echo "CATEGORY $variant $name $path"
+              done
+              test "$(sort -u category-paths | wc -l)" -ge 6
+              path=$(kiconfinder6 systemsettings)
+              case "$path" in /usr/share/icons/"$variant"/*) ;; *) echo "APP_ICON_LOST $path"; return 1;; esac
+              echo KCM_REAL_FALLBACK_PASS "$variant"
+              echo VARIANT_PASS "$variant"
+          }
+          check_variant AyusOS-Icons-Light
+          check_variant AyusOS-Icons
+          echo "$before" > "$HOME/.ayus-icon-lab-original"
+          printf '%s\n' "$root" > "$HOME/.ayus-icon-lab-path"
+          echo LAB_PASS
+          send
+          PROBE
+          bash -n proof/probe
+          export CHECK=$(sha256sum proof/probe|cut -d' ' -f1)
+          cat >proof/server.py <<'PY'
+          from http.server import HTTPServer,BaseHTTPRequestHandler
+          from pathlib import Path
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path not in ('/probe','/candidate.pkg.tar.zst','/previous.pkg.tar.zst'): return self.send_error(404)
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(Path(self.path[1:]).read_bytes())
+              def do_PUT(self):
+                  n=int(self.headers['Content-Length'])
+                  if self.path!='/proof' or not 0<n<3000000: return self.send_error(400)
+                  Path('temp').write_bytes(self.rfile.read(n))
+                  Path('temp').replace('guest.log')
+                  self.send_response(200)
+                  self.end_headers()
+          HTTPServer(('127.0.0.1',8071),Handler).serve_forever()
+          PY
+          (cd proof && python server.py) &
+          trap 'tail -160 proof/guest.log || true' EXIT
+          cat > /tmp/plasma-check <<'PLASMA'
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash --norc"
+              qt_wait_for_seconds 5
+              qt_send_string_return 'systemctl --user is-active arch-update.timer && test "$(pgrep -fc "^(/usr/bin/)?ayusos-software-tray( |$)")" = 1 && echo TRAY" "READY'
+              qt_wait_for_text "session" "TRAY READY" 8 4 || return 1
+              qt_send_string_return 'pacman -Q ayusos-apps ayusos-control-center && grep -F 0.1.1 /usr/share/ayusos-software/build/version.tsv && test -x /usr/lib/ayusos-control-center/pending.py && echo APPS" "READY'
+              qt_wait_for_text "session" "APPS READY" 8 4 || return 1
+              qt_send_string_return 'pacman-conf --repo-list && pacman-conf --repo ayusos Server && pacman -Q ayusos-apps ayusos-control-center limine-editor flatpak paru ayusos-branding && echo REPO" "CHECK'
+              qt_wait_for_text "versions" "REPO CHECK" 10 4 || return 1
+              qt_send_string_return 'ayusos-control-center'
+              qt_wait_for_text "center" "Control Center" 10 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return 'cachyos-pi --updates'
+              qt_wait_for_text "software" "Updates\|Actualizaciones\|AyusOS Software" 15 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return "curl -fsS http://10.0.2.2:8071/probe -o lab.sh && echo '$CHECK  lab.sh' | sha256sum -c - && bash lab.sh"
+              qt_wait_for_seconds 4
+              qt_wait_for_seconds 4
+              qt_wait_for_text "launch" "bash" 1 1 || true
+              for n in {1..100}; do
+                  if grep -qsE 'LAB_PASS|LAB_ERROR' "$PROOF_DIR/guest.log"; then break; fi
+                  qt_wait_for_seconds 3
+              done
+              grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
+              qt_send_string_return "systemsettings"
+              qt_wait_for_text "settings-dark" "Quick Settings\|System Settings\|Mouse" 12 4 || return 1
+              qt_screenshot_ppm "settings-dark-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_settings-dark-actual.ppm" "$PROOF_DIR/settings-dark.png"
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return "dolphin --new-window"
+              qt_wait_for_text "dolphin-dark" "Home" 10 4
+              qt_screenshot_ppm "dolphin-dark-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_dolphin-dark-actual.ppm" "$PROOF_DIR/dolphin-dark.png"
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return "/usr/lib/plasma-changeicons AyusOS-Icons-Light; dolphin --new-window"
+              qt_wait_for_text "dolphin-light" "Home" 10 4
+              qt_screenshot_ppm "dolphin-light-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_dolphin-light-actual.ppm" "$PROOF_DIR/dolphin-light.png"
+              qt_send_key_combo "alt-f4"
+              qt_send_string_return "systemsettings"
+              qt_wait_for_text "settings-light" "Quick Settings\|System Settings\|Mouse" 12 4 || return 1
+              qt_screenshot_ppm "settings-light-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_settings-light-actual.ppm" "$PROOF_DIR/settings-light.png"
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 2
+              qt_send_string_return "kcmshell6 kcm_icons"
+              qt_wait_for_text "icons-kcm" "AyusOS Icons" 10 4
+              qt_screenshot_ppm "icons-kcm-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_icons-kcm-actual.ppm" "$PROOF_DIR/kcm.png"
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 3
+              qt_send_string_return 'ROOT=$(cat ~/.ayus-icon-lab-path); OLD=$(cat ~/.ayus-icon-lab-original); /usr/lib/plasma-changeicons "$OLD" && "$ROOT/auth" pacman -R --noconfirm ayusos-icons && test "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = "$OLD" && test ! -e /usr/share/icons/AyusOS-Icons && "$ROOT/auth" pacman -Q papirus-icon-theme && echo RESTORE PASS'
+              qt_wait_for_text "restore" "RESTORE PASS" 12 4
+              qt_send_key_combo "alt-f4"
+          PLASMA
+          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'APPS READY' testcases/cachyos/dailylive/test_install_calamares
+          export AYUSOS_VM_PROOF="$(mktemp)"
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
+          grep -Fx LAB_PASS proof/guest.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icons-plasma-evidence
+          path: |
+            proof/guest.log
+            proof/*.png
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            results/**/*.mp4
+            machines/**/*.log
