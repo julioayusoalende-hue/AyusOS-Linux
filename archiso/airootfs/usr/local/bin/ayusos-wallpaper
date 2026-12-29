@@ -20,9 +20,10 @@ fi
 
 if [ "$mode" != preserve ]; then
     for attempt in $(seq 1 30); do
-        if gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+        if result=$(gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
             --method org.kde.PlasmaShell.evaluateScript "
             var list = desktops();
+            if (list.length === 0) throw new Error('AyusOS: desktop not ready');
             for (var i = 0; i < list.length; i++) {
                 var desk = list[i];
                 if (desk.wallpaperPlugin !== 'org.kde.image') continue;
@@ -35,7 +36,8 @@ if [ "$mode" != preserve ]; then
                     desk.writeConfig('Image', 'file://$package');
                     desk.writeConfig('PreviewImage', 'null');
                 }
-            }" >/dev/null; then
+            }
+            print('AYUSOS_WALLPAPER_READY');") && [ "$result" = "('AYUSOS_WALLPAPER_READY',)" ]; then
             break
         fi
         [ "$attempt" -lt 30 ] || exit 1
