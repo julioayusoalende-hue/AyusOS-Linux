@@ -1,0 +1,251 @@
+name: Quietud de Jade on installed Plasma Wayland
+on:
+  push:
+    branches: [ci/quietud-rolling-wayland-v2]
+permissions:
+  contents: read
+  actions: read
+concurrency: quietud-rolling-wayland-v2
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
+      - name: Wait for exact v2 scoped build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          api=https://api.github.com/repos/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52606270253
+          for i in {1..70}; do
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api" >build.json
+            test "$(jq -r .head_sha build.json)" = "460add4728da4c81aaae9729946d2ba150b87bfc"
+            if [[ "$(jq -r .status build.json)" == completed ]]; then
+              test "$(jq -r .conclusion build.json)" = success
+              break
+            fi
+            test "$i" -lt 70
+            sleep 30
+          done
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/artifacts" >artifacts.json
+          python - <<'PY'
+          import json
+          a=next(x for x in json.load(open("artifacts.json"))["artifacts"] if x["name"]=="ayusos-paquetes-verificados")
+          assert not a["expired"] and a["workflow_run"]["id"]==52606270253 and a["digest"].startswith("sha256:")
+          print("CANDIDATE_ARTIFACT",a["id"],a["digest"])
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Rolling
+          github-token: ${{ github.token }}
+          run-id: 52606270253
+          name: ayusos-paquetes-verificados
+          path: candidate
+      - name: Verify the exact candidate packages
+        run: |
+          test "$(head -1 candidate/input.lock)" = "42406a2db8dbb835fdef226868de2506b46bc1e4"
+          test "$(find candidate -name '*.pkg.tar.zst' -type f | wc -l)" = 6
+          test -z "$(find candidate -type l)"
+          sha256sum candidate/ayusos-branding-*.pkg.tar.zst candidate/ayusos-control-center-*.pkg.tar.zst
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52181268600
+          name: AyusOS-Rolling-2.1-TESTING-ISO
+          path: staging
+      - name: Calamares to installed Plasma
+        shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: testing
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          export PATH="$PWD/emulator:$PATH"
+          (cd staging && echo '710e25ef02cc4ea0e37b236db0c54251015d5dfb73dbf187b820d36be5616a1d  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
+          mkdir -p machines/cachyos-dailylive
+          mv staging/*.iso machines/cachyos-dailylive/
+          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
+          export PROOF_DIR="$PWD/proof"
+          mkdir proof
+          cp candidate/ayusos-branding-*.pkg.tar.zst proof/branding.pkg.tar.zst
+          cp candidate/ayusos-control-center-*.pkg.tar.zst proof/center.pkg.tar.zst
+          (cd proof && sha256sum branding.pkg.tar.zst center.pkg.tar.zst > package.sha256)
+          cat >proof/probe <<'PROBE'
+          #!/bin/bash
+          set -Eeuo pipefail
+          export SYSTEMD_PAGER=cat PAGER=cat
+          root=$(mktemp -d /tmp/ayus-quietud-lab.XXXXXXXX)
+          cd "$root"
+          chmod 755 .
+          touch proof
+          cat >"$root/auth" <<'AUTH'
+          #!/bin/bash
+          exec /usr/bin/sudo -S -p '' "$@" <<<ILoveCandy
+          AUTH
+          chmod 700 "$root/auth"
+          auth="$root/auth"
+          send(){ curl -fsS -T "$root/proof" http://10.0.2.2:8071/proof; }
+          trap 'echo LAB_ERROR "$LINENO"; send || true' ERR
+          exec >>proof 2>&1
+          test "$(id -un)" = ayustest
+          test "$XDG_SESSION_TYPE" = wayland
+          test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+          theme(){ kreadconfig6 --file kdeglobals --group Icons --key Theme; }
+          icon_before=$(theme)
+          old=file:///usr/local/share/wallpapers/Next
+          new=file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade
+          layout="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+          state="$HOME/.local/state/ayusos"
+          wm(){ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "$1"; }
+          ready=$(wm 'if (desktops().length===0) throw new Error("desktop not ready"); print("LAB_READY");')
+          test "$ready" = "('LAB_READY',)"
+          set_image() {
+            plasma-apply-wallpaperimage "${1#file://}"
+            for i in {1..30}; do grep -Fxq "Image=$1" "$layout" && return 0; sleep 1; done
+            cat "$layout"
+            return 1
+          }
+          set_image "$old"
+          test -d /usr/local/share/wallpapers/Next
+          mkdir -p "$state"
+          touch "$state/wallpaper-applied"
+          rm -f "$state/quietud-de-jade-applied"
+          for f in branding.pkg.tar.zst center.pkg.tar.zst package.sha256; do curl -fsS "http://10.0.2.2:8071/$f" -o "$f"; done
+          sha256sum -c package.sha256
+          "$auth" pacman -U --noconfirm --noprogressbar "$root/branding.pkg.tar.zst" "$root/center.pkg.tar.zst"
+          test "$(theme)" = "$icon_before"
+          test "$(find /usr/local/share/wallpapers -name metadata.json | wc -l)" -eq 13
+          grep -Fxq 'Image=org.ayusos.wallpaper.quietud-de-jade' /usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop/contents/defaults
+          printf '%s  %s\n' 4d88b3a06fb127037ef19bc1a85406dae8575087a6985b63bef5eb7fbf6b63ba "${new#file://}/contents/images/3840x2160.png" 5560a4d27ab386be42179d53c43e188800de50b56d3328e468b1985d8885dacc "${new#file://}/contents/images_dark/3840x2160.png" | sha256sum -c -
+          # No session bus: early login must not record a completed migration.
+          bad="$root/not-ready"
+          mkdir -p "$bad/ayusos"
+          touch "$bad/ayusos/wallpaper-applied"
+          rc=0
+          timeout 3 env XDG_STATE_HOME="$bad" DBUS_SESSION_BUS_ADDRESS=unix:path=/nowhere/ayusos-test /usr/local/bin/ayusos-wallpaper || rc=$?
+          test "$rc" = 124
+          test ! -e "$bad/ayusos/quietud-de-jade-applied"
+          echo NO_EARLY_MARKER_PASS
+          /usr/local/bin/ayusos-wallpaper
+          for i in {1..30}; do grep -Fxq "Image=$new" "$layout" && break; sleep 1; done
+          grep -Fxq "Image=$new" "$layout"
+          test -e "$state/quietud-de-jade-applied"
+          echo REAL_PLASMA_STOCK_MIGRATION_PASS
+          # Selecting the previous Cumbre after migration is respected.
+          set_image "$old"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq "Image=$old" "$layout"
+          echo CUMBRE_STILL_SELECTABLE
+          cp "${new#file://}/contents/images/3840x2160.png" "$HOME/custom-wallpaper.png"
+          custom="file://$HOME/custom-wallpaper.png"
+          set_image "$custom"
+          rm -f "$state/quietud-de-jade-applied"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq "Image=$custom" "$layout"
+          rm -f "$state/quietud-de-jade-applied" "$state/wallpaper-applied"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq "Image=$custom" "$layout"
+          echo REAL_PLASMA_USER_WALLPAPER_PRESERVED
+          # Leave stock Quietud selected for the screenshot; re-login smoke
+          # restarts the running Plasma service and tests persistent choice.
+          set_image "$new"
+          printf '%s\n' "$root" > "$HOME/.ayus-quietud-lab-path"
+          echo LAB_PASS
+          send
+          PROBE
+          bash -n proof/probe
+          export CHECK=$(sha256sum proof/probe|cut -d' ' -f1)
+          cat >proof/server.py <<'PY'
+          from http.server import HTTPServer,BaseHTTPRequestHandler
+          from pathlib import Path
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path not in ('/probe','/branding.pkg.tar.zst','/center.pkg.tar.zst','/package.sha256'): return self.send_error(404)
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(Path(self.path[1:]).read_bytes())
+              def do_PUT(self):
+                  n=int(self.headers['Content-Length'])
+                  if self.path!='/proof' or not 0<n<3000000: return self.send_error(400)
+                  Path('temp').write_bytes(self.rfile.read(n))
+                  Path('temp').replace('guest.log')
+                  self.send_response(200)
+                  self.end_headers()
+          HTTPServer(('127.0.0.1',8071),Handler).serve_forever()
+          PY
+          (cd proof && python server.py) &
+          trap 'tail -160 proof/guest.log || true' EXIT
+          cat > /tmp/plasma-check <<'PLASMA'
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash --norc"
+              qt_wait_for_seconds 5
+              qt_send_string_return "curl -fsS http://10.0.2.2:8071/probe -o lab.sh && echo '$CHECK  lab.sh' | sha256sum -c - && bash lab.sh"
+              for n in {1..120}; do
+                  if grep -qsE 'LAB_PASS|LAB_ERROR' "$PROOF_DIR/guest.log"; then break; fi
+                  qt_wait_for_seconds 3
+              done
+              grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
+              qt_send_string_return 'systemctl --user restart plasma-plasmashell.service && echo PANEL REFRESHED'
+              qt_wait_for_text "panel-restart" "PANEL REFRESHED" 10 4 || return 1
+              qt_wait_for_seconds 5
+              qt_send_string_return '/usr/local/bin/ayusos-wallpaper && grep -Fxq "Image=file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade" ~/.config/plasma-org.kde.plasma.desktop-appletsrc && echo RELOGIN PASS'
+              qt_wait_for_text "relogin" "RELOGIN PASS" 12 4 || return 1
+              qt_send_key_combo "alt-f4"
+              qt_wait_for_seconds 3
+              qt_screenshot_ppm "quietud-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_quietud-actual.ppm" "$PROOF_DIR/quietud.png"
+          PLASMA
+          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'RELOGIN PASS' testcases/cachyos/dailylive/test_install_calamares
+          export AYUSOS_VM_PROOF="$(mktemp)"
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
+          grep -Fx LAB_PASS proof/guest.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quietud-plasma-evidence
+          path: |
+            proof/guest.log
+            proof/*.png
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            results/**/*.mp4
+            machines/**/*.log
