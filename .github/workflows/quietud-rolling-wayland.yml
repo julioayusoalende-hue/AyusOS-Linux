@@ -1,11 +1,11 @@
 name: Quietud de Jade on installed Plasma Wayland
 on:
   push:
-    branches: [ci/quietud-rolling-wayland-v3]
+    branches: [ci/quietud-rolling-wayland-v4]
 permissions:
   contents: read
   actions: read
-concurrency: quietud-rolling-wayland-v3
+concurrency: quietud-rolling-wayland-v4
 jobs:
   install:
     runs-on: ubuntu-24.04
@@ -201,10 +201,34 @@ jobs:
           /usr/local/bin/ayusos-wallpaper
           grep -Fxq "Image=$custom" "$layout"
           echo REAL_PLASMA_USER_WALLPAPER_PRESERVED
-          # Leave stock Quietud selected for the screenshot; re-login smoke
-          # restarts the running Plasma service and tests persistent choice.
+          # Actual process restart and machine-readable persistence (not OCR).
           set_image "$new"
-          printf '%s\n' "$root" > "$HOME/.ayus-quietud-lab-path"
+          test -e "$state/quietud-de-jade-applied"
+          pid_before=$(systemctl --user show plasma-plasmashell.service -p MainPID --value)
+          [[ "$pid_before" =~ ^[1-9][0-9]*$ ]]
+          systemctl --user restart plasma-plasmashell.service
+          pid_after=0
+          restart_ready=
+          for i in {1..60}; do
+            pid_after=$(systemctl --user show plasma-plasmashell.service -p MainPID --value)
+            if [[ "$pid_after" =~ ^[1-9][0-9]*$ && "$pid_after" != "$pid_before" ]]; then
+              restart_ready=$(wm 'if (desktops().length===0) throw new Error("desktop not ready"); print("LAB_READY");' 2>/dev/null) || restart_ready=
+              [[ "$restart_ready" == "('LAB_READY',)" ]] && break
+            fi
+            sleep 2
+          done
+          echo "PLASMA_RESTART_PID $pid_before -> $pid_after"
+          test "$pid_before" != "$pid_after"
+          test "$restart_ready" = "('LAB_READY',)"
+          # Confirm persisted actual desktop choice, not just a file or stale PID.
+          grep -Fxq -e "Image=$new" -e "Image=$new/" "$layout"
+          result=$(wm "var ds=desktops(); if (ds.length===0) throw new Error('desktop not ready'); for(var i=0;i<ds.length;i++){var d=ds[i]; if(d.wallpaperPlugin!=='org.kde.image') throw new Error('unexpected plugin'); d.currentConfigGroup=['Wallpaper','org.kde.image','General']; var image=d.readConfig('Image',''); if(image!=='$new' && image!=='$new/') throw new Error('wallpaper persisted incorrectly: '+image);} print('PERSISTED_QUIETUD');")
+          test "$result" = "('PERSISTED_QUIETUD',)"
+          test -e "$state/quietud-de-jade-applied"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq -e "Image=$new" -e "Image=$new/" "$layout"
+          test "$(theme)" = "$icon_before"
+          echo REAL_PLASMA_PERSISTENCE_PASS
           echo LAB_PASS
           send
           PROBE
@@ -241,18 +265,15 @@ jobs:
                   qt_wait_for_seconds 3
               done
               grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
-              qt_send_string_return 'systemctl --user restart plasma-plasmashell.service && echo PANEL REFRESHED'
-              qt_wait_for_text "panel-restart" "PANEL REFRESHED" 10 4 || return 1
-              qt_wait_for_seconds 5
-              qt_send_string_return '/usr/local/bin/ayusos-wallpaper && grep -Fxq "Image=file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade" ~/.config/plasma-org.kde.plasma.desktop-appletsrc && echo RELOGIN PASS'
-              qt_wait_for_text "relogin" "RELOGIN PASS" 12 4 || return 1
+              grep -Fxq REAL_PLASMA_PERSISTENCE_PASS "$PROOF_DIR/guest.log" || return 1
+              qt_wait_for_seconds 3
               qt_send_key_combo "alt-f4"
               qt_wait_for_seconds 3
               qt_screenshot_ppm "quietud-actual"
               magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_quietud-actual.ppm" "$PROOF_DIR/quietud.png"
           PLASMA
           sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
-          grep -F 'RELOGIN PASS' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'REAL_PLASMA_PERSISTENCE_PASS' testcases/cachyos/dailylive/test_install_calamares
           export AYUSOS_VM_PROOF="$(mktemp)"
           ./quicktest/quicktest test_install_calamares cachyos dailylive
           grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
