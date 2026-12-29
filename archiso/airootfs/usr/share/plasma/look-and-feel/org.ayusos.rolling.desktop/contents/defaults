@@ -12,7 +12,7 @@ Theme=AyusOS
 name=default
 
 [Wallpaper]
-Image=Next
+Image=org.ayusos.wallpaper.quietud-de-jade
 
 [kcminputrc][Mouse]
 cursorTheme=capitaine

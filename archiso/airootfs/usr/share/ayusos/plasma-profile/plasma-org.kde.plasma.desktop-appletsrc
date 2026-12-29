@@ -135,8 +135,8 @@ extraItems=org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.
 knownItems=org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.keyboardlayout,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.networkmanagement,org.kde.plasma.notifications,org.kde.plasma.volume
 
 [Containments][4][Wallpaper][org.kde.image][General]
-Image=file:///usr/local/share/wallpapers/Next
-PreviewImage=file:///usr/local/share/wallpapers/Next
+Image=file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade
+PreviewImage=file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade
 SlidePaths=/usr/share/wallpapers/
 
 [ScreenMapping]

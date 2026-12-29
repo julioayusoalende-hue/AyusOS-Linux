@@ -35,5 +35,5 @@ panel.addWidget("org.kde.plasma.showdesktop");
 for (var desktop of desktopsForActivity(currentActivity())) {
     desktop.wallpaperPlugin = "org.kde.image";
     desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    desktop.writeConfig("Image", "file:///usr/local/share/wallpapers/Next");
+    desktop.writeConfig("Image", "file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade");
 }

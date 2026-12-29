@@ -26,6 +26,19 @@ oscuro|images_dark
 VARIANTS
 write_metadata "$default" Next "AyusOS · Cumbre de Jade"
 
+# Keep Cumbre de Jade under the historic Next identifier. A separate package
+# lets a user choose the old artwork again and keeps all previous collections.
+quietud="$destination/org.ayusos.wallpaper.quietud-de-jade"
+while IFS="|" read -r variant directory; do
+    image="$branding/quietud-de-jade/$variant.png"
+    [[ $(magick identify -format "%wx%h" "$image") == 3840x2160 ]] || exit 1
+    install -Dm644 "$image" "$quietud/contents/$directory/3840x2160.png"
+done <<'VARIANTS'
+claro|images
+oscuro|images_dark
+VARIANTS
+write_metadata "$quietud" org.ayusos.wallpaper.quietud-de-jade "AyusOS · Quietud de Jade"
+
 while IFS='|' read -r id name; do
     plugin="org.ayusos.wallpaper.$id"
     package="$destination/$plugin"

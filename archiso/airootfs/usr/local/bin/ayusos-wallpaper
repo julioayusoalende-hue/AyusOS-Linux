@@ -2,11 +2,23 @@
 set -eu
 
 state=${XDG_STATE_HOME:-"$HOME/.local/state"}/ayusos
-package=/usr/local/share/wallpapers/Next
+layout=${XDG_CONFIG_HOME:-"$HOME/.config"}/plasma-org.kde.plasma.desktop-appletsrc
+package=/usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade
+old=/usr/local/share/wallpapers/Next
+[ -d "$package" ] || exit 1
+[ ! -e "$state/quietud-de-jade-applied" ] || exit 0
+
+# Only migrate existing desktops on which AyusOS installed the previous
+# default. Unmarked pre-existing layouts may be user-owned; leave them alone.
 if [ -e "$state/wallpaper-applied" ]; then
-    # Upgrade only desktops still pointing to the former fixed default.
-    layout=${XDG_CONFIG_HOME:-"$HOME/.config"}/plasma-org.kde.plasma.desktop-appletsrc
-    grep -Fq "Image=file://$package/contents/images/3840x2160.jpg" "$layout" 2>/dev/null || exit 0
+    mode=stock
+elif [ -e "$layout" ] || [ -L "$layout" ]; then
+    mode=preserve
+else
+    mode=fresh
+fi
+
+if [ "$mode" != preserve ]; then
     for attempt in $(seq 1 30); do
         if gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
             --method org.kde.PlasmaShell.evaluateScript "
@@ -15,21 +27,21 @@ if [ -e "$state/wallpaper-applied" ]; then
                 var desk = list[i];
                 if (desk.wallpaperPlugin !== 'org.kde.image') continue;
                 desk.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
-                if (desk.readConfig('Image') === 'file://$package/contents/images/3840x2160.jpg') {
+                var image = desk.readConfig('Image', '');
+                var stock = image === 'file://$old' || image === 'file://$old/' ||
+                    image === 'file://$old/contents/images/3840x2160.jpg' ||
+                    image === 'file://$old/contents/images_dark/3840x2160.jpg';
+                if (stock || ('$mode' === 'fresh' && image === '')) {
                     desk.writeConfig('Image', 'file://$package');
                     desk.writeConfig('PreviewImage', 'null');
                 }
-            }" >/dev/null; then exit 0; fi
+            }" >/dev/null; then
+            break
+        fi
+        [ "$attempt" -lt 30 ] || exit 1
         sleep 2
     done
-    exit 1
 fi
-for attempt in $(seq 1 30); do
-    if plasma-apply-wallpaperimage "$package"; then
-        mkdir -p "$state"
-        touch "$state/wallpaper-applied"
-        exit 0
-    fi
-    sleep 2
-done
-exit 1
+# Do this only once, so selecting Cumbre after the migration is respected.
+mkdir -p "$state"
+touch "$state/wallpaper-applied" "$state/quietud-de-jade-applied"

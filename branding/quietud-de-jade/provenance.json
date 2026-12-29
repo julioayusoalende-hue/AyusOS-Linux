@@ -1,0 +1,33 @@
+{
+  "title": "Quietud de Jade",
+  "method": "Originales SVG dibujados mediante curvas Bézier y degradados; PNG rasterizados directamente a 3840×2160 con CairoSVG. Sin ampliar los fondos anteriores.",
+  "renderer": "CairoSVG 2.9.1",
+  "logo": {
+    "source": "AyusOS-Linux/archiso/airootfs/usr/share/icons/hicolor/256x256/apps/ayusos.png",
+    "revision": "6d7bc2bca9853e6e12ddb8a7044e02a10aaae9a0",
+    "native_size": [
+      256,
+      256
+    ],
+    "display_size_at_4k": [
+      160,
+      160
+    ]
+  },
+  "images": {
+    "claro.png": {
+      "width": 3840,
+      "height": 2160,
+      "sha256": "4d88b3a06fb127037ef19bc1a85406dae8575087a6985b63bef5eb7fbf6b63ba"
+    },
+    "oscuro.png": {
+      "width": 3840,
+      "height": 2160,
+      "sha256": "5560a4d27ab386be42179d53c43e188800de50b56d3328e468b1985d8885dacc"
+    }
+  },
+  "svg_sha256": {
+    "claro.svg": "d3e7c690bf3c44dc78522966c90b1284839f4bf9ba21cd363d6c35a312b34b00",
+    "oscuro.svg": "2c300483a2a1e960c8918cf17e2cb3e2bd5624f97e29fb6bf6130bd8fd9c47a6"
+  }
+}

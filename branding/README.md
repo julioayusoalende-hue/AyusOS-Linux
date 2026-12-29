@@ -52,9 +52,15 @@ el instalador y los lanzadores de Bienvenida, Software, Update, Gestor de
 núcleos y Planificador. Hereda Papirus Dark y usa sus variantes teal para las carpetas. El perfil
 también ajusta los valores iniciales de Plasma y GTK.
 
-El fondo inicial de Plasma es **AyusOS · Cumbre de Jade**. El paquete Next
-incluye el amanecer en `images` y la noche en `images_dark`, ambos en 3840×2160.
-La ISO y el paquete de identidad comparten los mismos originales.
+El fondo inicial de Plasma es **AyusOS · Quietud de Jade**: originales PNG
+claro y oscuro en 3840×2160, procedentes de AyusOS NixOS, con los SVG y la
+procedencia conservados en `branding/quietud-de-jade`. Cumbre de Jade
+permanece disponible, sin cambiar sus imágenes ni el identificador `Next`.
+La actualización migra una sola vez, por escritorio, las rutas exactas del
+antiguo fondo predeterminado si consta el marcador de AyusOS. No modifica
+fondos de otras rutas o complementos, ni perfiles previos sin marcador.
+Una selección manual de la misma ruta del antiguo fondo es indistinguible
+del predeterminado; se puede volver a elegir Cumbre de Jade después.
 Los nombres de paquetes, servicios e identificadores que requiere CachyOS
 se conservan para que el sistema pueda seguir actualizándose.
 
