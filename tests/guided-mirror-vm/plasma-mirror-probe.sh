@@ -219,14 +219,58 @@ click wait 'Sin reparaciones automáticas aplicables'
 sha256sum /etc/pacman.conf /etc/pacman.d/cachyos-v3-mirrorlist >"$root/repaired.sha256"
 python3 -I /usr/lib/ayusos/software-check.py
 test "$(cat "$state/tray_icon")" != dialog-warning
-/usr/bin/ayusos-software-plan >"$root/fresh-plan.json"
-python3 - "$root/fresh-plan.json" <<'PY'
+# Keep reduced fixture's exact result to distinguish an actual planner
+# regression from dependencies absent in the deliberately one-repo fixture.
+plan_rc=0
+/usr/bin/ayusos-software-plan >"$root/reduced-plan.json" || plan_rc=$?
+python3 - "$root/reduced-plan.json" "$plan_rc" <<'PY'
 import json,sys
-d=json.load(open(sys.argv[1]));assert d["state"]=="ready" and len(d["id"])==64,d
+d=json.load(open(sys.argv[1]));print("REDUCED_FIXTURE_PLAN",sys.argv[2],d.get("state"),d.get("reason",""),flush=True)
+PY
+# Now return to the complete installed distribution configuration, preserving
+# the genuinely repaired mirror list and continued CDN77 outage. Never change
+# signature policies or disable verification. The exact user mirror stays fixed.
+auth cmp "$root/fixture.conf" /etc/pacman.conf
+auth cp -a "$root/original-pacman.conf" /etc/pacman.conf
+cmp "$root/original-pacman.conf" /etc/pacman.conf
+pacman-conf --repo-list | tee "$root/complete-repos"
+if ! grep -Fxq cachyos-v3 "$root/complete-repos"; then
+  # The test VM may be on the generic x86_64 profile. Derive a full
+  # v3-profile fixture from the installed distribution configuration by
+  # adding only the official v3 repo ahead of the generic CachyOS repo.
+  python3 - "$root/original-pacman.conf" "$root/complete-profile.conf" <<'PY'
+from pathlib import Path
+import sys
+a=Path(sys.argv[1]).read_bytes()
+assert a.count(b"\n[cachyos]\n")==1
+Path(sys.argv[2]).write_bytes(a.replace(b"\n[cachyos]\n", b"\n[cachyos-v3]\nInclude = /etc/pacman.d/cachyos-v3-mirrorlist\n\n[cachyos]\n", 1))
+PY
+  auth install -m644 "$root/complete-profile.conf" /etc/pacman.conf
+  cmp "$root/complete-profile.conf" /etc/pacman.conf
+  pacman-conf --repo-list | tee "$root/complete-repos"
+  echo COMPLETE_PROFILE_V3_INSERT_ONLY
+fi
+grep -Fxq cachyos-v3 "$root/complete-repos"
+grep -Fxq core "$root/complete-repos"
+grep -Fxq extra "$root/complete-repos"
+sha256sum /etc/pacman.conf /etc/pacman.d/cachyos-v3-mirrorlist >"$root/repaired.sha256"
+plan_rc=0
+python3 -I /usr/lib/ayusos/software-check.py || plan_rc=$?
+echo "COMPLETE_FIXTURE_CHECK_EXIT $plan_rc"
+test "$plan_rc" = 0
+test "$(cat "$state/tray_icon")" != dialog-warning
+plan_rc=0
+/usr/bin/ayusos-software-plan >"$root/fresh-plan.json" || plan_rc=$?
+python3 - "$root/fresh-plan.json" "$plan_rc" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]));print("COMPLETE_FIXTURE_PLAN",sys.argv[2],d.get("state"),d.get("reason",""),flush=True)
+assert sys.argv[2]=="0" and d["state"]=="ready" and len(d["id"])==64,d
 PY
 sha256sum -c "$root/repaired.sha256"
 pacman -Q | sort | cmp - "$root/inventory.before"
 echo REAL_FRESH_CHECK_PLAN_NO_AUTOINSTALL_PASS
+# Remaining negative probes intentionally use the minimal one-repo fixture.
+auth install -m644 "$root/fixture.conf" /etc/pacman.conf
 # Negative custom/ranked/pending and rollback checks on the actual installed backend.
 pkill -u "$UID" -x cachyos-pi || :
 pkill -u "$UID" -f "^(/usr/bin/)?ayusos-control-center( |$)" || :
