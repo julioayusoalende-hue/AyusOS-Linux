@@ -17,6 +17,11 @@ trap finish EXIT
 set -x
 test "$(id -un)" = ayuslab
 test "$XDG_SESSION_TYPE" = wayland
+for p in ayusos-release=2.5.0 ayusos-post-update-health=0.1.0 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0 ayusos-control-center=2.0.0; do
+ test "$(dpkg-query -W -f='${Version}' "${p%=*}")" = "${p#*=}"
+done
+loginctl list-sessions --no-legend
+echo REAL_UPGRADED_WAYLAND_SESSION_PASS
 curl -fsS "$base/animation.sh" -o "$work/animation.sh"
 bash "$work/animation.sh"
 fastfetch --version

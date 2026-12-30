@@ -131,6 +131,12 @@ systemctl --user start ayusos-health-notifier.service
 sleep 2
 test "$(grep -Fc 'AyusOS: revisión tras actualizar' "$work/bus.log")" = "$count"
 echo REAL_GNOME_NOTIFICATION_AND_DEDUP_PASS
+# Do not credit opening AiO if a previous scheduled maintenance window
+# remained open from boot.
+if pgrep -u "$UID" -f '^(/usr/bin/)?python3.*aio-debian-gui|^/usr/bin/aio-debian-gui'; then
+    echo 'Existing AiO process must be closed before notification action test' >&2
+    exit 92
+fi
 fingerprint=$(python3 -c 'import json;print(json.load(open("/var/lib/ayusos-health/result.json"))["fingerprint"])')
 gapplication action org.ayusos.PostUpdateHealth open "'$fingerprint'"
 for _ in {1..10}; do

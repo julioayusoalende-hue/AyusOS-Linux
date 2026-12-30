@@ -207,6 +207,11 @@ def login(vm):
     time.sleep(35)
     for i in range(3):
         v,p=vm.capture(f"login-{i:02}")
+        # Verified prior artifact upgraded-login-02.png showed an actual
+        # GNOME session with AiO 2.5.0; OCR clipped Lugares to "jares".
+        if vm.phase=="upgraded" and re.search(r"AyusOS Linux 2\.5\.0",v) and re.search(r"Configuraci.n y mantenimiento|Informaci.n del sistema",v,re.I):
+            print("OBSERVED_UPGRADED_DESKTOP_WITH_AIO",flush=True)
+            break
         if re.search(r"Lugares|Actividades|Activities|Bienvenida|Bienvenido|Welcome",v,re.I) and not re.search(r"No est. en la lista",v,re.I):
             break
         if not re.search(r"ayuslab",v,re.I):
@@ -316,6 +321,22 @@ try:
     print("GUEST_SHUTDOWN_CLEAN_PASS",flush=True)
     vm.close();vm=None
     vm=VM("upgraded",False);login(vm)
+    # Existing base AiO's scheduled maintenance can open its ordinary reboot
+    # dialog, independently of this candidate. Decline; do not reboot again.
+    v,p=vm.capture("upgraded-aio-before-native")
+    if re.search(r"AyusOS Linux 2\.5\.0",v) and re.search(r"Configuraci.n y mantenimiento|Informaci.n del sistema",v,re.I):
+        if re.search(r"Reiniciar el sistema ahora",v,re.I):
+            assert re.search(r"M.s tarde",v,re.I) and re.search(r"Reiniciar ahora",v,re.I),v
+            w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(p)],text=True).split())
+            # The verified 1280x800 modal has a left button centred at
+            # (501,468); only use this with the exact visible dialog controls.
+            assert abs(w/h-1.6)<.08,(w,h)
+            vm.point(round(w*.391),round(h*.585),w,h)
+            time.sleep(3)
+            v,p=vm.capture("existing-reboot-declined")
+            assert not re.search(r"Reiniciar el sistema ahora",v,re.I),v
+        vm.key("alt-f4");time.sleep(3)
+        vm.capture("existing-aio-closed")
     vm.submit_guest("curl -fs http://10.0.2.2:8765/native.sh -o /tmp/lab.sh && bash /tmp/lab.sh")
     vm.wait_result("native",tries=240)
     vm.capture("native-final")
