@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil
 import subprocess
+import runpy
 
 import libcalamares
 
@@ -40,8 +41,6 @@ FILES = (
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
     "etc/xdg/autostart/ayusos-wallpaper.desktop",
-    "usr/local/bin/arch-update",
-    "usr/local/lib/arch-update/arch-update-tray",
     "usr/share/icons/hicolor/256x256/apps/ayusos.png",
 )
 
@@ -53,8 +52,6 @@ EXECUTABLES = {
     "usr/local/bin/ayusos-ghostty-default",
     "usr/local/bin/ayusos-app",
     "usr/local/bin/ayusos-wallpaper",
-    "usr/local/bin/arch-update",
-    "usr/local/lib/arch-update/arch-update-tray",
 }
 
 
@@ -158,6 +155,13 @@ def run():
         libcalamares.utils.check_target_env_call(["pacman-conf", "--repo", "ayusos", "Server"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-release"])
     libcalamares.utils.check_target_env_call(["/usr/local/bin/ayusos-brand-launchers", "/", "--installed"])
+    # Only the account created by this installation and the new skeleton.
+    fresh = runpy.run_path("/usr/local/lib/ayusos/fresh-desktop.py")
+    fresh["configure_target"](root, storage.value("username"))
+    for package in ("cachyos-calamares-next", "cachyos-installer-libs-next"):
+        if subprocess.run(["pacman", "--root", str(root), "-Qq", package],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            raise RuntimeError("Installer-only package leaked into installed system: " + package)
     if (ASSETS / "repository" / "enable-repository.sh").is_file():
         libcalamares.utils.check_target_env_call(["pacman", "-Q", "ayusos-apps", "ayusos-branding", "ayusos-control-center"])
         libcalamares.utils.check_target_env_call(

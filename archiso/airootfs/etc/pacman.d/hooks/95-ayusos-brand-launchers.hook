@@ -10,7 +10,7 @@ Target = cachy-update
 Target = cachyos-kernel-manager
 Target = scx-manager
 Target = papirus-icon-theme
-Target = cachyos-calamares
+Target = cachyos-calamares-next
 Target = cachyos-alacritty-config
 
 [Action]

@@ -1,21 +1,17 @@
 #!/bin/bash
+set -euo pipefail
 
 main() {
     if [[ -f /usr/share/pacman/keyrings/ayusos.gpg ]]; then
         sudo pacman-key --init && sudo pacman-key --populate archlinux cachyos ayusos || return 1
     fi
-    # We are using this, because archlinux is signing the keyring often with a newly created keyring
-    # This results into a failed installation for the user.
-    # Installing archlinux-keyring fails due not being correctly signed
-    # Mitigate this by installing the latest archlinux-keyring on the ISO, before starting the installation
-    # The issue could also happen, when the installation does rank the mirrors and then a "faulty" mirror gets used
-    sudo pacman -Sy --noconfirm archlinux-keyring cachyos-keyring
-    # Also populate the keys, before starting the Installer, to avoid above issue
+    # Do not partially upgrade the immutable live environment or swap the
+    # tested Calamares binary for an incompatible stable/next version.
+    # The current ISO includes the verified official keyrings; preflight
+    # verifies destination repositories before partitioning. If keys are too
+    # old, stop and offer the signed offline installer or a newer ISO.
     sudo pacman-key --init
     sudo pacman-key --populate archlinux cachyos ayusos || return 1
-    # Also use timedatectl to sync the time with the hardware clock
-    # There has been a bunch of reports, that the keyring was created in the future
-    # Syncing appears to fix it
     timedatectl set-ntp true
 
     local progname="$(basename "$0")"
@@ -33,9 +29,9 @@ main() {
     local ISO_VERSION="$(cat /etc/version-tag)"
     echo "USING ISO VERSION: ${ISO_VERSION}"
 
-    # NOTE: in order to keep both releases working, we need to bump with -next postfix for both
-    # calamares and installer libs
-    sudo pacman -Sy --noconfirm cachyos-calamares cachyos-installer-libs
+    # The ISO build locks the tested upstream installer ABI. Check it again
+    # before presenting any destructive installation choices.
+    /usr/local/lib/ayusos/verify-installer-runtime.sh || return 1
 
     # Get Hardware Informations
     inxi -F > "$log"

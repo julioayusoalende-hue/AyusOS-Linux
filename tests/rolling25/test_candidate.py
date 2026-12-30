@@ -1,0 +1,168 @@
+"""Static and synthetic safety tests for the Rolling 2.5 ISO candidate."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+import yaml
+
+ROOT=Path(__file__).resolve().parents[2]
+LIVE=ROOT/"archiso/airootfs"
+def module(name,path):
+    spec=importlib.util.spec_from_file_location(name,path)
+    obj=importlib.util.module_from_spec(spec); spec.loader.exec_module(obj)
+    return obj
+
+partition=module("partition25",LIVE/"usr/lib/calamares/modules/ayusosstorage/partition.py")
+fresh=module("fresh25",LIVE/"usr/local/lib/ayusos/fresh-desktop.py")
+
+class PartitionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory=Path(self.temp.name)
+        self.path=self.directory/"partition.conf"
+        self.cfg={"defaultFileSystemType":"btrfs","efiSystemPartition":"/boot",
+                  "efiSystemPartitionSize":"2048M","bootloaderOverrides":[
+                    {"name":"grub","efiSystemPartition":"/boot/efi","efiSystemPartitionSize":"512M"}]}
+        self.write()
+    def write(self):
+        self.path.write_text(yaml.safe_dump(self.cfg))
+    def test_next_retains_known_limine_esp(self):
+        partition.configure(self.directory)
+        value=yaml.safe_load(self.path.read_text())
+        self.assertEqual(value["bootloaderOverrides"][1],partition.LIMINE)
+        self.assertEqual(value["bootloaderOverrides"][0],self.cfg["bootloaderOverrides"][0])
+        self.assertEqual(value["efiSystemPartitionSize"],"2048M")
+        partition.configure(self.directory)
+        partition.configure(self.directory,verify=True)
+    def test_unexpected_limine_is_not_silently_overwritten(self):
+        self.cfg["bootloaderOverrides"].append(dict(partition.LIMINE,efiSystemPartitionSize="1024M"))
+        self.write()
+        with self.assertRaises(ValueError): partition.configure(self.directory)
+    def test_missing_limine_verify_fails(self):
+        with self.assertRaises(ValueError): partition.configure(self.directory,verify=True)
+    def test_wrong_grub_fails(self):
+        self.cfg["bootloaderOverrides"][0]["efiSystemPartition"]="/boot"
+        self.write()
+        with self.assertRaises(ValueError): partition.configure(self.directory)
+    def test_duplicate_limine_fails(self):
+        self.cfg["bootloaderOverrides"] += [partition.LIMINE,partition.LIMINE]
+        self.write()
+        with self.assertRaises(ValueError): partition.configure(self.directory)
+
+class DesktopTests(unittest.TestCase):
+    def test_fresh_old_stock_quietud_and_bluetooth(self):
+        src="[Containments][4][Wallpaper][org.kde.image][General]\nImage="+fresh.OLD+"\nSlidePaths=/usr/share/wallpapers/\n[Containments][29][General]\nextraItems=org.kde.plasma.networkmanagement,org.kde.plasma.volume\nknownItems=org.kde.plasma.networkmanagement\n"
+        dst=fresh.revised(src)
+        self.assertIn("Image="+fresh.WALLPAPER,dst)
+        self.assertIn("SlidePaths=/usr/local/share/wallpapers/",dst)
+        self.assertEqual(dst.count(fresh.BLUETOOTH),2)
+        self.assertEqual(fresh.revised(dst),dst)
+    def test_personal_wallpaper_never_replaced(self):
+        src="[Containments][4][Wallpaper][org.kde.image][General]\nImage=file:///home/demo/Photo.jpg\nPreviewImage=file:///home/demo/Photo.jpg\n"
+        self.assertEqual(fresh.revised(src),src)
+    def test_same_id_preserved_outside_stock_wallpaper_group(self):
+        src="[Other]\nImage="+fresh.OLD+"\n"
+        self.assertEqual(fresh.revised(src),src)
+    def test_symlink_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); private=root/"other"
+            private.write_text("[Other]\nImage=untouched\n")
+            link=root/"profile"; link.symlink_to(private)
+            fresh.configure_layout(link,root)
+            self.assertIn("untouched",private.read_text())
+
+class BuildContractTests(unittest.TestCase):
+    def test_candidate_package_manifest_scope(self):
+        lock=json.loads((ROOT/"tests/rolling25/ayusos-repo-lock.json").read_text())
+        self.assertEqual(set(lock["packages"]),{"ayusos-apps","ayusos-branding","ayusos-control-center","ayusos-icons","limine-editor","limine-snapper-sync"})
+        if lock["state"]=="approved_for_testing":
+            self.assertEqual(lock["software"],"0.1.4")
+            self.assertTrue(lock["packages"]["ayusos-control-center"]["version"].startswith("1.0.0-13."))
+        else:
+            self.assertEqual(lock["state"],"awaiting_signed_0.1.4_cc13_verification")
+    def test_official_installer_is_live_only(self):
+        live=(ROOT/"archiso/packages_desktop.x86_64").read_text().splitlines()
+        offline=(ROOT/"branding/offline/packages").read_text().splitlines()
+        self.assertIn("cachyos-calamares-next",live)
+        self.assertIn("cachyos-installer-libs-next",live)
+        self.assertNotIn("cachyos-calamares",live)
+        self.assertFalse(any("calamares" in x or "installer-libs-next" in x for x in offline))
+        online=(LIVE/"usr/local/bin/calamares-online.sh").read_text()
+        self.assertNotIn("pacman -Sy",online)
+        self.assertIn("verify-installer-runtime.sh",online)
+    def test_no_unsigned_local_abi_repo(self):
+        script=(ROOT/"util-iso.sh").read_text()
+        self.assertNotIn("ayusos-iso-local",script)
+        self.assertNotIn("SigLevel = Optional",script)
+        self.assertFalse((ROOT/"branding/calamares-build-repo.sh").exists())
+    def test_flatpak_aur_available(self):
+        live=(ROOT/"archiso/packages_desktop.x86_64").read_text().splitlines()
+        offline=(ROOT/"branding/offline/packages").read_text().splitlines()
+        online=(LIVE/"usr/local/bin/ayusos-configure-calamares").read_text()
+        for pkg in ("flatpak","paru"):
+            self.assertIn(pkg,live)
+            self.assertIn(pkg,offline)
+            self.assertIn(pkg,online)
+    def test_no_old_local_wrappers(self):
+        self.assertFalse((LIVE/"usr/local/bin/arch-update").exists())
+        self.assertFalse((LIVE/"usr/local/lib/arch-update/arch-update-tray").exists())
+
+@unittest.skipUnless(os.environ.get("AYUSOS_CALAMARES_NEXT_ROOT"),"official extracted package not supplied")
+class ExactUpstreamTests(unittest.TestCase):
+    def test_actual_next_storage_and_module_anchors(self):
+        actual=Path(os.environ["AYUSOS_CALAMARES_NEXT_ROOT"])
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)
+            src=(actual/"etc/calamares/modules/partition.conf").read_text()
+            (d/"partition.conf").write_text(src)
+            partition.configure(d); partition.configure(d,verify=True)
+        # AyusOS local installer derives its isolated profile from the
+        # online template, not upstream unpackfs settings_offline.conf.
+        for mode in ("online",):
+            cfg=yaml.safe_load((actual/f"usr/share/calamares/settings_{mode}.conf").read_text())
+            jobs=next(x["exec"] for x in cfg["sequence"] if "exec" in x)
+            self.assertLess(jobs.index("partition"),jobs.index("mount"))
+            self.assertLess(jobs.index("mount"),jobs.index("bootloader"))
+            self.assertLess(jobs.index("bootloader"),jobs.index("umount"))
+            self.assertIn("plymouthcfg",jobs)
+            self.assertIn("shellprocess@cleanup_calamares",jobs)
+        import shutil
+        offline=module("offline25",LIVE/"usr/lib/calamares/modules/ayusosoffline/configure.py")
+        storage=module("storage25",LIVE/"usr/lib/calamares/modules/ayusosstorage/configure.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)
+            shutil.copytree(actual/"etc/calamares/modules",d/"modules")
+            settings=yaml.safe_load((actual/"usr/share/calamares/settings_online.conf").read_text())
+            jobs=settings["sequence"][1]["exec"]
+            jobs.insert(0,"shellprocess@ayusos_preflight")
+            for before,part in (("plymouthcfg","ayusosassets"),("shellprocess@cleanup_calamares","ayusosbranding")):
+                jobs.insert(jobs.index(before),part)
+            jobs.insert(jobs.index("mount")+1,"ayusosstorage")
+            settings["instances"].append(dict(module="shellprocess",id="ayusos_preflight",config="shellprocess_ayusos_preflight.conf"))
+            (d/"settings.conf").write_text(yaml.safe_dump(settings))
+            before=d/"modules/shellprocess-before-online.conf"
+            data=yaml.safe_load(before.read_text())
+            data["script"].append({"command":"mkdir -p ${ROOT}/usr/share/pacman/keyrings && cp /usr/share/pacman/keyrings/ayusos.gpg ${ROOT}/usr/share/pacman/keyrings/"})
+            before.write_text(yaml.safe_dump(data))
+            storage.configure(d/"modules")
+            partition.configure(d/"modules")
+            offline.configure(d)
+            new=yaml.safe_load((d/"settings.conf").read_text())
+            self.assertEqual(new["sequence"][1]["exec"][0],"shellprocess@offline_check")
+            self.assertIn("ayusosoffline",new["sequence"][1]["exec"])
+            self.assertNotIn("pacstrap",new["sequence"][1]["exec"])
+            loaders=yaml.safe_load((d/"modules/packagechooser_bootloader.conf").read_text())
+            self.assertEqual([x["id"] for x in loaders["items"]],["grub"])
+            part=yaml.safe_load((d/"modules/partition.conf").read_text())
+            self.assertEqual(part["availableFileSystemTypes"],["btrfs","ext4"])
+        main=(actual/"usr/lib/calamares/modules/mount/main.py").read_text()
+        self.assertIn('subprocess.check_call(["umount", "-v", root_mount_point])',main)
+        strap=(actual/"usr/lib/calamares/modules/pacstrap/main.py").read_text()
+        self.assertIn("elif is_root_on_btrfs:",strap)
+        self.assertIn("basePackages:",(actual/"etc/calamares/modules/pacstrap.conf").read_text())
+
+if __name__=="__main__":
+    unittest.main()

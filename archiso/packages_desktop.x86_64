@@ -8,15 +8,16 @@ base
 bash-completion
 bcachefs-tools
 bind
+binutils
 bluedevil
 bolt
 breeze-gtk
 brltty
 btrfs-progs
 cachy-chroot
-cachyos-calamares
+cachyos-calamares-next
+cachyos-installer-libs-next
 python-yaml
-cachyos-cli-installer-new
 cachyos-drm-awaiter
 cachyos-fish-config
 cachyos-hello
@@ -56,6 +57,7 @@ fakeroot
 fatresize
 firefox
 firewalld
+flatpak
 gcc
 fwupd
 gpart

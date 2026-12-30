@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
-iso_name="ayusos-rolling"
+iso_name="ayusos-rolling-2.5-TESTING"
 iso_label="AYUSOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="AyusOS Linux"
-iso_application="AyusOS Rolling Release Live"
+iso_application="AyusOS Rolling 2.5 TESTING"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"
 ## GRUB
@@ -14,7 +14,7 @@ bootmodes=('bios.syslinux' 'uefi.grub')
 arch="x86_64"
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
-airootfs_image_tool_options=('-comp' 'xz' '-Xbcj' 'x86' '-b' '1M' '-Xdict-size' '1M')
+airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '12' '-b' '1M')
 file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/etc/gshadow"]="0:0:400"
@@ -30,11 +30,10 @@ file_permissions=(
  ["/usr/local/bin/ayusos-release"]="0:0:755"
   ["/usr/local/bin/ayusos-configure-calamares"]="0:0:755"
   ["/usr/local/bin/ayusos-offline"]="0:0:755"
+  ["/usr/local/lib/ayusos/verify-installer-runtime.sh"]="0:0:755"
   ["/usr/local/bin/ayusos-app"]="0:0:755"
   ["/usr/local/bin/ayusos-wallpaper"]="0:0:755"
   ["/usr/local/bin/ayusos-trash-defaults"]="0:0:755"
-  ["/usr/local/bin/arch-update"]="0:0:755"
-  ["/usr/local/lib/arch-update/arch-update-tray"]="0:0:755"
   ["/usr/local/bin/dmcheck"]="0:0:755"
   ["/usr/local/bin/calamares-online.sh"]="0:0:755"
   ["/usr/local/bin/remove-nvidia"]="0:0:755"

@@ -1,0 +1,39 @@
+{
+  "db_sha256": "68523af2633bfcb234e5c58aadd4e7cc5eb638cc03fc0fb53f7bca6ae57ad99e",
+  "files_sha256": "39322278d407da037b3120169cf6bc45dbf1b318137f63333ca44e5ca63f2347",
+  "packages": {
+    "ayusos-apps": {
+      "filename": "ayusos-apps-2026.12.30.2-1.528093847990001-x86_64.pkg.tar.zst",
+      "sha256": "5a653d1130bdac7b676827e9248e5f2136067127e898b36f8238b763077f9b06",
+      "version": "2026.12.30.2-1.528093847990001"
+    },
+    "ayusos-branding": {
+      "filename": "ayusos-branding-2026.12.29.1-1.526062702530001-x86_64.pkg.tar.zst",
+      "sha256": "de039c2db8fbd7808f57a4f6c3474848e6a203a729e5c97abff540a43ff1fbfb",
+      "version": "2026.12.29.1-1.526062702530001"
+    },
+    "ayusos-control-center": {
+      "filename": "ayusos-control-center-1.0.0-12.526062702530001-x86_64.pkg.tar.zst",
+      "sha256": "d4fc2eba81191686bc824bd0527fb2ec3c07b2861d380ad1b28468cfd1cd6858",
+      "version": "1.0.0-12.526062702530001"
+    },
+    "ayusos-icons": {
+      "filename": "ayusos-icons-0.1.1-1-any.pkg.tar.zst",
+      "sha256": "e1c8f4676b7103f24b72a389d3674558c2b230214a6d999122166808c3458b0a",
+      "version": "0.1.1-1"
+    },
+    "limine-editor": {
+      "filename": "limine-editor-0.1.12-1.520312642450001-any.pkg.tar.zst",
+      "sha256": "c00702a796dc25834213dbcfad4738601e7af0a2c34f69b7ae564c475b722d6d",
+      "version": "0.1.12-1.520312642450001"
+    },
+    "limine-snapper-sync": {
+      "filename": "limine-snapper-sync-1.33.3-1.520312642450001-x86_64.pkg.tar.zst",
+      "sha256": "7caec2a76d7e52449360925902d5c3a645a12dbaf7856a74cec183950fd6f646",
+      "version": "1.33.3-1.520312642450001"
+    }
+  },
+  "repo_pin": "9674dd7d468390f3c7905466029a34a84a52a1cf",
+  "software": "0.1.3",
+  "state": "awaiting_signed_0.1.4_cc13_verification"
+}

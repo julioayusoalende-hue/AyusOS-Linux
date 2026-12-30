@@ -1,0 +1,39 @@
+name: Rolling 2.5 · ABI del instalador oficial (solo laboratorio)
+on:
+  push:
+    branches: [ci/rolling25-installer-abi-lab]
+permissions:
+  contents: read
+concurrency: rolling25-abi-lab
+jobs:
+  abi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Sincronizar los repositorios oficiales, sin ninguna ISO
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/rolling25/bootstrap-cachyos.sh
+          pacman -Syu --noconfirm --needed cachyos-keyring python-yaml git binutils
+          pacman-key --populate archlinux cachyos
+          bash tests/rolling25/verify-installer.sh tests/rolling25/installer-lock.tsv /opt/installer-verified
+      - name: Resolver e instalar las dependencias de Calamares Next con firmas obligatorias
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          pacman -S --noconfirm --needed cachyos/cachyos-calamares-next cachyos/cachyos-installer-libs-next extra/boost-libs extra/kpmcore extra/partitionmanager
+          install -Dm644 tests/rolling25/installer-lock.tsv /usr/local/share/ayusos/installer-lock.tsv
+          bash archiso/airootfs/usr/local/lib/ayusos/verify-installer-runtime.sh
+          pacman -Dk
+          mkdir actual-next
+          bsdtar -xf /opt/installer-verified/cachyos-calamares-next-3.4.2-16-x86_64.pkg.tar.zst -C actual-next
+          AYUSOS_CALAMARES_NEXT_ROOT="$PWD/actual-next" PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/rolling25 -v
+          bash tests/preflight.sh
+          bash tests/snapshots.sh
+          echo OFFICIAL_CALAMARES_NEXT_RUNTIME_ABI_AND_CONFIG_PASS

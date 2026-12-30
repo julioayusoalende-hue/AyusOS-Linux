@@ -1,0 +1,6 @@
+# repo|name|version|filename|sha256|official-signing-fingerprint
+cachyos|cachyos-calamares-next|3.4.2-16|cachyos-calamares-next-3.4.2-16-x86_64.pkg.tar.zst|6904c08c7eea7a619f2abe935273821326fe052fcffe8b2cfa7a3aa037422738|882DCFE48E2051D48E2562ABF3B607488DB35A47
+cachyos|cachyos-installer-libs-next|0.13.1-1|cachyos-installer-libs-next-0.13.1-1-x86_64.pkg.tar.zst|03f4dd3423264d109215caff8ad30f1eaa5722f40a5de3db65ee56ab453b3e67|882DCFE48E2051D48E2562ABF3B607488DB35A47
+extra|boost-libs|1.93.0-1|boost-libs-1.93.0-1-x86_64.pkg.tar.zst|b74a29795b24591cad043a88c8a29edbb4c436a5a848f7c62a4b4c002df18ef6|F00B96D15228013FFC9C9D0393B11DAA4C197E3D
+extra|kpmcore|26.12.0-1|kpmcore-26.12.0-1-x86_64.pkg.tar.zst|de9ea29a4d2d5e151eb033154524939b037a2a86d71710d39bc3a982c59b43c0|1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4
+extra|partitionmanager|26.12.0-1|partitionmanager-26.12.0-1-x86_64.pkg.tar.zst|ca9e9a6940f15b2f437036ab4af6caa0362ee0e43792361eaef25a6b6911c6a8|1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4

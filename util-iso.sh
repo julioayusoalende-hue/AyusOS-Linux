@@ -190,6 +190,7 @@ run_build() {
     local live_root="${work_dir}/archiso/airootfs"
     [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]] || die "Se requiere un entorno de compilación aislado con AYUSOS_MANAGED_REPOSITORY=true"
     local iso_channel="${AYUSOS_ISO_CHANNEL:-testing}"
+    [[ "$iso_channel" == testing ]] || die "Esta rama solo prepara ISO TESTING"
     # Spanish Qt catalog, pinned to the reviewed upstream translation.
     local ts="$work_dir/calamares_es.ts"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/calamares/calamares/95aa33fd2f0ea6f081fe604fb84eb829fc806d86/lang/calamares_es.ts -o "$ts" || die "No se pudo obtener el catálogo español"
@@ -216,15 +217,20 @@ run_build() {
     sed -i -E '/^(cachyos-hello|cachyos-packageinstaller|cachy-update|cachyos-kernel-manager|scx-manager)$/d' \
         "${work_dir}/archiso/packages.x86_64"
     printf '%s\n' ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center ayusos-icons qt5-wayland python-yaml kdialog >> "${work_dir}/archiso/packages.x86_64"
-    # Resolve the offline profile before adding the build-only ABI repository.
+    # The official CachyOS Next installer is ABI-compatible with current
+    # Boost and KPMcore. Keep Arch/Cachy signing policy intact: no local
+    # unsigned repository or old libraries. It is present only in Live.
+    [[ -s ${AYUSOS_VERIFIED_INSTALLER_LOCK:-/nonexistent} ]] || die "Falta validar el instalador firmado"
+    install -Dm644 "$AYUSOS_VERIFIED_INSTALLER_LOCK" "$live_root/usr/local/share/ayusos/installer-lock.tsv"
+    if [[ -n ${AYUSOS_PINNED_REPOSITORY_CONF:-} ]]; then
+        [[ -s "$AYUSOS_PINNED_REPOSITORY_CONF" ]] || die "Falta repositorio firmado fijado"
+        sed -i "s|/etc/pacman.d/ayusos.conf|$AYUSOS_PINNED_REPOSITORY_CONF|" "$work_dir/archiso/pacman.conf"
+    else
+        die "La ISO candidata requiere paquetes oficiales fijados"
+    fi
     sudo bash "$src_dir/branding/offline/build.sh" "$live_root" "$work_dir/archiso/pacman.conf" \
         || die "No se pudo verificar el perfil local de instalación"
     install -Dm644 "$src_dir/branding/offline/ayusos-offline.desktop" "$live_root/usr/share/applications/ayusos-offline.desktop"
-    local calamares_repo="$work_dir/calamares-repo"
-    bash "$src_dir/branding/calamares-build-repo.sh" "$calamares_repo" \
-        || die "No se pudo preparar la versión de KPMcore compatible con Calamares"
-    sed -i "/^\[cachyos\]$/i[ayusos-iso-local]\nSigLevel = Optional\nServer = file://$calamares_repo\n" \
-        "$work_dir/archiso/pacman.conf"
 
     bash "$src_dir/branding/themes/install.sh" "$live_root" || die "No se pudo generar Aurora"
     install -m644 "$live_root/usr/share/grub/themes/AyusOS/aurora.png" "$live_root/usr/share/ayusos/arranque.png" || die "Falta el fondo de Limine"
@@ -235,8 +241,8 @@ run_build() {
     install -Dm755 "$registry/ghostty-default" "$live_root/usr/local/bin/ayusos-ghostty-default" || die "Falta el perfil de Ghostty"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
     "$src_dir/branding/generate-wallpapers.sh" "$live_root/usr/local/share/wallpapers"
-    local default_wallpaper="$live_root/usr/local/share/wallpapers/Next"
-    magick "$default_wallpaper/contents/images_dark/3840x2160.jpg" -resize '1280x720>' -strip \
+    local default_wallpaper="$live_root/usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade"
+    magick "$default_wallpaper/contents/images_dark/3840x2160.png" -resize '1280x720>' -strip \
         "$live_root/usr/share/ayusos/plasma-preview.jpg"
     local tour="$live_root/etc/calamares/branding/ayusos/tour"
     install -Dm644 "$live_root/usr/share/ayusos/plasma-preview.jpg" "$tour/plasma.jpg"
@@ -271,25 +277,26 @@ run_build() {
             usr/local/bin/ayusos-app \
             usr/local/bin/ayusos-wallpaper \
             usr/local/share/wallpapers/Next \
+            usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade \
             etc/xdg/autostart/ayusos-wallpaper.desktop \
-            usr/local/bin/arch-update \
-            usr/local/lib/arch-update/arch-update-tray \
             usr/share/icons/hicolor/256x256/apps/ayusos.png \
             usr/local/share/icons/hicolor/scalable/apps \
             usr/local/share/icons/AyusOS "$overlay"
-        chmod 755 "$overlay/usr/local/bin/"* "$overlay/usr/local/lib/arch-update/arch-update-tray"
+        chmod 755 "$overlay/usr/local/bin/"*
     )
 
     sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
     sudo cmp "$built_root/usr/share/ayusos/arranque.png" "$built_root/usr/share/grub/themes/AyusOS/aurora.png" || die "Los fondos de Limine y GRUB difieren"
     sudo chroot "$built_root" python3 /usr/lib/calamares/modules/ayusosstorage/configure.py --verify || die "Calamares no exige suficiente espacio"
+    sudo chroot "$built_root" python3 /usr/lib/calamares/modules/ayusosstorage/partition.py --verify || die "Configuración Limine inesperada"
+    sudo chroot "$built_root" /usr/local/lib/ayusos/verify-installer-runtime.sh || die "ABI del instalador no verificada"
     sudo awk '$2 == "mount" {getline; if ($2 == "ayusosstorage") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "Falta verificar la raíz tras el montaje"
     sudo chroot "$built_root" python3 -B - < "$src_dir/tests/storage.py" || die "Error en la validación del espacio"
-    if [[ $iso_channel == stable ]]; then
-        sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
-        [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
-            || die "Bienvenida no reconoce la ISO estable"
+    if [[ $iso_channel == testing ]]; then
+        sudo grep -Fxq testing "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
+        [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == testing ]] \
+            || die "Bienvenida no reconoce la ISO TESTING"
         local welcome_owner
         sudo test -x "$built_root/usr/lib/ayusos/protect-profile" || die "Paquete sin protección del perfil"
         sudo test -s "$built_root/usr/local/bin/ayusos-preflight" || die "Falta la comprobación de firmas"
@@ -312,6 +319,9 @@ run_build() {
             "$built_root/home/liveuser/.config/ghostty/config.ghostty" \
             || die "Falta la configuración de Ghostty en la cuenta live"
     fi
+    # The Spanish button is a release gate on testing as well as stable.
+    g++ -fPIC -std=c++17 "$src_dir/tests/confirm-es.cpp" -o "$work_dir/check-es" $(pkg-config --cflags --libs Qt6Core)
+    "$work_dir/check-es" "$built_root/usr/share/calamares/lang/calamares_es.qm" || die "Botón Regresar incorrecto"
     local partition_module=/usr/lib/calamares/modules/partition/libcalamares_viewmodule_partition.so
     local partition_libraries
     partition_libraries=$(sudo chroot "$built_root" /usr/bin/ldd "$partition_module") \
@@ -330,7 +340,7 @@ run_build() {
     for spec in claro:images oscuro:images_dark; do
         sudo cmp -s -- "$src_dir/branding/cumbre-de-jade/${spec%:*}.jpg" \
             "$built_root/usr/local/share/wallpapers/Next/contents/${spec#*:}/3840x2160.jpg" \
-            || die "El fondo predeterminado de la ISO no coincide con Cumbre de Jade"
+            || die "Falta Cumbre de Jade como fondo seleccionable"
     done
     for pair in madrid-gran-via blason-ayuso templario tempestad; do
         for spec in claro:images oscuro:images_dark; do
@@ -339,6 +349,10 @@ run_build() {
                 || die "Fondo ausente o alterado: %s" "$pair/$spec"
         done
     done
+    bash "$src_dir/tests/quietud-wallpapers.sh" "$built_root/usr/local/share/wallpapers" || die "Colección de fondos incompleta"
+    local stock_path="file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade"
+    sudo grep -Fxq "Image=$stock_path" "$built_root/home/liveuser/.config/plasma-org.kde.plasma.desktop-appletsrc" || die "Quietud de Jade no es el fondo Live"
+    sudo cmp "$built_root/etc/skel/.face" "$built_root/usr/share/ayusos/avatars/default.png" || die "Avatar por defecto ausente"
     local launcher_icon=usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
     sudo cmp -s -- "$live_root/$launcher_icon" "$built_root/$launcher_icon" \
         || die "La ISO no contiene el icono actualizado del lanzador AyusOS"
@@ -375,7 +389,7 @@ run_build() {
     sudo chown $USER $outFolder
 
     cp ${work_dir}/iso/arch/pkglist.x86_64.txt "$outFolder/$_profile/$(gen_iso_fn).pkgs.txt"
-    mv "$outFolder/$_profile/ayusos-rolling-$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
+    mv "$outFolder/$_profile/ayusos-rolling-2.5-TESTING-$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
 
     msg "Done [Build ISO] ${iso_file}"
     msg "Finished building [%s]" "${_profile}"

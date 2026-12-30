@@ -8,4 +8,4 @@ Target = ayusos-branding
 [Action]
 Description = Aplicando el fondo de la revisión de AyusOS en compilación
 When = PostTransaction
-Exec = /bin/sh -ec "cd /usr/local/share/ayusos-installed-overlay && cp -a --parents usr/local/share/wallpapers/Next usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade usr/local/bin/ayusos-wallpaper usr/share/ayusos/plasma-profile usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop /"
+Exec = /bin/sh -ec "cd /usr/local/share/ayusos-installed-overlay && cp -a --parents usr/local/share/wallpapers/Next usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade usr/local/bin/ayusos-wallpaper usr/share/ayusos/plasma-profile usr/share/plasma/look-and-feel/org.ayusos.rolling.desktop /; python3 /usr/local/lib/ayusos/fresh-desktop.py --live"

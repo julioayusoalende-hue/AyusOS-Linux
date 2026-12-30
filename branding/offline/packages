@@ -8,6 +8,7 @@ awesome-terminal-fonts
 ayusos-apps
 ayusos-branding
 ayusos-control-center
+ayusos-icons
 base
 base-devel
 bash-completion
@@ -56,6 +57,7 @@ filelight
 firefox
 firefox-i18n-es-es
 firewalld
+flatpak
 fwupd
 ghostty
 gimp
@@ -111,6 +113,7 @@ os-prober
 pacman-contrib
 papirus-icon-theme
 partitionmanager
+paru
 pavucontrol
 perl
 phonon-qt6-vlc
