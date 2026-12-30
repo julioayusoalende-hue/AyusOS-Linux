@@ -318,6 +318,18 @@ function test_calamares_failed() {
     qt_send_key_combo "spc"
     qt_wait_for_seconds 2
     qt_screenshot_ppm "$FUNCNAME"
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "ghostty -e bash --norc"
+    qt_wait_for_seconds 4
+    qt_send_string_return 'curl -fsS http://10.0.2.2:8071/diag -o /tmp/diag.sh'
+    qt_wait_for_seconds 2
+    qt_send_string_return 'bash /tmp/diag.sh'
+    for i in {1..20}; do
+        if test -s "$PROOF_DIR/installer.log"; then break; fi
+        qt_wait_for_seconds 2
+    done
+    qt_screenshot_ppm "$FUNCNAME"
 }
 
 function test_power_off_vm() {
