@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import yaml
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -110,6 +111,45 @@ class BuildContractTests(unittest.TestCase):
         self.assertFalse((LIVE/"usr/local/bin/arch-update").exists())
         self.assertFalse((LIVE/"usr/local/lib/arch-update/arch-update-tray").exists())
 
+class OfflineRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.offline = module("offline_recovery25", LIVE/"usr/lib/calamares/modules/ayusosoffline/main.py")
+    def test_exact_firmware_and_filesystem_selection(self):
+        for fs in ("ext4","btrfs"):
+            for firmware in ("bios","efi"):
+                selected = self.offline.deferred_packages(fs,firmware)
+                name = "cachyos-recovery" if firmware=="efi" else "cachyos-recovery-legacy"
+                other = "cachyos-recovery-legacy" if firmware=="efi" else "cachyos-recovery"
+                self.assertIn(name,selected)
+                self.assertNotIn(other,selected)
+                self.assertEqual("cachyos-snapper-support" in selected,fs=="btrfs")
+        with self.assertRaises(ValueError):
+            self.offline.deferred_packages("ext4","unknown")
+    def test_four_profiles_fail_closed_if_recovery_archive_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)
+            (d/"pkg").mkdir()
+            (d/"db/sync").mkdir(parents=True)
+            (d/"packages").write_text("base\n")
+            (d/"btrfs").write_text("snapper\n")
+            names={"base","snapper","cachyos-snapper-support","cachyos-recovery-legacy","cachyos-recovery"}
+            for name in names:
+                (d/"pkg"/(name+"-1-1-any.pkg.tar.zst")).touch()
+            plans=[]
+            def resolve(cmd,packages):
+                plans.append(tuple(packages))
+                return [p+"-1-1-any.pkg.tar.zst" for p in packages]
+            with mock.patch.object(self.offline.sp,"run"), mock.patch.object(self.offline,"archive_plan",side_effect=resolve):
+                self.offline.check(d)
+                self.assertEqual(len(plans),4)
+                (d/"pkg/cachyos-recovery-1-1-any.pkg.tar.zst").unlink()
+                with self.assertRaisesRegex(ValueError,"cachyos-recovery"):
+                    self.offline.check(d)
+    def test_archive_plan_rejects_non_cache_path(self):
+        with mock.patch.object(self.offline.sp,"check_output",return_value="../../foreign.pkg.tar.zst\n"):
+            with self.assertRaises(ValueError):
+                self.offline.archive_plan(["pacman"],["base"])
+
 @unittest.skipUnless(os.environ.get("AYUSOS_CALAMARES_NEXT_ROOT"),"official extracted package not supplied")
 class ExactUpstreamTests(unittest.TestCase):
     def test_actual_next_storage_and_module_anchors(self):
@@ -158,6 +198,11 @@ class ExactUpstreamTests(unittest.TestCase):
             self.assertEqual([x["id"] for x in loaders["items"]],["grub"])
             part=yaml.safe_load((d/"modules/partition.conf").read_text())
             self.assertEqual(part["availableFileSystemTypes"],["btrfs","ext4"])
+        post=(actual/"etc/calamares/scripts/bootloader-post-setup").read_text()
+        self.assertIn('pacman -S --noconfirm --needed cachyos-recovery\n',post)
+        self.assertIn('pacman -S --noconfirm --needed cachyos-recovery-legacy\n',post)
+        self.assertIn('pacman -S --noconfirm --needed cachyos-snapper-support\n',post)
+        self.assertIn('/sys/firmware/efi/efivars',post)
         main=(actual/"usr/lib/calamares/modules/mount/main.py").read_text()
         self.assertIn('subprocess.check_call(["umount", "-v", root_mount_point])',main)
         strap=(actual/"usr/lib/calamares/modules/pacstrap/main.py").read_text()

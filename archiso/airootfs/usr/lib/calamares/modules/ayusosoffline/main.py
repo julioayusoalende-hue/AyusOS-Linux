@@ -1,6 +1,7 @@
 """Install the offline GRUB/KDE profile using only the ISO's signed package cache."""
 from pathlib import Path
 import shutil
+import re
 import subprocess as sp
 import sys
 import tempfile
@@ -17,6 +18,25 @@ def packages(media, fs):
     return names
 
 
+def deferred_packages(fs, firmware):
+    """Match the exact pinned Next bootloader-post-setup package requests."""
+    if fs not in ('ext4', 'btrfs') or firmware not in ('bios', 'efi'):
+        raise ValueError('Perfil local de recuperación no válido.')
+    names = ['cachyos-recovery' if firmware == 'efi' else 'cachyos-recovery-legacy']
+    if fs == 'btrfs':
+        names.append('cachyos-snapper-support')
+    return names
+
+
+def archive_plan(cmd, names):
+    plan = sp.check_output(cmd + ['--noconfirm', '-Sp', '--print-format', '%f', *names],
+                           text=True).splitlines()
+    for archive in plan:
+        if not re.fullmatch(r'[A-Za-z0-9._+:-]+\.pkg\.tar\.zst', archive):
+            raise ValueError('Archivo de paquete no válido: ' + archive)
+    return plan
+
+
 def check(media):
     sp.run(['sha256sum', '--check', '--strict', '--quiet', 'SHA256SUMS'], cwd=media, check=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -24,15 +44,18 @@ def check(media):
         (db/'local').mkdir()
         shutil.copytree(media/'db/sync', db/'sync')
         for fs in ('ext4', 'btrfs'):
-            # Ask libalpm to resolve the actual transaction before writing partitions.
-            cmd = ['pacman', '--config', media/'local.conf', '--dbpath', db,
-                   '--cachedir', media/'pkg', '--noconfirm', '-Sp', '--print-format', '%f']
-            plan = sp.check_output(cmd + packages(media, fs), text=True).splitlines()
-            if not plan:
-                raise ValueError('El perfil local está vacío.')
-            for archive in plan:
-                if not (media/'pkg'/archive).is_file():
-                    raise ValueError('Paquete ausente en la ISO: ' + archive)
+            for firmware in ('bios', 'efi'):
+                # Resolve every mutually exclusive firmware-specific closure
+                # from the signed index before Calamares writes partitions.
+                cmd = ['pacman', '--config', media/'local.conf', '--dbpath', db,
+                       '--cachedir', media/'pkg']
+                plan = archive_plan(cmd, packages(media, fs) + deferred_packages(fs, firmware))
+                if not plan:
+                    raise ValueError('El perfil local está vacío.')
+                for archive in plan:
+                    if not (media/'pkg'/archive).is_file():
+                        raise ValueError('Paquete ausente en la ISO: ' + archive)
+                print(f'OFFLINE_CLOSURE_PASS {fs}/{firmware} {len(plan)} archivos')
 
 
 def install(root, media, loader):
@@ -51,6 +74,21 @@ def install(root, media, loader):
     sp.run(['pacman', '--root',root, '--config',media/'local.conf',
             '--cachedir',cache, '--cachedir',media/'pkg', '--noconfirm', '-S',
             *selected], check=True)
+    # Next installs firmware recovery and (for Btrfs) snapper support AFTER
+    # bootloader setup. Keep its tested order: stage only those signed
+    # packages/dependencies in the target cache, not the entire ISO cache.
+    firmware = 'efi' if Path('/sys/firmware/efi/efivars').is_dir() else 'bios'
+    cmd = ['pacman', '--root', root, '--config', media/'local.conf',
+           '--cachedir', media/'pkg', '--needed']
+    for archive in archive_plan(cmd, deferred_packages(fs, firmware)):
+        source = media/'pkg'/archive
+        if not source.is_file():
+            raise ValueError('Recuperación sin conexión incompleta: ' + archive)
+        shutil.copy2(source, cache/archive)
+        signature = media/'pkg'/(archive + '.sig')
+        if signature.is_file():
+            shutil.copy2(signature, cache/signature.name)
+        print('OFFLINE_BOOT_RECOVERY_CACHED', firmware, archive)
     for name in ('etc/default/grub','etc/mkinitcpio.conf','etc/calamares/scripts/dmcheck',
                  'etc/calamares/scripts/bootloader-post-setup','etc/calamares/scripts/shell-setup'):
         (root/name).parent.mkdir(parents=True,exist_ok=True)
@@ -74,4 +112,8 @@ def run():
 
 
 if __name__ == '__main__':
-    check(Path(sys.argv[1]).resolve() if len(sys.argv)>1 else MEDIA)
+    if len(sys.argv) == 5 and sys.argv[1] == '--selection':
+        media = Path(sys.argv[2]).resolve()
+        print('\n'.join(packages(media, sys.argv[3]) + deferred_packages(sys.argv[3], sys.argv[4])))
+    else:
+        check(Path(sys.argv[1]).resolve() if len(sys.argv)>1 else MEDIA)
