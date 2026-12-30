@@ -13,3 +13,6 @@
 
 /* Equal footing for both stable editions. */
 .download-intro{margin-bottom:26px}.download-intro h2{margin-bottom:12px}.download-intro p:not(.eyebrow){max-width:70ch}.download-editions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch}.download-card{align-content:start;min-width:0}.download-card .note{font-size:.87rem;color:var(--muted);line-height:1.55}.debian-download{border-color:#a66d80}.debian-download .version-mark{color:#f8adbf}.debian-update{margin-top:16px;border-color:#805361}.download-editions .download-links{flex-wrap:wrap}.download-editions .btn{white-space:normal;text-align:center}.requirements p strong{color:var(--text)}@media(max-width:760px){.download-editions{grid-template-columns:minmax(0,1fr);gap:16px}.download-intro{margin-bottom:18px}}
+
+/* NixOS: experimental edition, distinct from stable releases */
+.nixos-edition{grid-column:1/-1;background:linear-gradient(115deg,#112a2a,#111b24);border-color:#496b73}.nix-testing{color:#edce82!important}.nix-hero{margin:12px 0 0}.nixos-download{margin-top:22px;border-color:#496b73;background:#11262a}.nixos-download .btn{white-space:normal;text-align:center}
