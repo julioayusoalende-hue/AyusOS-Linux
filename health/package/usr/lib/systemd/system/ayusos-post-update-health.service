@@ -1,0 +1,15 @@
+[Unit]
+Description=Comprobar salud de AyusOS tras cambios de APT
+ConditionPathExists=/etc/ayusos-release
+ConditionPathExists=/var/lib/ayusos-health/pending.json
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/ayusos-health/health.py check
+TimeoutStartSec=180
+Nice=10
+MemoryMax=512M
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes

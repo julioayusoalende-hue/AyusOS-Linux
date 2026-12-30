@@ -1,0 +1,4 @@
+# Extensión adicional solo en la lista predeterminada de GNOME.
+# Las listas de extensiones elegidas por cada usuario conservan precedencia.
+[org/gnome/shell]
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'blur-my-shell@aunetx', 'caffeine@patapon.info', 'clipboard-indicator@tudmotu.com', 'dash-to-dock@micxgx.gmail.com', 'places-menu@gnome-shell-extensions.gcampax.github.com', 'tilingshell@ferrarodomenico.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'animation-speed@ayusos-linux']

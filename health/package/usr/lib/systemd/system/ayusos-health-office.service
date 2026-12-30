@@ -1,0 +1,25 @@
+[Unit]
+Description=Prueba aislada de LibreOffice tras actualización
+ConditionPathExists=/etc/ayusos-release
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/ayusos-health/office-smoke.py
+TimeoutStartSec=85
+DynamicUser=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/dbus -/run/user -/run/systemd/private
+UMask=0077
+MemoryMax=768M
+Nice=10

@@ -1,0 +1,118 @@
+#!/usr/bin/python3
+"""Migrate ONLY the exact factory Debian Fastfetch default; never touch homes."""
+import hashlib
+import os
+from pathlib import Path
+import secrets
+import stat
+import sys
+
+OLD_CONFIG_SHA256 = 'ce63cde6cdf2de531ab7f651a8ee6eee16aa48f8487f919e99e9085f905d3282'
+STOCK_LOGO_SHA256 = 'e5faa8e34f2457b5a695ef68cad7e2745dd1a4eb32db0954738a555d6000306d'
+MAX_BYTES = 64 * 1024
+DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def trusted_directory(root, relative, uid):
+    fd = os.open(root, DIR_FLAGS)
+    try:
+        for part in Path(relative).parts:
+            info = os.fstat(fd)
+            if info.st_uid != uid or info.st_mode & 0o022:
+                raise ValueError('untrusted parent')
+            child = os.open(part, DIR_FLAGS, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        info = os.fstat(fd)
+        if info.st_uid != uid or info.st_mode & 0o022:
+            raise ValueError('untrusted destination')
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def read_regular(fd, name, uid):
+    child = os.open(name, FILE_FLAGS, dir_fd=fd)
+    try:
+        info = os.fstat(child)
+        if not (stat.S_ISREG(info.st_mode) and info.st_uid == uid and info.st_nlink == 1
+                and not info.st_mode & 0o022 and 0 < info.st_size <= MAX_BYTES):
+            raise ValueError('untrusted file')
+        with os.fdopen(os.dup(child), 'rb') as stream:
+            data = stream.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError('oversized file')
+        return data, info
+    finally:
+        os.close(child)
+
+
+def same_inode(left, right):
+    return all(getattr(left, attr) == getattr(right, attr) for attr in
+               ('st_dev', 'st_ino', 'st_uid', 'st_gid', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+
+
+def migrate(root=Path('/'), uid=0):
+    """Return changed/already/preserved. Refuse missing/custom/linked defaults."""
+    target = source = None
+    temporary = None
+    try:
+        target = trusted_directory(root, 'etc/xdg/fastfetch', uid)
+        source = trusted_directory(root, 'usr/share/ayusos/fastfetch', uid)
+        current, current_info = read_regular(target, 'config.jsonc', uid)
+        candidate, _ = read_regular(source, 'config-2.5.jsonc', uid)
+        if current == candidate:
+            return 'already'
+        if digest(current) != OLD_CONFIG_SHA256:
+            return 'preserved'
+        logo, _ = read_regular(source, 'ayusos.txt', uid)
+        if digest(logo) != STOCK_LOGO_SHA256:
+            return 'preserved'
+        temporary = '.ayusos-fastfetch-' + secrets.token_hex(12)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     stat.S_IMODE(current_info.st_mode), dir_fd=target)
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(candidate)
+            stream.flush()
+            os.fchmod(stream.fileno(), stat.S_IMODE(current_info.st_mode))
+            if os.geteuid() == 0:
+                os.fchown(stream.fileno(), current_info.st_uid, current_info.st_gid)
+            os.fsync(stream.fileno())
+        # Do not replace if an administrator changed the file after the read.
+        last, last_info = read_regular(target, 'config.jsonc', uid)
+        if digest(last) != OLD_CONFIG_SHA256 or not same_inode(current_info, last_info):
+            return 'preserved'
+        os.replace(temporary, 'config.jsonc', src_dir_fd=target, dst_dir_fd=target)
+        temporary = None
+        os.fsync(target)
+        return 'changed'
+    except (OSError, ValueError):
+        # A missing/modified/linked/inaccessible default is not an invitation
+        # to create or overwrite it. The standalone new template still exists.
+        return 'preserved'
+    finally:
+        if temporary is not None and target is not None:
+            try:
+                os.unlink(temporary, dir_fd=target)
+            except OSError:
+                pass
+        if source is not None:
+            os.close(source)
+        if target is not None:
+            os.close(target)
+
+
+if __name__ == '__main__':
+    if os.geteuid() != 0:
+        sys.exit('La migración de valores del sistema requiere administrador.')
+    status = migrate()
+    if status == 'changed':
+        print('AyusOS: plantilla Fastfetch original actualizada.')
+    elif status == 'preserved':
+        print('AyusOS: se conserva la configuración Fastfetch existente o ausente. Plantilla nueva disponible en /usr/share/ayusos/fastfetch/config-2.5.jsonc.')

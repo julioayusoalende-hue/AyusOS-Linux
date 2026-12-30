@@ -1,0 +1,3 @@
+// Diagnostic only. Existing 80ayusos-timeshift keeps its independent gate.
+DPkg::Pre-Invoke { "/usr/bin/timeout 15s /usr/bin/python3 -I /usr/lib/ayusos-health/health.py pre || true"; };
+DPkg::Post-Invoke { "/usr/bin/timeout 5s /usr/bin/systemctl --no-block start ayusos-post-update-health.service >/dev/null 2>&1 || true"; };

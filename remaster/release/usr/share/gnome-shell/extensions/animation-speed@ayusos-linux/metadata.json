@@ -1,0 +1,9 @@
+{
+  "uuid": "animation-speed@ayusos-linux",
+  "name": "AyusOS · Animaciones",
+  "description": "Duración configurable de las animaciones de GNOME Shell. Respeta las opciones de accesibilidad y otros ajustes de velocidad.",
+  "shell-version": ["48"],
+  "settings-schema": "org.gnome.shell.extensions.ayusos-animation-speed",
+  "url": "https://github.com/julioayusoalende-hue/AyusOS-Linux",
+  "version": 1
+}

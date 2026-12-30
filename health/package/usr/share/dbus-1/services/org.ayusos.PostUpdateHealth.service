@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.ayusos.PostUpdateHealth
+Exec=/usr/bin/python3 -I /usr/lib/ayusos-health/notifier.py --gapplication-service

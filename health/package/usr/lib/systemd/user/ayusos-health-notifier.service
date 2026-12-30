@@ -1,0 +1,10 @@
+[Unit]
+Description=Avisar de problemas de salud tras actualizar AyusOS
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionPathExists=/etc/ayusos-release
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/ayusos-health/notifier.py
+TimeoutStartSec=20

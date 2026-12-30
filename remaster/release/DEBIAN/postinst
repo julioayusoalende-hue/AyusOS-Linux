@@ -8,6 +8,8 @@ if [ "$1" = configure ]; then
     ln -sfn ayusos-release /etc/os-release
     # Only repair the exact overwritten registry from the affected 2.0 image.
     /usr/lib/ayusos/reparar-registro-libreoffice
+    # Replace only the verifiable stock system Fastfetch template; preserve custom profiles.
+    /usr/lib/ayusos/actualizar-fastfetch
     dconf update
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true

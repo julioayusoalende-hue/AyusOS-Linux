@@ -27,7 +27,7 @@ class SystemUpdateTests(unittest.TestCase):
     def test_system_update_requires_matching_aio_and_extension(self):
         control = (PACKAGE / "DEBIAN/control").read_text()
         version = re.search(r"^Version: (.+)$", control, re.M)[1]
-        self.assertEqual(version, "2.0.1")
+        self.assertEqual(version, "2.5.0")
         self.assertIn('AYUSOS_VERSION="' + version + '"', (PACKAGE / "etc/ayusos-release").read_text())
         self.assertIn("aio-debian-gui (>= 1:1.6.19)", control)
         self.assertIn("ayusos-control-center (>= 1.6.19)", control)

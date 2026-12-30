@@ -1,0 +1,12 @@
+[Unit]
+Description=Retomar comprobaciones de salud aplazadas por APT o reinicio
+
+[Timer]
+OnBootSec=2min
+OnCalendar=*-*-* *:0/2:00
+Persistent=true
+AccuracySec=30s
+Unit=ayusos-post-update-health.service
+
+[Install]
+WantedBy=timers.target

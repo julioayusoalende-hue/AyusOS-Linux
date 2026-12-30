@@ -1,0 +1,7 @@
+Package: ayusos-post-update-health
+Version: 0.1.0
+Architecture: all
+Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
+Depends: python3, python3-apt, python3-gi, gir1.2-glib-2.0, systemd, aio-debian-gui, ayusos-control-center
+Description: Comprobación automática de salud después de actualizar AyusOS
+ Diagnósticos de solo lectura y avisos de incidencias después de APT.

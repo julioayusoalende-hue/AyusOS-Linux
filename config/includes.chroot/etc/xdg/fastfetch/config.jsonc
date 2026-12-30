@@ -1,77 +1,48 @@
 {
+  "$schema": "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/dev/doc/json_schema.json",
   "logo": {
     "type": "file",
     "source": "/usr/share/ayusos/fastfetch/ayusos.txt",
-    "color": {
-      "1": "red",
-      "2": "white"
-    },
-    "padding": {
-      "left": 1,
-      "right": 4
-    }
+    "color": {"1": "red", "2": "white"},
+    "padding": {"right": 3}
   },
   "display": {
-    "separator": ": ",
-    "color": {
-      "keys": "red"
-    }
+    "separator": "  →  ",
+    "color": { "keys": "red", "title": "red" }
   },
   "modules": [
     "title",
-    "separator",
+    {"type": "custom", "format": "── Sistema ────────────────────"},
+    {"type": "os", "key": "  Distribución"},
+    {"type": "kernel", "key": "  Kernel      "},
+    // La fecha de creación de / depende del sistema de archivos.
     {
-      "type": "os",
-      "key": "Sistema"
+      "type": "command",
+      "key": "  Raíz creada ",
+      "text": "birth=$(stat -c %W / 2>/dev/null) || birth=0; now=$(date +%s); if [ \"$birth\" -gt 0 ] && [ \"$birth\" -le \"$now\" ]; then stamp=$(date -d \"@$birth\" '+%d/%m/%Y') || exit 1; days=$(( (now - birth) / 86400 )); unit=días; if [ \"$days\" -eq 1 ]; then unit=día; fi; printf '%s · %s %s\\n' \"$stamp\" \"$days\" \"$unit\"; else printf '%s\\n' 'Fecha no disponible'; fi"
     },
-    {
-      "type": "host",
-      "key": "Equipo"
-    },
-    {
-      "type": "kernel",
-      "key": "Núcleo"
-    },
-    {
-      "type": "uptime",
-      "key": "Tiempo activo"
-    },
-    {
-      "type": "packages",
-      "key": "Paquetes"
-    },
-    {
-      "type": "shell",
-      "key": "Shell"
-    },
-    {
-      "type": "de",
-      "key": "Escritorio"
-    },
-    {
-      "type": "wm",
-      "key": "Gestor de ventanas"
-    },
-    {
-      "type": "terminal",
-      "key": "Terminal"
-    },
-    {
-      "type": "cpu",
-      "key": "Procesador"
-    },
-    {
-      "type": "gpu",
-      "key": "Gráficos"
-    },
-    {
-      "type": "memory",
-      "key": "Memoria"
-    },
-    {
-      "type": "disk",
-      "key": "Almacenamiento",
-      "folders": "/"
-    }
+    {"type": "uptime", "key": "  En marcha   ", "format": "{?days}{days} d {?}{hours} h {minutes} min"},
+    {"type": "packages", "key": "  Paquetes    "},
+    "break",
+
+    {"type": "custom", "format": "── Escritorio ─────────────────"},
+    {"type": "de", "key": "  Entorno     "},
+    {"type": "wm", "key": "  Gestor      "},
+    {"type": "display", "key": "  Pantalla    "},
+    {"type": "shell", "key": "  Intérprete  "},
+    {"type": "terminal", "key": "  Terminal    "},
+    "break",
+
+    {"type": "custom", "format": "── Hardware ───────────────────"},
+    {"type": "cpu", "key": "  CPU         "},
+    {"type": "gpu", "key": "  GPU         "},
+    {"type": "memory", "key": "  RAM         "},
+    {"type": "disk", "key": "  Disco (/)   ", "folders": "/"},
+    "break",
+
+    {"type": "custom", "format": "── Red ────────────────────────"},
+    {"type": "localip", "key": "  IP local    "},
+    "break",
+    { "type": "colors", "symbol": "circle" }
   ]
 }

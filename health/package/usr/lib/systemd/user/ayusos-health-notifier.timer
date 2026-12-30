@@ -1,0 +1,12 @@
+[Unit]
+Description=Recordar resultados de salud pendientes al iniciar sesión
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=2min
+OnCalendar=hourly
+Persistent=true
+Unit=ayusos-health-notifier.service
+
+[Install]
+WantedBy=graphical-session.target

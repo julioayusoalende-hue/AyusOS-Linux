@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+if [ "$1" = configure ]; then
+    install -d -o root -g root -m 0755 /var/lib/ayusos-health
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || true
+        # Respect an administrator's service override on package upgrades.
+        if [ -z "${2:-}" ]; then
+            systemctl enable --now ayusos-post-update-health.timer >/dev/null 2>&1 || true
+        fi
+    elif [ -z "${2:-}" ]; then
+        systemctl enable ayusos-post-update-health.timer >/dev/null 2>&1 || true
+    fi
+    if [ -z "${2:-}" ]; then
+        systemctl --global enable ayusos-health-notifier.path ayusos-health-notifier.timer >/dev/null 2>&1 || true
+    fi
+fi
+exit 0

@@ -1,0 +1,80 @@
+#!/bin/bash
+set -Eeuo pipefail
+base=http://10.0.2.2:8765
+logfile=$(mktemp)
+work=$(mktemp -d)
+exec 3>&1
+exec >"$logfile" 2>&1
+finish() {
+ rc=$?;trap - EXIT
+ echo "AYUS_TEST_EXIT=$rc"
+ curl -fsS --retry 3 -X POST --data-binary @"$logfile" "$base/upgrade/$rc" || true
+ [[ "$rc" = 0 ]] && rm -rf -- "$work"
+ echo "AYUS_TEST_EXIT=$rc" >&3
+ exit "$rc"
+}
+trap finish EXIT
+set -x
+test "$(id -un)" = ayuslab
+case "$(systemd-detect-virt)" in kvm|qemu) ;; *) exit 2 ;; esac
+! grep -qw boot=live /proc/cmdline
+test ! -d /run/live/medium
+test "$XDG_SESSION_TYPE" = wayland
+gnome-shell --version | grep -Fx 'GNOME Shell 48.7'
+root() { printf '%s\n' ayuslab2026 | sudo -S -- "$@"; }
+for p in ayusos-release=2.0.1 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0 ayusos-control-center=2.0.0; do
+ test "$(dpkg-query -W -f='${Version}' "${p%=*}")" = "${p#*=}"
+done
+root install -d -m 0755 /var/lib/ayusos
+root sh -c 'printf "%s\n" "$1" > /var/lib/ayusos/onboarding-uid' sh "$(id -u)"
+root touch /var/lib/ayusos/onboarding-done
+root systemctl stop ayusos-onboarding.service ayusos-aio-inicial.service
+PYTHONPATH=/usr/lib/aio-debian-gui/extensions:/usr/lib/aio-debian-gui /usr/bin/python3 - <<'PY'
+from ayusos.aio_core.ayusos_config import mark_onboarding_done,is_onboarding_completed
+assert mark_onboarding_done("2.0.1")
+assert is_onboarding_completed()
+from gi.repository import Gio
+s=Gio.Settings.new("org.gnome.shell")
+assert len(s.get_strv("enabled-extensions"))==8
+assert s.get_user_value("enabled-extensions") is None
+PY
+root useradd -m ayuscustom
+custom() { root runuser -u ayuscustom -- env HOME=/home/ayuscustom XDG_CONFIG_HOME=/home/ayuscustom/.config dbus-run-session -- "$@"; }
+custom dconf write /org/gnome/shell/enabled-extensions "['dash-to-dock@micxgx.gmail.com']"
+custom dconf write /org/gnome/desktop/interface/enable-animations false
+custom dconf write /org/gnome/shell/extensions/ayusos-animation-speed/duration-factor 0.75
+custom mkdir -p /home/ayuscustom/.config/fastfetch
+custom sh -c 'printf "{}\n" > /home/ayuscustom/.config/fastfetch/config.jsonc'
+root sha256sum /home/ayuscustom/.config/dconf/user /home/ayuscustom/.config/fastfetch/config.jsonc > "$work/custom.sha"
+boot=$(cat /proc/sys/kernel/random/boot_id)
+curl -fsS "$base/release.deb" -o "$work/ayusos-release_2.5.0_all.deb"
+curl -fsS "$base/health-candidate.deb" -o "$work/ayusos-post-update-health_0.1.0_all.deb"
+curl -fsS "$base/checksums" -o "$work/SHA256SUMS"
+(cd "$work"; sha256sum -c SHA256SUMS)
+chmod 755 "$work"
+root apt-get -s --no-remove install "$work/"*.deb | tee "$work/plan"
+test "$(grep -c '^Inst ' "$work/plan")" = 2
+! grep -q '^Remv ' "$work/plan"
+grep '^Inst ayusos-release ' "$work/plan"
+grep '^Inst ayusos-post-update-health ' "$work/plan"
+root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-download --no-remove install "$work/"*.deb
+for p in ayusos-release=2.5.0 ayusos-post-update-health=0.1.0 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0 ayusos-control-center=2.0.0; do
+ test "$(dpkg-query -W -f='${Version}' "${p%=*}")" = "${p#*=}"
+done
+grep -Fx 'AYUSOS_VERSION="2.5.0"' /etc/os-release
+root sha256sum -c "$work/custom.sha"
+test "$(custom gsettings get org.gnome.shell enabled-extensions)" = "['dash-to-dock@micxgx.gmail.com']"
+test "$(custom gsettings get org.gnome.desktop.interface enable-animations)" = false
+test "$(custom gsettings get org.gnome.shell.extensions.ayusos-animation-speed duration-factor)" = 0.75
+test "$(gsettings get org.gnome.shell.extensions.ayusos-animation-speed duration-factor)" = 0.5
+test -z "$(root dpkg --audit)"
+test "$boot" = "$(cat /proc/sys/kernel/random/boot_id)"
+# Do not install the probe outside this disposable guest.
+probe=/usr/share/gnome-shell/extensions/ayusos-animation-probe@tests
+root install -d -m 755 "$probe"
+for name in extension.js metadata.json; do
+ case "$name" in extension.js) endpoint=probe.js;; *) endpoint=probe.json;; esac
+ curl -fsS "$base/$endpoint" -o "$work/$name"
+ root install -m 644 "$work/$name" "$probe/$name"
+done
+echo REAL_INTEGRATED_APT_UPGRADE_PASS

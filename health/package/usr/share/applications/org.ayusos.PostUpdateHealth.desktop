@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Salud después de actualizar AyusOS
+Comment=Avisos de comprobaciones de salud posteriores a APT
+Exec=/usr/bin/python3 -I /usr/lib/ayusos-health/notifier.py
+Icon=ayusos-control-center
+NoDisplay=true
+DBusActivatable=true
+X-GNOME-UsesNotifications=true
+OnlyShowIn=GNOME;
+Terminal=false

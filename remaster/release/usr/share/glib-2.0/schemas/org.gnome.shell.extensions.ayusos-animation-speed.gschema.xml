@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ayusos-animation-speed" path="/org/gnome/shell/extensions/ayusos-animation-speed/">
+    <key name="duration-factor" type="d">
+      <range min="0.25" max="2.0"/>
+      <default>0.5</default>
+      <summary>Factor de duración de las animaciones de GNOME Shell</summary>
+      <description>0.5 reduce a la mitad la duración normal; 1.0 conserva la duración de GNOME. No modifica la preferencia de accesibilidad enable-animations.</description>
+    </key>
+  </schema>
+</schemalist>

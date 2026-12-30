@@ -1,0 +1,10 @@
+[Unit]
+Description=Detectar el resultado de salud de AyusOS
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=/var/lib/ayusos-health
+Unit=ayusos-health-notifier.service
+
+[Install]
+WantedBy=graphical-session.target

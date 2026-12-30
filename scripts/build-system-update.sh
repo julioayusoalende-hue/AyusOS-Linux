@@ -11,7 +11,7 @@ find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
 chmod 755 "$stage/DEBIAN/postinst" "$stage/DEBIAN/prerm" \
     "$stage/usr/lib/ayusos/actualizar" "$stage/usr/lib/ayusos/actualizar-terminal" \
-    "$stage/usr/lib/ayusos/reparar-registro-libreoffice"
+    "$stage/usr/lib/ayusos/reparar-registro-libreoffice" "$stage/usr/lib/ayusos/actualizar-fastfetch"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}"
 find "$stage" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 mkdir -p dist
