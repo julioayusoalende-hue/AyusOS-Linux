@@ -1,11 +1,11 @@
 name: Guided mirror repair Software 0.1.4 / CC13 · installed Plasma Wayland
 on:
   push:
-    branches: [ci/guided-mirror-plasma-014-cc13]
+    branches: [ci/guided-mirror-plasma-014-cc13-v2]
 permissions:
   contents: read
   actions: read
-concurrency: guided-mirror-plasma-014-cc13
+concurrency: guided-mirror-plasma-014-cc13-v2
 jobs:
   install:
     runs-on: ubuntu-24.04
@@ -49,7 +49,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           api=https://api.github.com/repos/julioayusoalende-hue
-          for pair in 'AyusOS-Rolling 52824036116 e67a31947f16c26fb2063be0c8e9b6964c817f79' 'AyusOS-Software 52822167338 5272b3c497d7f09699cd7e7cb613e7439042f30f'; do
+          for pair in 'AyusOS-Rolling 52827592867 8788034b2b9cd2b401a7c926e1284b72a2a19fa3' 'AyusOS-Software 52822167338 5272b3c497d7f09699cd7e7cb613e7439042f30f'; do
             read -r repo run head <<<"$pair"
             for i in {1..100}; do
               curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/$repo/actions/runs/$run" >package-run.json
@@ -62,18 +62,18 @@ jobs:
               sleep 30
             done
           done
-          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/AyusOS-Rolling/actions/runs/52824036116/artifacts" >package-artifacts.json
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/AyusOS-Rolling/actions/runs/52827592867/artifacts" >package-artifacts.json
           jq -ec '[.artifacts[] | select(.name=="ayusos-paquetes-verificados" and .expired==false)] | select(length==1) | .[0]' package-artifacts.json >artifact.json
           id=$(jq -er .id artifact.json); digest=$(jq -er .digest artifact.json)
           [[ $id =~ ^[0-9]+$ && $digest =~ ^sha256:[a-f0-9]{64}$ ]]
-          jq -e '.workflow_run.id==52824036116 and .workflow_run.head_sha=="e67a31947f16c26fb2063be0c8e9b6964c817f79"' artifact.json >/dev/null
+          jq -e '.workflow_run.id==52827592867 and .workflow_run.head_sha=="8788034b2b9cd2b401a7c926e1284b72a2a19fa3"' artifact.json >/dev/null
           printf 'id=%s\ndigest=%s\n' "$id" "$digest" >>"$GITHUB_OUTPUT"
           echo "CANDIDATE_ARTIFACT_METADATA $id $digest"
       - uses: actions/download-artifact@v4
         with:
           repository: julioayusoalende-hue/AyusOS-Rolling
           github-token: ${{ github.token }}
-          run-id: 52824036116
+          run-id: 52827592867
           artifact-ids: ${{ steps.artifact.outputs.id }}
           merge-multiple: true
           path: candidate-all
