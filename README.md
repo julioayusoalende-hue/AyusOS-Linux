@@ -16,9 +16,9 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 [SourceForge · SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/AyusOS-Linux-2.0.1-amd64-2b4c92fc38f896c7.iso.sha256) · [Verificación de la ISO completa](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52042348203). [Verificación completa de Internet Archive](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52054611254).
 
-[Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling) · [Edición NixOS RC1 TESTING](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/RC1-TESTING)
+[Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling) · [Edición NixOS RC2 TESTING](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/RC2-TESTING)
 
-**Novedad:** AyusOS NixOS RC1 está disponible como candidata de pruebas con KDE Plasma y Xfce. No sustituye a Debian 2.0.1 ni a Rolling 2.0, que siguen siendo las ediciones estables.
+**Novedad:** AyusOS NixOS RC2 está disponible como candidata de pruebas con KDE Plasma y Xfce, tras superar 31 pruebas de las dos ISO definitivas. [RC1 histórica](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/RC1-TESTING). No sustituye a Debian 2.0.1 ni a Rolling 2.0, que siguen siendo las ediciones estables.
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian)
 
