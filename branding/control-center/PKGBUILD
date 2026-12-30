@@ -1,6 +1,6 @@
 pkgname=ayusos-control-center
 pkgver=1.0.0
-pkgrel=12
+pkgrel=13
 pkgdesc='Centro de control de AyusOS Rolling para Plasma'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -41,6 +41,7 @@ check() {
     done
     desktop-file-validate org.ayusos.controlcenter.desktop
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ./ayusos-control-center --self-test
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ./ayusos-control-center --repair-official-mirrors --self-test
 }
 
 package() {
@@ -53,11 +54,11 @@ package() {
     install -Dm644 org.ayusos.controlcenter.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 ayusos-control-center.menu -t "$pkgdir/etc/xdg/menus/applications-merged/"
 }
-sha256sums=('d66b2837480f57bce09ddba93696bed8d5594d27c33ac079434aba660c56c806'
-            'da52deaab7d6fbb8b2bda72a10419ea87bed98ff51bfce1c1d934ed74956432b'
-            'd560e2800a2db5b6a2740ba9847226928940925396478ce3888872776269bd3d'
-            '58934d65e028da75d40d918f2360fa0b455c587d0121c91ef2b984051a61eda8'
-            'c00df3be1e138aa089c03e02c11f845c6cd73ba2697d42ae29b125bba1f28d7b'
+sha256sums=('515b745a1bd7025cff11cc74dc2bf13ebf41c610abdeca158bc3445a1988b78b'
+            '8369d1b79a393a523950444672b5c77eca4eeafdf83628d0ae5e96505608a85f'
+            '7696567f1fcc497cc5d94f646e876f7125626e80f69963e73074bbffcbace01e'
+            '24cc72500d12d39c9243cbf2968eb1a573d35ac5a7169d0ab34dea33df20794d'
+            '577fef71dd675fdc78644d9c6f85250baff7a39285e2aa891b539a1f4964afb5'
             'be3b510ea1b4a94b4e72801a948442e74e13353d9b05babdf4510a5222702d6e'
             '07975ccce42c2bac5feb44e64fb57de3bf9b4c459ee0c3fe123bba02df7d4cc1'
             'da57f4ec1fb46f2ac5e93becee74199d3c8d10447a1e38c4462d4572cde6a76f'

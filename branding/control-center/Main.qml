@@ -35,16 +35,19 @@ C.ApplicationWindow {
         width: Math.min(720,win.width-24)
         height: Math.min(595,win.height-24)
         modal: true
-        title: "Configuración pendiente"
-        standardButtons: C.Dialog.Close
+        title: mirrorsMode ? "Servidores oficiales" : "Configuración pendiente"
+        property bool mirrorsMode: false
+        standardButtons: mirrorsMode && backend.reviewing ? C.Dialog.NoButton : C.Dialog.Close
+        closePolicy: mirrorsMode && backend.reviewing ? C.Popup.NoAutoClose : C.Popup.CloseOnEscape
         property var selected: ({})
-        onOpened: { failure.visible=false; backend.reviewConfig() }
+        onOpened: { failure.visible=false; backend.reviewConfig(mirrorsMode ? "--mirrors" : "") }
+        onClosed: mirrorsMode=false
         contentItem: ColumnLayout {
             spacing: 9
             C.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Tu configuración sigue activa. Revisa cada propuesta o cierra para decidir más tarde."
+                text: reviews.mirrorsMode ? "Añade una alternativa oficial solo si se verifica. No se modificarán tus preferencias ni se instalarán paquetes." : "Tu configuración sigue activa. Revisa cada propuesta o cierra para decidir más tarde."
             }
             C.Label {
                 Layout.fillWidth: true
@@ -53,6 +56,7 @@ C.ApplicationWindow {
                 text: backend.configuration.note || ""
             }
             ListView {
+                id: reviewList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -66,7 +70,7 @@ C.ApplicationWindow {
                         Layout.fillWidth: true
                         C.Label {
                             Layout.fillWidth: true
-                            text: modelData.path
+                            text: modelData.path + (modelData.commented ? " · Habilitar servidor comentado" : "")
                             font.bold: true
                             textFormat: Text.PlainText
                             wrapMode: Text.WrapAnywhere
@@ -88,7 +92,7 @@ C.ApplicationWindow {
             }
             C.Label { id: failure; visible: false; text: "No se pudo abrir AyusOS Software." }
             RowLayout {
-                C.Button { text: "Comprobar"; enabled: !backend.reviewing; onClicked: backend.reviewConfig() }
+                C.Button { text: "Comprobar"; enabled: !backend.reviewing; onClicked: backend.reviewConfig(reviews.mirrorsMode ? "--mirrors" : "") }
                 C.Button { text: "Abrir AyusOS Software"; enabled: !backend.reviewing; onClicked: failure.visible = !backend.openSoftware() }
             }
         }
@@ -99,7 +103,8 @@ C.ApplicationWindow {
         width: Math.min(680,win.width-24)
         height: Math.min(500,win.height-24)
         modal: true
-        title: "Revisar propuesta"
+        title: reviews.selected.fallback ? "Comprobar servidores oficiales" : "Revisar propuesta"
+        readonly property bool canArchive: !!reviews.selected.token && !reviews.selected.fallback
         onOpened: { detailsToggle.checked=false; deferReview.forceActiveFocus() }
         contentItem: ColumnLayout {
             C.Label {
@@ -112,18 +117,19 @@ C.ApplicationWindow {
             C.Label {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: (reviews.selected.note || "") + (reviews.selected.token ?
+                text: (reviews.selected.note || "") + (reviews.selected.fallback ? "\n\nSolo se guardará el cambio si una alternativa oficial responde con firmas válidas. Si falla, tus servidores seguirán igual." : reviews.selected.token ?
                     "\n\nSi eliges Conservar y archivar se guardan ambas versiones y se retira la propuesta de la lista. Con esa opción no se aplican cambios. Si tienes dudas, elige Más tarde." :
                     "\n\nTu configuración sigue activa. No se ha podido validar el cambio. AyusOS volverá a comprobarlo en la próxima actualización.")
                 wrapMode: Text.Wrap
             }
             C.Button {
+                id: applyReview
                 visible: !!reviews.selected.repair
                 Layout.fillWidth: true
                 highlighted: true
                 enabled: !backend.reviewing
-                text: "Aplicar solución recomendada"
-                onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
+                text: reviews.selected.commented ? "Habilitar mirror.cachyos.org" : reviews.selected.fallback ? "Añadir alternativa verificada" : "Aplicar solución recomendada"
+                onClicked: { decision.close(); if (reviews.selected.fallback) backend.reviewConfig(reviews.selected.commented ? "--fallback-commented" : "--fallback",reviews.selected.name+":"+reviews.selected.token); else backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
             }
             C.Button { id: detailsToggle; checkable: true; text: checked ? "Ocultar detalles" : "Ver detalles" }
             Item { visible: !detailsToggle.checked; Layout.fillHeight: true }
@@ -137,13 +143,21 @@ C.ApplicationWindow {
                 C.Button { id: deferReview; text: "Más tarde"; onClicked: decision.close() }
                 C.Button {
                     text: "Conservar y archivar"
-                    visible: !!reviews.selected.token
+                    visible: decision.canArchive
                     enabled: !backend.reviewing
                     onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,reviews.selected.token) }
                 }
             }
         }
     }
+    function openMirrorRepair() {
+        if (backend.reviewing || backend.busy) return
+        repos.close()
+        reviews.mirrorsMode = true
+        reviews.open()
+    }
+    readonly property bool mirrorRepairOpen: reviews.mirrorsMode && reviews.visible
+
     function testFilters() {
         category = 3
         if (filtered.length !== 3) return
@@ -153,12 +167,23 @@ C.ApplicationWindow {
         search.text = "xyz987"
         if (filtered.length !== 0) return
         search.clear()
-        passed = filtered.length === 12
+        if (filtered.length !== 12 || reviewList.count !== 0) return
+        reviews.mirrorsMode = true
+        if (reviews.title !== "Servidores oficiales") return
+        reviews.selected = {fallback:true,commented:true,repair:true,token:"test",name:"cachyos-v3-mirrorlist"}
+        if (decision.canArchive || applyReview.text !== "Habilitar mirror.cachyos.org") return
+        reviews.selected = {fallback:true,repair:true,token:"test"}
+        if (decision.canArchive || applyReview.text !== "Añadir alternativa verificada") return
+        reviews.selected = {token:"test"}
+        if (!decision.canArchive) return
+        reviews.selected = ({})
+        reviews.mirrorsMode = false
+        passed = true
     }
 
     Shortcut { sequence: "Ctrl+D"; onActivated: diagnosis.open() }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
-    onClosing: function(event) { if (health.busy || appearance.busy || maintenance.busy || snapshots.busy || backend.busy) event.accepted = false }
+    onClosing: function(event) { if (health.busy || appearance.busy || maintenance.busy || snapshots.busy || backend.busy || (reviews.mirrorsMode && backend.reviewing)) event.accepted = false }
     C.Dialog {
         id: diagnosis
         anchors.centerIn: parent
@@ -839,6 +864,7 @@ C.ApplicationWindow {
                 spacing: 6
                 C.Button { text: "Revisar equipo"; enabled: !backend.busy; onClicked: backend.diagnose(false) }
                 C.Button { text: "Verificar en línea"; enabled: !backend.busy; onClicked: backend.diagnose(true) }
+                C.Button { text: "Reparar servidores oficiales…"; enabled: !backend.busy && !backend.reviewing; onClicked: win.openMirrorRepair() }
                 C.Button { text: "Restaurar AyusOS…"; enabled: backend.repairable && !backend.busy; onClicked: confirmFix.open() }
             }
         }

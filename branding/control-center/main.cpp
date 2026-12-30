@@ -90,7 +90,7 @@ public:
         if(working) return;
         working=true;
         config.clear();
-        config["note"]=path.isEmpty() ? "Comprobando…" : "Esperando autorización y verificando las copias…";
+        config["note"]=path.isEmpty() || path=="--mirrors" ? "Comprobando…" : "Esperando autorización y verificando las copias…";
         emit reviewChanged();
         review.disconnect(this);
         connect(&review,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
@@ -249,12 +249,27 @@ int main(int argc,char **argv){
     engine.rootContext()->setContextProperty("health",&health);
     engine.load(QUrl("qrc:/Main.qml"));
     if(engine.rootObjects().isEmpty()) return 1;
+    // Fixed unprivileged deep link: open the read-only preview only.
+    // The existing guided repair still requires explicit authorization.
+    const bool mirrorLink=app.arguments().contains("--repair-official-mirrors");
+    if(mirrorLink) {
+        const auto argc=app.arguments().size();
+        if(argc!=2 && !(argc==3 && app.arguments().contains("--self-test"))) return 1;
+        QTimer::singleShot(0,&app,[&]{
+            if(!QMetaObject::invokeMethod(engine.rootObjects().first(),"openMirrorRepair")) app.exit(1);
+        });
+    }
     if(app.arguments().contains("--self-test")){
         QTimer::singleShot(1000,&app,[&]{
             auto w=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
             if(w && qEnvironmentVariableIsSet("AYUSOS_PREVIEW")) w->grabWindow().save(qEnvironmentVariable("AYUSOS_PREVIEW"));
             if(!w || center.launch(-1) || center.launch(tools.size()) ||
                 center.items().size()!=12 || center.repo()=="Comprobando…") return app.exit(2);
+            if(mirrorLink) {
+                if(!w->property("mirrorRepairOpen").toBool()) return app.exit(5);
+                qInfo()<<"AYUSOS_MIRROR_DEEP_LINK_PREVIEW_PASS";
+                return app.quit();
+            }
             if(!QMetaObject::invokeMethod(w,"testFilters")) return app.exit(3);
             if(!w->property("passed").toBool()) return app.exit(4);
             qInfo()<<center.stats()<<center.repo();
