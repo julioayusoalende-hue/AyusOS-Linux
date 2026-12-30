@@ -106,6 +106,14 @@ if [[ -f "$config" ]]; then cp -a "$config" "$root/preferences.original"; fi
 if [[ -e /etc/pacman.d/cachyos-v3-mirrorlist.pacnew ]]; then
   auth mv /etc/pacman.d/cachyos-v3-mirrorlist.pacnew "$root/original-v3.pacnew"
 fi
+# Deliberately model a missing system sync DB, not a local inventory loss.
+# Test VM only; save any prior sync files and restore the exact original on exit.
+mkdir "$root/original-sync"
+for f in /var/lib/pacman/sync/cachyos-v3.db /var/lib/pacman/sync/cachyos-v3.db.sig; do
+  if [[ -e "$f" ]]; then auth mv "$f" "$root/original-sync/${f##*/}"; fi
+done
+test ! -e /var/lib/pacman/sync/cachyos-v3.db
+echo REAL_MISSING_SYSTEM_SYNC_DB
 fixture=true
 restore_fixture() {
   if [[ ${fixture:-false} == true ]]; then
@@ -114,6 +122,10 @@ restore_fixture() {
     auth cp -a "$root/original-pacman.conf" /etc/pacman.conf || :
     auth cp -a "$root/original-v3" /etc/pacman.d/cachyos-v3-mirrorlist || :
     auth cp -a "$root/original-hosts" /etc/hosts || :
+    for f in /var/lib/pacman/sync/cachyos-v3.db /var/lib/pacman/sync/cachyos-v3.db.sig; do
+      auth rm -f "$f" || :
+      if [[ -e "$root/original-sync/${f##*/}" ]]; then auth mv "$root/original-sync/${f##*/}" "$f" || :; fi
+    done
     auth rm -f /etc/pacman.d/cachyos-v3-mirrorlist.pacnew || :
     if [[ -e "$root/original-v3.pacnew" ]]; then auth mv "$root/original-v3.pacnew" /etc/pacman.d/cachyos-v3-mirrorlist.pacnew; fi
     if [[ -f "$root/preferences.original" ]]; then cp -a "$root/preferences.original" "$config"; else rm -f "$config"; fi
@@ -253,6 +265,19 @@ fi
 grep -Fxq cachyos-v3 "$root/complete-repos"
 grep -Fxq core "$root/complete-repos"
 grep -Fxq extra "$root/complete-repos"
+test ! -e /var/lib/pacman/sync/cachyos-v3.db
+# Old planner rejected Pacman's benign missing-sync warning. Demonstrate
+# exact local inventory remains readable with the fixed local-only query.
+set +e
+LC_ALL=C /usr/bin/pacman -Q >"$root/ordinary-q.txt" 2>"$root/ordinary-q.err"
+qrc=$?
+set -e
+test "$qrc" = 0
+grep -Fq "database file for 'cachyos-v3' does not exist" "$root/ordinary-q.err"
+LC_ALL=C /usr/bin/pacman --config /dev/null --root / --dbpath /var/lib/pacman --logfile /dev/null -Q >"$root/local-q.txt" 2>"$root/local-q.err"
+test ! -s "$root/local-q.err"
+cmp "$root/ordinary-q.txt" "$root/local-q.txt"
+echo REAL_LOCAL_INVENTORY_SYNC_WARNING_ISOLATED_PASS
 sha256sum /etc/pacman.conf /etc/pacman.d/cachyos-v3-mirrorlist >"$root/repaired.sha256"
 plan_rc=0
 python3 -I /usr/lib/ayusos/software-check.py || plan_rc=$?
@@ -266,9 +291,11 @@ import json,sys
 d=json.load(open(sys.argv[1]));print("COMPLETE_FIXTURE_PLAN",sys.argv[2],d.get("state"),d.get("reason",""),flush=True)
 assert sys.argv[2]=="0" and d["state"]=="ready" and len(d["id"])==64,d
 PY
+test ! -e /var/lib/pacman/sync/cachyos-v3.db
 sha256sum -c "$root/repaired.sha256"
 pacman -Q | sort | cmp - "$root/inventory.before"
 echo REAL_FRESH_CHECK_PLAN_NO_AUTOINSTALL_PASS
+echo REAL_MISSING_INDEX_AFTER_REPAIR_FRESH_PLAN_PASS
 # Remaining negative probes intentionally use the minimal one-repo fixture.
 auth install -m644 "$root/fixture.conf" /etc/pacman.conf
 # Negative custom/ranked/pending and rollback checks on the actual installed backend.
@@ -357,6 +384,8 @@ ALPM
 sha256sum /etc/pacman.conf >"$root/config-before.sha256"
 auth bash "$root/run-alpm-proof" "$root/alpm-lab.sh" "$root/alpm-results" | tee "$root/alpm.log"
 sha256sum -c "$root/config-before.sha256"
+grep -Fxq AYUSOS_MISSING_SYSTEM_SYNC_DB_FRESH_SIGNED_PREVIEW_PASS "$root/alpm.log"
+grep -Fxq AYUSOS_RESOLVED_CUSTOM_DB_AND_LOCAL_READ_FAILURE_PASS "$root/alpm.log"
 grep -Fxq AYUSOS_SAME_SIGNED_PLAN_MIRROR_RECOVERY_PASS "$root/alpm.log"
 grep -Fxq AYUSOS_MIRRORS_EXHAUSTED_PRETRANSACTION_REPORTED "$root/alpm.log"
 grep -Fxq AYUSOS_POST_HOOK_PARTIAL_REPORTED "$root/alpm.log"

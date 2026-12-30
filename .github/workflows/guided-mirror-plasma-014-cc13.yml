@@ -1,11 +1,11 @@
 name: Guided mirror repair Software 0.1.4 / CC13 · installed Plasma Wayland
 on:
   push:
-    branches: [ci/guided-mirror-plasma-014-cc13-v5]
+    branches: [ci/guided-mirror-plasma-014-cc13-v6]
 permissions:
   contents: read
   actions: read
-concurrency: guided-mirror-plasma-014-cc13-v5
+concurrency: guided-mirror-plasma-014-cc13-v6
 jobs:
   install:
     runs-on: ubuntu-24.04
@@ -38,8 +38,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Software
-          ref: 5272b3c497d7f09699cd7e7cb613e7439042f30f
+          ref: 31e98f10da7f3090d6b5e5dd4792c9295fa35933
           path: software
+          fetch-depth: 2
           persist-credentials: false
       - name: Wait for exact scoped candidate and 0.1.4 CI
         id: artifact
@@ -49,7 +50,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           api=https://api.github.com/repos/julioayusoalende-hue
-          for pair in 'AyusOS-Rolling 52827592867 8788034b2b9cd2b401a7c926e1284b72a2a19fa3' 'AyusOS-Software 52822167338 5272b3c497d7f09699cd7e7cb613e7439042f30f'; do
+          for pair in 'AyusOS-Rolling 52845175786 9d78224acb996308f9c16170a5ccfd567e647e0e' 'AyusOS-Software 52844402658 31e98f10da7f3090d6b5e5dd4792c9295fa35933'; do
             read -r repo run head <<<"$pair"
             for i in {1..100}; do
               curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/$repo/actions/runs/$run" >package-run.json
@@ -62,18 +63,18 @@ jobs:
               sleep 30
             done
           done
-          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/AyusOS-Rolling/actions/runs/52827592867/artifacts" >package-artifacts.json
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/AyusOS-Rolling/actions/runs/52845175786/artifacts" >package-artifacts.json
           jq -ec '[.artifacts[] | select(.name=="ayusos-paquetes-verificados" and .expired==false)] | select(length==1) | .[0]' package-artifacts.json >artifact.json
           id=$(jq -er .id artifact.json); digest=$(jq -er .digest artifact.json)
           [[ $id =~ ^[0-9]+$ && $digest =~ ^sha256:[a-f0-9]{64}$ ]]
-          jq -e '.workflow_run.id==52827592867 and .workflow_run.head_sha=="8788034b2b9cd2b401a7c926e1284b72a2a19fa3"' artifact.json >/dev/null
+          jq -e '.workflow_run.id==52845175786 and .workflow_run.head_sha=="9d78224acb996308f9c16170a5ccfd567e647e0e"' artifact.json >/dev/null
           printf 'id=%s\ndigest=%s\n' "$id" "$digest" >>"$GITHUB_OUTPUT"
           echo "CANDIDATE_ARTIFACT_METADATA $id $digest"
       - uses: actions/download-artifact@v4
         with:
           repository: julioayusoalende-hue/AyusOS-Rolling
           github-token: ${{ github.token }}
-          run-id: 52827592867
+          run-id: 52845175786
           artifact-ids: ${{ steps.artifact.outputs.id }}
           merge-multiple: true
           path: candidate-all
@@ -81,9 +82,11 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          test "$(git -C software rev-parse HEAD)" = 5272b3c497d7f09699cd7e7cb613e7439042f30f
-          test "$(git -C software rev-parse HEAD^{tree})" = 632c678b63408e96eca3ab77ccd07007ed260ae2
-          test "$(head -1 candidate-all/input.lock)" = f50b97411017045e4ce82b4b191c4427a9d10465
+          test "$(git -C software rev-parse HEAD)" = 31e98f10da7f3090d6b5e5dd4792c9295fa35933
+          test "$(git -C software rev-parse HEAD^)" = 834321c7cf70277efcacb801f5830805a9855132
+          diff -u <(printf '%s\n' .github/workflows/ayusos-local-inventory-artifact-lab.yml tests/ayus_plan_real_lab.sh) <(git -C software diff --name-only HEAD^ HEAD)
+          test "$(git -C software rev-parse HEAD^1^{tree})" = 8ec3b9ce3e7babcf9d3776eb0a9afadde0ebb3aa
+          test "$(head -1 candidate-all/input.lock)" = da2503eed87ed731ec7359d5eba5f02a768561bf
           test "$(find candidate-all -name '*.pkg.tar.zst' -type f | wc -l)" = 6
           test -z "$(find candidate-all -type l)"
           mkdir payload
@@ -203,6 +206,8 @@ jobs:
           grep -Fx LAB_PASS proof/guest.log
           grep -Fx REAL_PKEXEC_EXPLICIT_CANONICAL_SIGNED_BACKUP_PASS proof/guest.log
           grep -Fx REAL_FRESH_CHECK_PLAN_NO_AUTOINSTALL_PASS proof/guest.log
+          grep -Fx REAL_LOCAL_INVENTORY_SYNC_WARNING_ISOLATED_PASS proof/guest.log
+          grep -Fx REAL_MISSING_INDEX_AFTER_REPAIR_FRESH_PLAN_PASS proof/guest.log
           grep -Fx REAL_VM_INSTALLED_GUIDED_MIRROR_ALPM_PASS proof/guest.log
       - uses: actions/upload-artifact@v4
         if: always()
