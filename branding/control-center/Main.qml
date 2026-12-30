@@ -35,16 +35,18 @@ C.ApplicationWindow {
         width: Math.min(720,win.width-24)
         height: Math.min(595,win.height-24)
         modal: true
-        title: "Configuración pendiente"
+        title: mirrorsMode ? "Servidores oficiales" : "Configuración pendiente"
+        property bool mirrorsMode: false
         standardButtons: C.Dialog.Close
         property var selected: ({})
-        onOpened: { failure.visible=false; backend.reviewConfig() }
+        onOpened: { failure.visible=false; backend.reviewConfig(mirrorsMode ? "--mirrors" : "") }
+        onClosed: mirrorsMode=false
         contentItem: ColumnLayout {
             spacing: 9
             C.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Tu configuración sigue activa. Revisa cada propuesta o cierra para decidir más tarde."
+                text: reviews.mirrorsMode ? "Añade una alternativa oficial solo si se verifica. No se modificarán tus preferencias ni se instalarán paquetes." : "Tu configuración sigue activa. Revisa cada propuesta o cierra para decidir más tarde."
             }
             C.Label {
                 Layout.fillWidth: true
@@ -88,7 +90,7 @@ C.ApplicationWindow {
             }
             C.Label { id: failure; visible: false; text: "No se pudo abrir AyusOS Software." }
             RowLayout {
-                C.Button { text: "Comprobar"; enabled: !backend.reviewing; onClicked: backend.reviewConfig() }
+                C.Button { text: "Comprobar"; enabled: !backend.reviewing; onClicked: backend.reviewConfig(reviews.mirrorsMode ? "--mirrors" : "") }
                 C.Button { text: "Abrir AyusOS Software"; enabled: !backend.reviewing; onClicked: failure.visible = !backend.openSoftware() }
             }
         }
@@ -99,7 +101,7 @@ C.ApplicationWindow {
         width: Math.min(680,win.width-24)
         height: Math.min(500,win.height-24)
         modal: true
-        title: "Revisar propuesta"
+        title: reviews.selected.fallback ? "Comprobar servidores oficiales" : "Revisar propuesta"
         onOpened: { detailsToggle.checked=false; deferReview.forceActiveFocus() }
         contentItem: ColumnLayout {
             C.Label {
@@ -112,7 +114,7 @@ C.ApplicationWindow {
             C.Label {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: (reviews.selected.note || "") + (reviews.selected.token ?
+                text: (reviews.selected.note || "") + (reviews.selected.fallback ? "\n\nSolo se guardará el cambio si una alternativa oficial responde con firmas válidas. Si falla, tus servidores seguirán igual." : reviews.selected.token ?
                     "\n\nSi eliges Conservar y archivar se guardan ambas versiones y se retira la propuesta de la lista. Con esa opción no se aplican cambios. Si tienes dudas, elige Más tarde." :
                     "\n\nTu configuración sigue activa. No se ha podido validar el cambio. AyusOS volverá a comprobarlo en la próxima actualización.")
                 wrapMode: Text.Wrap
@@ -122,8 +124,8 @@ C.ApplicationWindow {
                 Layout.fillWidth: true
                 highlighted: true
                 enabled: !backend.reviewing
-                text: "Aplicar solución recomendada"
-                onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
+                text: reviews.selected.fallback ? "Añadir alternativa verificada" : "Aplicar solución recomendada"
+                onClicked: { decision.close(); if (reviews.selected.fallback) backend.reviewConfig("--fallback",reviews.selected.name+":"+reviews.selected.token); else backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
             }
             C.Button { id: detailsToggle; checkable: true; text: checked ? "Ocultar detalles" : "Ver detalles" }
             Item { visible: !detailsToggle.checked; Layout.fillHeight: true }
@@ -137,7 +139,7 @@ C.ApplicationWindow {
                 C.Button { id: deferReview; text: "Más tarde"; onClicked: decision.close() }
                 C.Button {
                     text: "Conservar y archivar"
-                    visible: !!reviews.selected.token
+                    visible: !!reviews.selected.token && !reviews.selected.fallback
                     enabled: !backend.reviewing
                     onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,reviews.selected.token) }
                 }
@@ -839,6 +841,7 @@ C.ApplicationWindow {
                 spacing: 6
                 C.Button { text: "Revisar equipo"; enabled: !backend.busy; onClicked: backend.diagnose(false) }
                 C.Button { text: "Verificar en línea"; enabled: !backend.busy; onClicked: backend.diagnose(true) }
+                C.Button { text: "Reparar servidores oficiales…"; enabled: !backend.busy && !backend.reviewing; onClicked: { repos.close(); reviews.mirrorsMode=true; reviews.open() } }
                 C.Button { text: "Restaurar AyusOS…"; enabled: backend.repairable && !backend.busy; onClicked: confirmFix.open() }
             }
         }

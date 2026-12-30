@@ -90,7 +90,7 @@ public:
         if(working) return;
         working=true;
         config.clear();
-        config["note"]=path.isEmpty() ? "Comprobando…" : "Esperando autorización y verificando las copias…";
+        config["note"]=path.isEmpty() || path=="--mirrors" ? "Comprobando…" : "Esperando autorización y verificando las copias…";
         emit reviewChanged();
         review.disconnect(this);
         connect(&review,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){

@@ -34,17 +34,23 @@ def download(url,path):
         str(12*LIMIT),'--output',str(path),'--',url)
 
 
-def signature(path,sig,ring):
+def signature(path,sig,ring,*,timestamp=False,strict=False):
     try:
         key=Path('/usr/share/pacman/keyrings')/(ring+'.gpg')
+        if strict or timestamp:
+            trusted_file(key)
         with tempfile.TemporaryDirectory() as tmp:
             if key.read_bytes().startswith(b'-----BEGIN PGP'):
                 plain=Path(tmp)/'vendor.gpg'
                 run('/usr/bin/gpg','--no-options','--homedir',tmp,'--batch','--dearmor',
                     '--output',str(plain),str(key))
                 key=plain
-            run('/usr/bin/gpgv','--homedir',tmp,'--keyring',str(key),str(sig),str(path))
+            status=run('/usr/bin/gpgv','--status-fd','1','--homedir',tmp,'--keyring',str(key),str(sig),str(path))
         run('/usr/bin/pacman-key','--verify',str(sig),str(path))
+        if timestamp:
+            stamps=[int(line.split()[4]) for line in status.decode().splitlines() if line.startswith('[GNUPG:] VALIDSIG ')]
+            require(len(stamps)==1 and 0<stamps[0]<=time.time()+300,'Fecha de firma no válida.')
+            return stamps[0]
     except (OSError,ValueError,sp.TimeoutExpired) as exc:
         raise ValueError('Firma de '+path.name+' no válida o clave oficial no disponible.') from exc
 
@@ -278,3 +284,225 @@ def commit(mod,fd,name,pair,plan,folder,check):
             write(current,lambda:f.unchanged(fd,name,observed))
         raise
     os.fsync(fd)
+
+# Standalone fallback repair. Only a sole known CDN can opt into this action;
+# ranked, private, customized, or pending configurations are never rewritten.
+FALLBACK_HOSTS = ('download.cachyos.org','mirror.cachyos.org')
+CDN_HOST = 'cdn77.cachyos.org'
+FALLBACK_ARCH = {'cachyos-mirrorlist':'$arch','cachyos-v3-mirrorlist':'$arch_v3',
+                 'cachyos-v4-mirrorlist':'$arch_v4'}
+
+
+def mirror_url(host,arch):
+    return 'https://'+host+'/repo/'+arch+'/$repo'
+
+
+def fallback_repos(name):
+    suffix={'$arch':'','$arch_v3':'-v3','$arch_v4':'-v4'}[FALLBACK_ARCH[name]]
+    return {'cachyos'+suffix,'cachyos-core'+suffix,'cachyos-extra'+suffix}
+
+
+def fallback_policy(f,name,current):
+    arch=FALLBACK_ARCH[name]
+    active,disabled=f.parse(current)
+    require(active==[mirror_url(CDN_HOST,arch)],
+            'La lista tiene preferencias o servidores distintos. No se modificarán.')
+    # Reject duplicate active lines too, rather than relying on parser de-duplication.
+    require(sum(bool(m and not m['comment']) for m in
+                (f.DIRECTIVE.fullmatch(line) for line in current.decode().splitlines()))==1,
+            'La lista contiene servidores repetidos. No se modificará.')
+    choices=[mirror_url(host,arch) for host in FALLBACK_HOSTS if mirror_url(host,arch) not in disabled]
+    require(choices,'Todas las alternativas oficiales están desactivadas por tu configuración.')
+    return choices
+
+
+def mirror_candidate(current,choice):
+    prefix=current if current.endswith(b'\n') else current+b'\n'
+    data=prefix+b'\n# Alternativa oficial verificada por AyusOS\nServer = '+choice.encode()+b'\n'
+    require(len(data)<=LIMIT,'Lista resultante demasiado grande.')
+    return data
+
+
+def effective_fallback(name,config,main,choice):
+    """Return exact expected effective pacman-conf output and targeted repos."""
+    include='/etc/pacman.d/'+name
+    section=None
+    used=[]
+    for line in main.decode().splitlines():
+        match=re.fullmatch(r'\s*\[([^]]+)\]\s*',line)
+        if match:
+            section=match[1]
+        if line.strip().startswith('#'):
+            continue
+        if include in line:
+            require(re.fullmatch(r'\s*Include\s*=\s*'+re.escape(include)+r'\s*',line)
+                    and section in fallback_repos(name) and section not in used,
+                    'Inclusión personalizada. No se modificarán los servidores.')
+            used.append(section)
+    require(used,'No hay repositorios activos con esta lista.')
+    arch=FALLBACK_ARCH[name].replace('$arch','x86_64')
+    section=None
+    expected=[]
+    found=[]
+    primary=mirror_url(CDN_HOST,FALLBACK_ARCH[name]).replace(FALLBACK_ARCH[name],arch)
+    alternative=choice.replace(FALLBACK_ARCH[name],arch)
+    for line in config[0].splitlines(keepends=True):
+        match=re.fullmatch(r'\[([^]]+)\]\s*',line)
+        if match:
+            section=match[1]
+        expected.append(line)
+        if section not in used:
+            continue
+        if re.match(r'^\s*(Server|CacheServer)\s*=',line):
+            require(section not in found and line.strip()=='Server = '+primary.replace('$repo',section),
+                    'El repositorio usa servidores o cachés personalizados.')
+            expected.append('Server = '+alternative.replace('$repo',section)+'\n')
+            found.append(section)
+    require(set(found)==set(used),'No se reconocen los repositorios activos.')
+    return [''.join(expected),config[1]],used
+
+
+def no_pending(fd,name):
+    try:
+        os.stat(name+'.pacnew',dir_fd=fd,follow_symlinks=False)
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def fallback_snapshot(mod,fd,name):
+    f=mod['files']
+    require(name in FALLBACK_ARCH and no_pending(fd,name),'Hay una configuración pendiente; revísala primero.')
+    require(f.query('/usr/bin/pacman','-Qoq','/etc/pacman.d/'+name)==name,
+            'La lista no pertenece al paquete oficial instalado.')
+    current,st=f.read_file(fd,name)
+    etc=f.secure_dir(CONF.parent)
+    try:
+        main,mst=f.read_file(etc,CONF.name)
+    finally:
+        os.close(etc)
+    config=mod['validate_pacman'](CONF)
+    choices=fallback_policy(f,name,current)
+    effective_fallback(name,config,main,choices[0])
+    h=hashlib.sha256()
+    for value in (repr(f.identity(st)).encode(),current,repr(f.identity(mst)).encode(),main,
+                  config[0].encode(),config[1].encode(),*map(str.encode,choices)):
+        h.update(len(value).to_bytes(8,'big')); h.update(value)
+    return current,st,main,config,choices,h.hexdigest()
+
+
+def fallback_preview(mod):
+    require(not Path('/run/archiso/bootmnt').exists(),'La reparación se aplica únicamente en un sistema instalado.')
+    f=mod['files']; rows=[]
+    fd=f.secure_dir(Path('/etc/pacman.d'))
+    try:
+        for name in FALLBACK_ARCH:
+            try:
+                current,st,main,config,choices,token=fallback_snapshot(mod,fd,name)
+            except (OSError,ValueError,sp.SubprocessError):
+                continue
+            rows.append(dict(path='/etc/pacman.d/'+name,name=name,token=token,repair=True,fallback=True,
+                detail='Se conserva la lista actual y su orden. Se añadirá una alternativa oficial de las siguientes, solo si se verifica:\n'+'\n'.join(choices),
+                note='Se verificará un índice oficial firmado y un paquete firmado de cada repositorio activo. Se guardará una copia. No se instalará nada ni se cambiarán las claves. Después vuelve a comprobar las actualizaciones.'))
+    finally:
+        os.close(fd)
+    return rows
+
+
+def validate_index_time(db,sig,repo):
+    stamp=signature(db,sig,'cachyos',timestamp=True)
+    require(time.time()-7*86400<=stamp,'El índice oficial está desactualizado.')
+    previous=Path('/var/lib/pacman/sync')/(repo+'.db')
+    prior_sig=previous.with_suffix('.db.sig')
+    # Where the local index is independently signed, don't select an older
+    # mirror. Missing legacy signatures don't count as trusted freshness.
+    if previous.exists() and prior_sig.exists():
+        trusted_file(previous); trusted_file(prior_sig)
+        earlier=signature(previous,prior_sig,'cachyos',timestamp=True)
+        require(stamp>=earlier,'La alternativa tiene un índice anterior al ya verificado.')
+
+
+def probe_signed_sample(folder,url,repo,deadline):
+    require(time.monotonic()<deadline,'Tiempo de verificación agotado.')
+    db=folder/(repo+'.db'); dbsig=folder/(repo+'.db.sig')
+    download(url+'/'+db.name,db); download(url+'/'+dbsig.name,dbsig)
+    validate_index_time(db,dbsig,repo)
+    listings=run('/usr/bin/bsdtar','-tf',str(db),timeout=10).decode().splitlines()
+    # Choose one small, signed package from this same signed index, not from
+    # an unrelated mirror or unauthenticated listing. No extraction to disk.
+    for member in [p for p in listings if re.fullmatch(r'[A-Za-z0-9._+~:-]+/desc',p)][:80]:
+        require(time.monotonic()<deadline,'Tiempo de verificación agotado.')
+        raw=run('/usr/bin/bsdtar','-xOf',str(db),member,timeout=5).decode()
+        fields=dict(item.split('\n',1) for item in raw.strip().split('\n\n') if '\n' in item)
+        filename=fields.get('%FILENAME%','')
+        size=fields.get('%CSIZE%','')
+        digest=fields.get('%SHA256SUM%','')
+        if not (re.fullmatch(r'[A-Za-z0-9._+~:-]+\.pkg\.tar\.zst',filename) and size.isdecimal()
+                and 0<int(size)<=LIMIT and re.fullmatch(r'[a-f0-9]{64}',digest) and fields.get('%PGPSIG%')):
+            continue
+        package=folder/filename; sig=folder/(filename+'.sig')
+        download(url+'/'+filename,package)
+        download(url+'/'+filename+'.sig',sig)
+        require(package.stat().st_size==int(size) and hashlib.sha256(package.read_bytes()).hexdigest()==digest,
+                'El paquete no coincide con su índice verificado.')
+        signature(package,sig,'cachyos',strict=True)
+        require(time.monotonic()<deadline,'Tiempo de verificación agotado.')
+        return
+    raise ValueError('No se encontró un paquete pequeño verificable.')
+
+
+def select_fallback(name,main,config,choices,folder):
+    deadline=time.monotonic()+80
+    for choice in choices:
+        if time.monotonic()>=deadline:
+            break
+        expected,repos=effective_fallback(name,config,main,choice)
+        try:
+            for repo in repos:
+                arch=FALLBACK_ARCH[name]
+                url=choice.replace(arch,arch.replace('$arch','x86_64')).replace('$repo',repo)
+                probe_signed_sample(folder,url,repo,deadline)
+            return choice,expected
+        except (OSError,ValueError,sp.SubprocessError):
+            continue
+    raise ValueError('No se pudo verificar ninguna alternativa oficial. No se han cambiado los servidores. Espera y vuelve a comprobar.')
+
+
+def fallback_apply(mod,fd,name,token,maintenance,restart):
+    f=mod['files']
+    current,st,main,config,choices,observed=fallback_snapshot(mod,fd,name)
+    require(observed==token,'La configuración cambió. Vuelve a comprobar.')
+    with tempfile.TemporaryDirectory() as tmp:
+        folder=Path(tmp)
+        choice,expected=select_fallback(name,main,config,choices,folder)
+        candidate=mirror_candidate(current,choice)
+        replacement=folder/name; replacement.write_bytes(candidate)
+        test=folder/'pacman.conf'
+        test.write_text(re.sub(r'(?m)^(\s*Include\s*=\s*)'+re.escape('/etc/pacman.d/'+name)+r'[ \t]*$',
+                               lambda m:m[1]+str(replacement),main.decode()))
+        require(mod['validate_pacman'](test)==expected,'Cambiaría otra configuración. No se ha modificado ningún archivo.')
+        restart['idle']()
+        with maintenance['transaction']() as lock:
+            def check():
+                maintenance['check_lock'](lock)
+                return fallback_snapshot(mod,fd,name)[-1]==token
+            require(check(),'La configuración cambió. Vuelve a comprobar.')
+            with mod['archive_dir']() as archive:
+                copy=f.save_copy(archive,name+'.anterior',current)
+                require(f.read_file(archive,copy)[0]==current,'Copia de respaldo no verificada.')
+            def write(data,guard):
+                f.write_atomic(fd,name,data,stat.S_IMODE(st.st_mode),st.st_uid,st.st_gid,replace=True,guard=guard)
+            updated=None
+            try:
+                write(candidate,check)
+                data,updated=f.read_file(fd,name)
+                maintenance['check_lock'](lock)
+                require(data==candidate and no_pending(fd,name) and mod['validate_pacman'](CONF)==expected,
+                        'Resultado inesperado de Pacman. Se restaurará la copia.')
+            except BaseException:
+                data,end=f.read_file(fd,name)
+                if data==candidate and (updated is None or f.identity(end)==f.identity(updated)):
+                    write(current,lambda:f.unchanged(fd,name,end))
+                raise
+            os.fsync(fd)
+            return choice

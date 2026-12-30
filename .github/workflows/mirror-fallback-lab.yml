@@ -1,0 +1,36 @@
+name: Guided official mirrors (test only)
+on:
+  push:
+    branches: [dot/mirror-fallback-control-center-lab]
+permissions:
+  contents: read
+jobs:
+  center:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and verify control center
+        shell: bash
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed qt6-declarative qt6-svg kirigami breeze-icons polkit pacman-contrib python python-gobject libnotify diffutils desktop-file-utils ttf-dejavu git
+          useradd -m tester
+          runuser -u tester -- bash tests/center-sources.sh
+          runuser -u tester -- bash tests/center-repo-fixtures.sh
+          runuser -u tester -- bash tests/software-contract.sh
+          cp -a branding/control-center /home/tester/center
+          chown -R tester:tester /home/tester/center
+          cd /home/tester/center
+          runuser -u tester -- makepkg --check --noconfirm
+  real-mirrors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test official signed metadata and exact package, disposable container
+        run: docker run --rm -v "$PWD:/src:ro" cachyos/cachyos:latest bash /src/tests/mirror-fallback-real.sh
