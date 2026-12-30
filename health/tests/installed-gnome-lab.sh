@@ -34,7 +34,7 @@ cp "$1" "$work/candidate.deb"
 version=$(dpkg-deb -f "$work/candidate.deb" Version)
 test "$(dpkg-deb -f "$work/candidate.deb" Package)" = ayusos-post-update-health
 if [[ -z "$integrated" ]]; then
-    root apt-get -y --no-download --no-remove install "$work/candidate.deb"
+    root apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -o Acquire::Retries=0 -y --no-remove install "$work/candidate.deb"
 fi
 test "$(dpkg-query -W -f='${Version}' ayusos-post-update-health)" = "$version"
 root systemctl daemon-reload
@@ -80,7 +80,7 @@ dbus-monitor --session "type='method_call',interface='org.gtk.Notifications',mem
 monitor=$!
 sleep 2
 office_before=$(root systemctl show ayusos-health-office.service -p ExecMainStartTimestampMonotonic --value)
-root apt-get -y --no-download --no-remove install "$work/synthetic.deb"
+root apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -o Acquire::Retries=0 -y --no-remove install "$work/synthetic.deb"
 # If POST ran before APT released locks, the timer or this explicit check
 # will resume the same durable transaction. No arbitrary sleeps as proof.
 for _ in {1..20}; do

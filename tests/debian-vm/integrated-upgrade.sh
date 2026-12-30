@@ -52,12 +52,21 @@ curl -fsS "$base/health-candidate.deb" -o "$work/ayusos-post-update-health_0.1.0
 curl -fsS "$base/checksums" -o "$work/SHA256SUMS"
 (cd "$work"; sha256sum -c SHA256SUMS)
 chmod 755 "$work"
-root apt-get -s --no-remove install "$work/"*.deb | tee "$work/plan"
+# APT 3's --no-download mishandles local-DEB basenames even with absolute
+# arguments. Disable every remote source instead; explicit SHA-verified files
+# and installed dependencies make this transaction fully local.
+aptlocal=(-o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -o Acquire::Retries=0)
+deb_health="$work/ayusos-post-update-health_0.1.0_all.deb"
+deb_release="$work/ayusos-release_2.5.0_all.deb"
+test "$(realpath "$deb_health")" = "$deb_health"
+test "$(realpath "$deb_release")" = "$deb_release"
+test -f "$deb_health" && test -f "$deb_release"
+root apt-get "${aptlocal[@]}" -s --no-remove install "$deb_health" "$deb_release" | tee "$work/plan"
 test "$(grep -c '^Inst ' "$work/plan")" = 2
 ! grep -q '^Remv ' "$work/plan"
 grep '^Inst ayusos-release ' "$work/plan"
 grep '^Inst ayusos-post-update-health ' "$work/plan"
-root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-download --no-remove install "$work/"*.deb
+root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get "${aptlocal[@]}" -y --no-remove install "$deb_health" "$deb_release"
 for p in ayusos-release=2.5.0 ayusos-post-update-health=0.1.0 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0 ayusos-control-center=2.0.0; do
  test "$(dpkg-query -W -f='${Version}' "${p%=*}")" = "${p#*=}"
 done

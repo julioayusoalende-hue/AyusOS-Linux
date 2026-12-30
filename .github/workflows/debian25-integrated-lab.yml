@@ -6,39 +6,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Test and build exact candidate
-        run: |
-          set -Eeuo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y dconf-cli libglib2.0-bin dpkg-dev python3-apt
-          python3 -m unittest discover -s tests -p 'test_animation_speed.py' -v
-          node --test tests/test_animation_speed.mjs
-          python3 -m unittest discover -s tests -p 'test_fastfetch25.py' -v
-          python3 -m unittest discover -s health/tests -p 'test_health.py' -v
-          bash scripts/build-system-update.sh
-          bash health/build-deb.sh
-          mkdir candidate
-          cp dist/ayusos-release_2.5.0_all.deb health/dist/ayusos-post-update-health_0.1.0_all.deb candidate/
-          bash scripts/build-system-update.sh
-          bash health/build-deb.sh
-          cmp candidate/ayusos-release_2.5.0_all.deb dist/ayusos-release_2.5.0_all.deb
-          cmp candidate/ayusos-post-update-health_0.1.0_all.deb health/dist/ayusos-post-update-health_0.1.0_all.deb
-          echo "$GITHUB_SHA" >candidate/candidate-commit.txt
-          (cd candidate; sha256sum *.deb >SHA256SUMS; cat SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ayusos-debian25-integrated-candidate
-          path: candidate/
-          retention-days: 7
   installed:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
@@ -55,6 +23,8 @@ jobs:
         with:
           name: ayusos-debian25-integrated-candidate
           path: candidate
+          run-id: 52828574925
+          github-token: ${{ github.token }}
       - name: Prepare disposable KVM lab
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
@@ -65,7 +35,13 @@ jobs:
       - name: Verify candidate and exact official 2.0.1 ISO
         run: |
           set -Eeuo pipefail
-          test "$(cat candidate/candidate-commit.txt)" = "$GITHUB_SHA"
+          # Reuse the exact immutable DEBs from the previously successful build.
+          # The current commit changes the VM harness only.
+          test "$(cat candidate/candidate-commit.txt)" = e15949a505c88567a0b0debd40874f5aa50a4e4d
+          printf '%s  %s\n' \
+            2fc0dcea0f3c93d5b136572d9832adc6896a1bc6f924c0871c25b21cb79bdb12 ayusos-post-update-health_0.1.0_all.deb \
+            2a36f9585c48357f3b98843694f6abde1876f56597ce2fc1a26e48f455bf585d ayusos-release_2.5.0_all.deb >candidate/expected-SHA256SUMS
+          (cd candidate; sha256sum -c expected-SHA256SUMS)
           (cd candidate; sha256sum -c SHA256SUMS; cat SHA256SUMS)
           cp candidate/*.deb fixture/tests/debian-vm/
           cp candidate/SHA256SUMS fixture/tests/debian-vm/guest-SHA256SUMS
