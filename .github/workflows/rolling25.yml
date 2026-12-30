@@ -56,6 +56,7 @@ jobs:
           sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
             AYUSOS_ISO_CHANNEL=testing AYUSOS_MANAGED_REPOSITORY=true \
             AYUSOS_VERIFIED_INSTALLER_LOCK="$PWD/tests/rolling25/installer-lock.tsv" \
+            AYUSOS_PINNED_PACKAGE_DIR=/opt/locked \
             AYUSOS_PINNED_REPOSITORY_CONF=/opt/locked.conf ./buildiso.sh
       - name: Comprobar la ISO exacta y la caché firmada
         shell: bash
@@ -191,8 +192,9 @@ jobs:
           test "$(id -u)" != 0
           test "$XDG_SESSION_TYPE" = wayland
           pacman -Q ayusos-apps ayusos-control-center limine-editor ayusos-branding ayusos-icons paru flatpak
+          installed=$(pacman -Qq)
           for pkg in cachyos-calamares-next cachyos-installer-libs-next cachyos-calamares cachy-update arch-update; do
-            if pacman -Qq "$pkg" >/dev/null 2>&1; then exit 31; fi
+            if grep -Fxq "$pkg" <<<"$installed"; then exit 31; fi
           done
           grep -Fx 'ayusos-software|0.1.4' /usr/share/ayusos-software/build/version.tsv
           grep -Fxq 'Theme=AyusOS' "$HOME/.config/kdeglobals"
@@ -200,6 +202,11 @@ jobs:
           test "$(find /usr/local/share/wallpapers -name metadata.json | wc -l)" = 13
           printf '%s  %s\n' 4d88b3a06fb127037ef19bc1a85406dae8575087a6985b63bef5eb7fbf6b63ba /usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/images/3840x2160.png 5560a4d27ab386be42179d53c43e188800de50b56d3328e468b1985d8885dacc /usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/images_dark/3840x2160.png | sha256sum -c -
           cmp "$HOME/.face" /usr/share/ayusos/avatars/default.png
+          for id in arch-update arch-update-tray; do
+            entry="/usr/local/share/applications/$id.desktop"
+            [[ -f "$entry" ]] || entry="/usr/share/applications/$id.desktop"
+            grep -Fxq 'NoDisplay=true' "$entry"
+          done
           test -s "$HOME/.config/ghostty/config.ghostty"
           echo 'AyusOS Rolling 2.5 smoke' > prueba.txt
           timeout 45 libreoffice "-env:UserInstallation=file://$root/lo-writer" --headless --convert-to pdf --outdir "$root" prueba.txt

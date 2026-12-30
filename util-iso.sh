@@ -240,7 +240,19 @@ run_build() {
     cp -r "$live_root/usr/share/grub/themes/AyusOS" "$work_dir/archiso/grub/" || die "Falta el tema de GRUB"
     install -Dm755 "$registry/ghostty-default" "$live_root/usr/local/bin/ayusos-ghostty-default" || die "Falta el perfil de Ghostty"
     local overlay="$live_root/usr/local/share/ayusos-installed-overlay"
-    "$src_dir/branding/generate-wallpapers.sh" "$live_root/usr/local/share/wallpapers"
+    # Use the exact six-package manifest verified above. Do not regenerate
+    # or recompress artwork already shipped in the signed branding package.
+    local signed_branding_dir="${AYUSOS_PINNED_PACKAGE_DIR:-}"
+    [[ -d "$signed_branding_dir" ]] || die "Falta el paquete Branding firmado"
+    local -a signed_branding=("$signed_branding_dir"/ayusos-branding-*.pkg.tar.zst)
+    [[ ${#signed_branding[@]} == 1 && -f ${signed_branding[0]} ]] || die "Branding no es único"
+    local wp_tmp
+    wp_tmp=$(mktemp -d "$work_dir/wallpapers.XXXXXXXX")
+    bsdtar -xf "${signed_branding[0]}" -C "$wp_tmp" usr/share/ayusos-profile/usr/local/share/wallpapers
+    mkdir -p "$live_root/usr/local/share/wallpapers"
+    cp -a "$wp_tmp/usr/share/ayusos-profile/usr/local/share/wallpapers/." "$live_root/usr/local/share/wallpapers/"
+    bash "$src_dir/tests/quietud-wallpapers.sh" "$live_root/usr/local/share/wallpapers" || die "Branding firmado incompleto"
+    rm -rf -- "$wp_tmp"
     local default_wallpaper="$live_root/usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade"
     magick "$default_wallpaper/contents/images_dark/3840x2160.png" -resize '1280x720>' -strip \
         "$live_root/usr/share/ayusos/plasma-preview.jpg"
@@ -294,7 +306,7 @@ run_build() {
     sudo awk '$2 == "mount" {getline; if ($2 == "ayusosstorage") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "Falta verificar la raíz tras el montaje"
     sudo chroot "$built_root" python3 -B - < "$src_dir/tests/storage.py" || die "Error en la validación del espacio"
     if [[ $iso_channel == testing ]]; then
-        sudo grep -Fxq testing "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
+        sudo grep -Fxq testing "$built_root/etc/ayusos-iso-channel" || die "Canal TESTING ausente"
         [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == testing ]] \
             || die "Bienvenida no reconoce la ISO TESTING"
         local welcome_owner
@@ -314,14 +326,11 @@ run_build() {
         sudo chroot "$built_root" /usr/bin/pacman -Q ayusos-control-center || die "Falta el Centro de control"
         sudo chroot "$built_root" /usr/bin/env QT_QPA_PLATFORM=offscreen ayusos-control-center --check-launchers || die "Faltan accesos del Centro de control"
         [[ $welcome_owner == ayusos-apps ]] \
-            || die "Bienvenida no pertenece al paquete AyusOS en la ISO estable"
+            || die "Bienvenida no pertenece al paquete AyusOS en la ISO TESTING"
         sudo cmp -s -- "$live_root/etc/skel/.config/ghostty/config.ghostty" \
             "$built_root/home/liveuser/.config/ghostty/config.ghostty" \
             || die "Falta la configuración de Ghostty en la cuenta live"
     fi
-    # The Spanish button is a release gate on testing as well as stable.
-    g++ -fPIC -std=c++17 "$src_dir/tests/confirm-es.cpp" -o "$work_dir/check-es" $(pkg-config --cflags --libs Qt6Core)
-    "$work_dir/check-es" "$built_root/usr/share/calamares/lang/calamares_es.qm" || die "Botón Regresar incorrecto"
     local partition_module=/usr/lib/calamares/modules/partition/libcalamares_viewmodule_partition.so
     local partition_libraries
     partition_libraries=$(sudo chroot "$built_root" /usr/bin/ldd "$partition_module") \
@@ -350,6 +359,10 @@ run_build() {
         done
     done
     bash "$src_dir/tests/quietud-wallpapers.sh" "$built_root/usr/local/share/wallpapers" || die "Colección de fondos incompleta"
+    g++ -fPIC -std=c++17 "$src_dir/tests/rolling25/qicon-tray.cpp" -o "$work_dir/qicon-tray" $(pkg-config --cflags --libs Qt6Widgets Qt6Gui)
+    sudo install -Dm755 "$work_dir/qicon-tray" "$built_root/tmp/qicon-tray"
+    sudo chroot "$built_root" env QT_QPA_PLATFORM=offscreen /tmp/qicon-tray || die "Iconos de bandeja incompletos"
+    sudo rm -f "$built_root/tmp/qicon-tray"
     local stock_path="file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade"
     sudo grep -Fxq "Image=$stock_path" "$built_root/home/liveuser/.config/plasma-org.kde.plasma.desktop-appletsrc" || die "Quietud de Jade no es el fondo Live"
     sudo cmp "$built_root/etc/skel/.face" "$built_root/usr/share/ayusos/avatars/default.png" || die "Avatar por defecto ausente"

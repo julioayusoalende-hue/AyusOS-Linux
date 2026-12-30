@@ -23,6 +23,7 @@ NoExtract = usr/share/wallpapers/cachyos-wallpapers/* usr/share/wallpapers/Next/
 SigLevel = PackageRequired DatabaseRequired TrustedOnly
 Server = file:///opt/ayusos-offline/pkg
 [cachyos]
+SigLevel = PackageRequired DatabaseRequired TrustedOnly
 Server = file:///opt/ayusos-offline/pkg
 [core]
 Server = file:///opt/ayusos-offline/pkg

@@ -23,13 +23,16 @@ jobs:
           pacman -Syu --noconfirm --needed cachyos-keyring python-yaml git binutils
           pacman-key --populate archlinux cachyos
           bash tests/rolling25/verify-installer.sh tests/rolling25/installer-lock.tsv /opt/installer-verified
-      - name: Resolver e instalar las dependencias de Calamares Next con firmas obligatorias
+      - name: Verificar bibliotecas reales con firmas obligatorias (sin afirmar hooks de sistema)
         shell: bash
         run: |
           set -Eeuo pipefail
           pacman -S --noconfirm --needed cachyos/cachyos-calamares-next cachyos/cachyos-installer-libs-next extra/boost-libs extra/kpmcore extra/partitionmanager
           install -Dm644 tests/rolling25/installer-lock.tsv /usr/local/share/ayusos/installer-lock.tsv
           bash archiso/airootfs/usr/local/lib/ayusos/verify-installer-runtime.sh
+          # Pacman may refuse network isolation for post-transaction hooks
+          # in this unprivileged CI container. Do not disable sandboxing;
+          # the ABI gate only claims actual package/dependency/ELF evidence.
           pacman -Dk
           mkdir actual-next
           bsdtar -xf /opt/installer-verified/cachyos-calamares-next-3.4.2-16-x86_64.pkg.tar.zst -C actual-next

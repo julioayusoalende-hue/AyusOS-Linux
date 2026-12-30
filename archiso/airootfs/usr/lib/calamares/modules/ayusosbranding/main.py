@@ -158,9 +158,9 @@ def run():
     # Only the account created by this installation and the new skeleton.
     fresh = runpy.run_path("/usr/local/lib/ayusos/fresh-desktop.py")
     fresh["configure_target"](root, storage.value("username"))
+    installed = subprocess.check_output(["pacman", "--root", str(root), "-Qq"], text=True).splitlines()
     for package in ("cachyos-calamares-next", "cachyos-installer-libs-next"):
-        if subprocess.run(["pacman", "--root", str(root), "-Qq", package],
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+        if package in installed:
             raise RuntimeError("Installer-only package leaked into installed system: " + package)
     if (ASSETS / "repository" / "enable-repository.sh").is_file():
         libcalamares.utils.check_target_env_call(["pacman", "-Q", "ayusos-apps", "ayusos-branding", "ayusos-control-center"])
