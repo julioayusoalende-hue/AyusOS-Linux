@@ -1,0 +1,218 @@
+name: Guided mirror repair Software 0.1.4 / CC13 · installed Plasma Wayland
+on:
+  push:
+    branches: [ci/guided-mirror-plasma-014-cc13]
+permissions:
+  contents: read
+  actions: read
+concurrency: guided-mirror-plasma-014-cc13
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf gnupg socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Software
+          ref: 5272b3c497d7f09699cd7e7cb613e7439042f30f
+          path: software
+          persist-credentials: false
+      - name: Wait for exact scoped candidate and 0.1.4 CI
+        id: artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          api=https://api.github.com/repos/julioayusoalende-hue
+          for pair in 'AyusOS-Rolling 52824036116 e67a31947f16c26fb2063be0c8e9b6964c817f79' 'AyusOS-Software 52822167338 5272b3c497d7f09699cd7e7cb613e7439042f30f'; do
+            read -r repo run head <<<"$pair"
+            for i in {1..100}; do
+              curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/$repo/actions/runs/$run" >package-run.json
+              jq -e --arg head "$head" --argjson id "$run" '.head_sha==$head and .id==$id' package-run.json >/dev/null
+              if [[ $(jq -r .status package-run.json) == completed ]]; then
+                jq -e '.conclusion=="success"' package-run.json >/dev/null
+                break
+              fi
+              test "$i" -lt 100
+              sleep 30
+            done
+          done
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/AyusOS-Rolling/actions/runs/52824036116/artifacts" >package-artifacts.json
+          jq -ec '[.artifacts[] | select(.name=="ayusos-paquetes-verificados" and .expired==false)] | select(length==1) | .[0]' package-artifacts.json >artifact.json
+          id=$(jq -er .id artifact.json); digest=$(jq -er .digest artifact.json)
+          [[ $id =~ ^[0-9]+$ && $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+          jq -e '.workflow_run.id==52824036116 and .workflow_run.head_sha=="e67a31947f16c26fb2063be0c8e9b6964c817f79"' artifact.json >/dev/null
+          printf 'id=%s\ndigest=%s\n' "$id" "$digest" >>"$GITHUB_OUTPUT"
+          echo "CANDIDATE_ARTIFACT_METADATA $id $digest"
+      - uses: actions/download-artifact@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Rolling
+          github-token: ${{ github.token }}
+          run-id: 52824036116
+          artifact-ids: ${{ steps.artifact.outputs.id }}
+          merge-multiple: true
+          path: candidate-all
+      - name: Verify stable signatures and prepare disposable signed update repository
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(git -C software rev-parse HEAD)" = 5272b3c497d7f09699cd7e7cb613e7439042f30f
+          test "$(git -C software rev-parse HEAD^{tree})" = 632c678b63408e96eca3ab77ccd07007ed260ae2
+          test "$(head -1 candidate-all/input.lock)" = f50b97411017045e4ce82b4b191c4427a9d10465
+          test "$(find candidate-all -name '*.pkg.tar.zst' -type f | wc -l)" = 6
+          test -z "$(find candidate-all -type l)"
+          mkdir payload
+          bash tests/guided-mirror-vm/stable-export-six.sh payload/stable 9674dd7d468390f3c7905466029a34a84a52a1cf
+          mkdir payload/candidate
+          for name in ayusos-branding ayusos-icons limine-editor limine-snapper-sync; do
+            prior=(payload/stable/"$name"-*.pkg.tar.zst)
+            test "${#prior[@]}" = 1 && test -f "${prior[0]}"
+            cmp "${prior[0]}" "candidate-all/${prior[0]##*/}"
+          done
+          files=(candidate-all/ayusos-apps-*.pkg.tar.zst)
+          test "${#files[@]}" = 1 && test -f "${files[0]}"
+          sha256sum "${files[0]}"
+          bsdtar -xOf "${files[0]}" usr/share/ayusos-software/build/version.tsv | grep -Fx 'ayusos-software|0.1.4'
+          center=(candidate-all/ayusos-control-center-*.pkg.tar.zst)
+          test "${#center[@]}" = 1 && test -f "${center[0]}"
+          sha256sum "${center[0]}"
+          cp candidate-all/*.pkg.tar.zst payload/candidate/
+          # Disposable CI key, never publication key. Candidate repo is signed as
+          # an ordinary Pacman channel; the VM must run full -Syu against it.
+          export GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'AyusOS VM test <ci@example.invalid>' ed25519 sign 1d
+          key=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10;exit}')
+          gpg --export "$key" >payload/candidate/test.gpg
+          printf '%s\n' "$key" >payload/candidate/FINGERPRINT
+          (
+            cd payload/candidate
+            for pkg in *.pkg.tar.zst; do gpg --batch -u "$key" --detach-sign "$pkg"; done
+            repo-add ayusos.db.tar.gz *.pkg.tar.zst
+            for f in ayusos.db ayusos.files; do cp -L "$f" "$f.new"; mv -T "$f.new" "$f"; gpg --batch -u "$key" --detach-sign "$f"; done
+            sha256sum *.pkg.tar.zst *.pkg.tar.zst.sig ayusos.db ayusos.db.sig ayusos.files ayusos.files.sig test.gpg FINGERPRINT >SHA256SUMS
+          )
+          rm -rf "$GNUPGHOME"; unset GNUPGHOME
+          cp software/tests/ayus_plan_real_lab.sh payload/alpm-lab.sh
+          cp tests/guided-mirror-vm/ui.py payload/ui.py
+          tar -C payload -czf packages.tar.gz stable candidate alpm-lab.sh ui.py
+          echo 'Package bytes prepared'; sha256sum packages.tar.gz
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52181268600
+          artifact-ids: 18003119734
+          merge-multiple: true
+          path: staging
+      - name: Calamares to installed Plasma
+        shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: testing
+          AYUSOS_OFFLINE: "${{ matrix.offline }}"
+          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
+          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          export PATH="$PWD/emulator:$PATH"
+          (cd staging && echo '710e25ef02cc4ea0e37b236db0c54251015d5dfb73dbf187b820d36be5616a1d  ayusos-rolling-2.1-TESTING-x86_64.iso' | sha256sum -c -)
+          mkdir -p machines/cachyos-dailylive
+          mv staging/*.iso machines/cachyos-dailylive/
+          echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
+          export PROOF_DIR="$PWD/proof"
+          mkdir proof
+          cp packages.tar.gz proof/
+          sed "s/PAYLOAD_SHA256/$(sha256sum packages.tar.gz | cut -d' ' -f1)/" tests/guided-mirror-vm/plasma-mirror-probe.sh >proof/probe
+          bash -n proof/probe
+          export CHECK=$(sha256sum proof/probe|cut -d' ' -f1)
+          cat >proof/server.py <<'PY'
+          from http.server import HTTPServer,BaseHTTPRequestHandler
+          from pathlib import Path
+          import shutil
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path not in ('/probe','/packages.tar.gz'): return self.send_error(404)
+                  self.send_response(200)
+                  self.end_headers()
+                  with Path(self.path[1:]).open('rb') as f: shutil.copyfileobj(f,self.wfile)
+              def do_PUT(self):
+                  n=int(self.headers['Content-Length'])
+                  if self.path!='/proof' or not 0<n<3000000: return self.send_error(400)
+                  Path('temp').write_bytes(self.rfile.read(n))
+                  Path('temp').replace('guest.log')
+                  self.send_response(200)
+                  self.end_headers()
+          HTTPServer(('127.0.0.1',8071),Handler).serve_forever()
+          PY
+          (cd proof && python server.py) &
+          trap 'grep -E "^(REAL_|AYUSOS_|LAB_|POLKIT_|EXPLICIT_)" proof/guest.log || true; tail -160 proof/guest.log || true' EXIT
+          cat > /tmp/plasma-check <<'PLASMA'
+              qt_send_key_combo "alt-f2"
+              qt_wait_for_seconds 2
+              qt_send_string_return "ghostty -e bash --norc"
+              qt_wait_for_seconds 5
+              qt_send_string_return 'systemctl --user is-active arch-update.timer && echo TRAY READY'
+              qt_wait_for_text "session" "TRAY READY" 8 4 || return 1
+              qt_send_string_return "curl -fsS http://10.0.2.2:8071/probe -o lab.sh && echo '$CHECK  lab.sh' | sha256sum -c - && bash lab.sh"
+              qt_wait_for_seconds 4
+              for n in {1..500}; do
+                  if grep -qsE 'LAB_PASS|LAB_ERROR' "$PROOF_DIR/guest.log"; then break; fi
+                  qt_wait_for_seconds 3
+              done
+              grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
+              qt_screenshot_ppm "plasma-tray-actual"
+              magick "$QT_RESULTS/screenshot_$(printf '%04d' "$QT_SCREENSHOT_COUNT")_plasma-tray-actual.ppm" "$PROOF_DIR/plasma-tray.png"
+          PLASMA
+          sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
+          grep -F 'TRAY READY' testcases/cachyos/dailylive/test_install_calamares
+          export AYUSOS_VM_PROOF="$(mktemp)"
+          ./quicktest/quicktest test_install_calamares cachyos dailylive
+          grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
+          grep -Fx LAB_PASS proof/guest.log
+          grep -Fx REAL_PKEXEC_EXPLICIT_CANONICAL_SIGNED_BACKUP_PASS proof/guest.log
+          grep -Fx REAL_FRESH_CHECK_PLAN_NO_AUTOINSTALL_PASS proof/guest.log
+          grep -Fx REAL_VM_INSTALLED_GUIDED_MIRROR_ALPM_PASS proof/guest.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: software-014-cc13-guided-mirror-plasma-evidence
+          path: |
+            proof/guest.log
+            proof/*.png
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            results/**/*.mp4
+            machines/**/*.log
