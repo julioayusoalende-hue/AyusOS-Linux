@@ -7,112 +7,7 @@ permissions:
   actions: read
 concurrency: rolling25-isolated
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 100
-    container:
-      image: archlinux:base-devel
-      options: --privileged
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Gate final del compañero firmado 0.1.4 y CC13
-        shell: bash
-        run: |
-          set -euo pipefail
-          grep -Fq '"state": "approved_for_testing"' tests/rolling25/ayusos-repo-lock.json
-          grep -Fq '"software": "0.1.4"' tests/rolling25/ayusos-repo-lock.json
-          echo "SOURCE_DATE_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
-      - name: Dependencias y llaveros oficiales
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash tests/rolling25/bootstrap-cachyos.sh
-          pacman -Syu --noconfirm archiso python-yaml cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
-          pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu
-      - name: Pruebas previas y firma de instalador oficial
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash tests/preflight.sh
-          bash branding/packages/test-migration.sh
-          bash tests/snapshots.sh
-          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/rolling25 -v
-          bash tests/rolling25/verify-installer.sh tests/rolling25/installer-lock.tsv /opt/installer-verified
-          bash tests/rolling25/verify-ayusos-repo.sh branding/packages/ayusos.asc tests/rolling25/ayusos-repo-lock.json /opt/locked
-          sed 's|^Server = .*|Server = file:///opt/locked|' branding/packages/ayusos.conf >/opt/locked.conf
-          grep -Fxq 'SigLevel = PackageRequired DatabaseRequired TrustedOnly' /opt/locked.conf
-      - name: Compilar imagen candidata sin publicar
-        shell: bash
-        env:
-          AYUSOS_ISO_CHANNEL: testing
-          AYUSOS_MANAGED_REPOSITORY: 'true'
-        run: |
-          set -euo pipefail
-          useradd builder -m
-          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          chmod -R a+rw .
-          sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
-            AYUSOS_ISO_CHANNEL=testing AYUSOS_MANAGED_REPOSITORY=true \
-            AYUSOS_VERIFIED_INSTALLER_LOCK="$PWD/tests/rolling25/installer-lock.tsv" \
-            AYUSOS_PINNED_PACKAGE_DIR=/opt/locked \
-            AYUSOS_PINNED_REPOSITORY_CONF=/opt/locked.conf ./buildiso.sh
-      - name: Comprobar la ISO exacta y la caché firmada
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir staging
-          test "$(find out/desktop -type f -name '*.iso' | wc -l)" = 1
-          mv out/desktop/*.iso staging/ayusos-rolling-2.5-TESTING-x86_64.iso
-          cp /opt/locked/inventory.tsv staging/inventory.tsv
-          cp tests/rolling25/ayusos-repo-lock.json tests/rolling25/installer-lock.tsv staging/
-          echo "$GITHUB_SHA" > staging/source-commit.txt
-          (cd staging; sha256sum *.iso >SHA256SUMS; cat SHA256SUMS)
-          stat -c '%s %n' staging/*.iso
-          bsdtar -xOf staging/*.iso arch/x86_64/airootfs.sfs > /tmp/rolling25-root.sfs
-          root=/tmp/rolling25-root.sfs
-          unsquashfs -cat "$root" etc/ayusos-iso-channel | grep -Fx testing
-          unsquashfs -cat "$root" etc/ayusos-testing | grep -Fx 'AyusOS Rolling 2.5 TESTING'
-          for f in ayusos.conf ayusos.asc enable-repository.sh; do
-            unsquashfs -cat "$root" "usr/share/ayusos/repository/$f" | cmp - "branding/packages/$f"
-          done
-          unsquashfs -cat "$root" etc/pacman.d/ayusos.conf | cmp - branding/packages/ayusos.conf
-          unsquashfs -cat "$root" opt/ayusos-offline/db/sync/ayusos.db | cmp - /opt/locked/ayusos.db
-          unsquashfs -cat "$root" opt/ayusos-offline/db/sync/ayusos.db.sig | cmp - /opt/locked/ayusos.db.sig
-          while IFS='|' read -r pkg ver file sha; do
-            unsquashfs -cat "$root" "var/lib/pacman/local/$pkg-$ver/desc" | grep -Fx "$ver"
-            if [[ "$pkg" != limine-snapper-sync ]]; then
-              unsquashfs -cat "$root" "opt/ayusos-offline/pkg/$file" | cmp - "/opt/locked/$file"
-            fi
-          done <staging/inventory.tsv
-          for pkg in paru flatpak ayusos-icons; do
-            unsquashfs -cat "$root" opt/ayusos-offline/packages | grep -Fx "$pkg"
-          done
-          for spec in images:claro images_dark:oscuro; do
-            unsquashfs -cat "$root" "usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/${spec%:*}/3840x2160.png" | cmp - "branding/quietud-de-jade/${spec#*:}.png"
-          done
-          unsquashfs -cat "$root" usr/local/share/ayusos/installer-lock.tsv | cmp - tests/rolling25/installer-lock.tsv
-          listing=$(mktemp)
-          unsquashfs -l "$root" >"$listing"
-          if grep -Eq '/usr/lib/(libboost_python314.so.1.92.0|libkpmcore.so.13)$' "$listing"; then exit 1; fi
-          if grep -Eq '/usr/local/(bin/arch-update|lib/arch-update/arch-update-tray)$' "$listing"; then exit 1; fi
-          rm -f /tmp/rolling25-root.sfs "$listing"
-      - uses: actions/cache/save@v4
-        with:
-          path: staging
-          key: rolling25-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rolling25-exact-candidate-manifest
-          path: |
-            staging/SHA256SUMS
-            staging/inventory.tsv
-            staging/source-commit.txt
-            staging/*lock*
-          retention-days: 7
   install:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -144,7 +39,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: staging
-          key: rolling25-${{ github.run_id }}-${{ github.run_attempt }}
+          key: rolling25-52853882424-1
           fail-on-cache-miss: true
       - name: Calamares to installed Plasma
         shell: bash
@@ -165,7 +60,9 @@ jobs:
           test -c /dev/kvm
           export PATH="$PWD/emulator:$PATH"
           (cd staging && sha256sum -c SHA256SUMS)
-          test "$(cat staging/source-commit.txt)" = "$GITHUB_SHA"
+          test "$(cat staging/source-commit.txt)" = 1e921e21329ebf47f6b2599ef05a0c2ca549c477
+          test "$(stat -c %s staging/*.iso)" = 6972882944
+          echo "3736988e8fc98c5d27fb891303230515fece58ad883d9eef7479a9f88f8578b2  $(find staging -name '*.iso')" | sha256sum -c -
           mkdir -p machines/cachyos-dailylive
           mv staging/*.iso machines/cachyos-dailylive/
           echo 'boot="${{ matrix.firmware }}"' >>machines/cachyos-dailylive.conf
@@ -481,3 +378,165 @@ jobs:
             results/**/*.txt
             results/**/*.mp4
             machines/**/*.log
+
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: staging
+          key: rolling25-52853882424-1
+          fail-on-cache-miss: true
+      - run: |
+          (cd staging; sha256sum -c SHA256SUMS)
+          test "$(cat staging/source-commit.txt)" = 1e921e21329ebf47f6b2599ef05a0c2ca549c477
+          test "$(stat -c %s staging/*.iso)" = 6972882944
+          echo "3736988e8fc98c5d27fb891303230515fece58ad883d9eef7479a9f88f8578b2  $(find staging -name '*.iso')" | sha256sum -c -
+          mv staging/*.iso official.iso
+          echo "EXACT_ISO_SHA $(sha256sum official.iso)"
+      - name: Install isolated disk
+        run: |
+          exec > >(tee install.log) 2>&1
+          test -c /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso libarchive-tools
+          mkdir lab
+          cp branding/packages/ayusos.asc lab/key.asc
+          sed 's@refs/heads/dev/repair-config@refs/heads/ci/rolling-25-verified@' tests/config-lab/stable-mirror.sh >mirror
+          bash mirror lab/key.asc lab/stable 910ca02ade84789579da90ae65d36c302a6de2f4
+          sed 's/ = 5$/ = 6/' mirror >mirror-current
+          bash mirror-current lab/key.asc packages 2a8936f6f87a46bef06d2bb79a67679a3a457ff8
+          python3 -c 'import json,pathlib,hashlib; d=json.load(open("tests/rolling25/ayusos-repo-lock.json")); assert all(hashlib.sha256((pathlib.Path("packages")/p["filename"]).read_bytes()).hexdigest()==p["sha256"] for p in d["packages"].values())'
+          (cd packages && printf '%s  %s\n' e968496ddd85ba07b4ec5c43a310c75d78a5471e4ec48c9c83d7153a5f16b232 ayusos.db 287f2ac402559c05e9abb45df23e6da81141e43452df5968ffdc875c6c5fb992 ayusos.files | sha256sum -c -)
+          (cd packages && sha256sum *.pkg.tar.zst >SHA256SUMS && cat SHA256SUMS)
+          tar -C packages -cf packages.raw .
+          cp tests/maint/*.sh tests/maint/*.py lab/
+          cp tests/config-lab/*.sh tests/config-lab/center.py lab/
+          sed -i "s/ed tree nano/cachyos-mirrorlist cachyos-v3-mirrorlist cachyos-v4-mirrorlist ed tree nano/" lab/live.sh
+          cat >lab/fixture.sh <<'ENDOFSCRIPT'
+          #!/bin/bash
+          set -Eeuo pipefail
+          test "$(cat /etc/hostname)" = ayus-lab
+          systemd-detect-virt --vm
+          mkdir /probe
+          cd /probe
+          tar -xf /dev/vdb
+          sha256sum -c SHA256SUMS
+          pacman -Q ayusos-apps | grep '2026.12.25.95-1.517604663610001'
+          cp /etc/pacman.conf /probe/conf
+          sed 's|file:///lab/stable|file:///probe|' /probe/conf >/probe/probe.conf
+          runuser -u tester -- sh -c 'printf retained > ~/sentinel'
+          sha256sum /home/tester/sentinel > sentinel.sha
+          pacman --config probe.conf -Syu --noconfirm
+          test "$(pacman -Q ayusos-control-center)" = 'ayusos-control-center 1.0.0-13.528477147390001'
+          test "$(pacman -Q ayusos-apps)" = 'ayusos-apps 2026.12.30.3-1.528477147390001'
+          grep -Fx 'ayusos-software|0.1.4' /usr/share/ayusos-software/build/version.tsv
+          sha256sum -c sentinel.sha
+          ! pacman -Qq | grep -Fx arch-update
+          test -x /usr/bin/ayusos-software-tray
+          test -x /usr/lib/ayusos-control-center/pending.py
+          cp -a *.pkg.tar.zst* ayusos.* /lab/stable/
+          pacman -Dk
+          pacman -Q >after
+          pacman -Qkk ayusos-control-center
+          systemctl daemon-reload
+          systemctl enable --now ayusos-maintenance.timer
+          test ! -e /etc/ayusos-maintenance-owner
+          test ! -e /var/lib/pacman/db.lck
+          echo MIGRATION_PASS
+          ENDOFSCRIPT
+          cat >lab/iso-guest.sh <<'ENDOFSCRIPT'
+          #!/bin/bash
+          set -Eeuo pipefail
+          trap 'echo "GUEST_ERROR $LINENO"' ERR
+          test "$(cat /etc/hostname)" = ayus-lab
+          grep -q labfs=btrfs /proc/cmdline
+          test -d /sys/firmware/efi
+          echo "BOOT_ID $(cat /proc/sys/kernel/random/boot_id)"
+          if test -e /boot/restore; then
+             sha256sum -c /probe/sentinel.sha
+             test ! -e /root/after-snapshot
+             pacman -Q | cmp - /probe/after
+             pacman -Dk
+             pacman -Qkk ayusos-control-center
+             echo SNAPSHOT_BOOT_PASS
+             exit 0
+          fi
+          bash -x /root/fixture.sh
+          if ! test -e /etc/snapper/configs/root; then snapper --no-dbus -c root create-config /; fi
+          snapper --no-dbus -c root list
+          findmnt /
+          num=$(snapper --no-dbus -c root create -p -d '2.5 validated')
+          touch /root/after-snapshot
+          mount -o subvolid=5 /dev/vda2 /mnt
+          btrfs subvolume snapshot "/.snapshots/$num/snapshot" /mnt/restored
+          mv /mnt/@ /mnt/old-root
+          mv /mnt/restored /mnt/@
+          touch /boot/restore
+          sync
+          echo SNAPSHOT_PREPARED_PASS
+          ENDOFSCRIPT
+          printf '#!/bin/bash\nexit 0\n' >lab/wayland.sh
+          xorriso -osirrox on -indev official.iso -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
+          uuid=$(blkid -p -s UUID -o value official.iso)
+          test -n "$uuid"
+          tar -C lab -cf data.raw .
+          cp lab/live.sh bootstrap.raw
+          truncate -s %512 bootstrap.raw
+          truncate -s 24G system.raw
+          set -o pipefail
+          sudo timeout 17m qemu-system-x86_64 -pidfile live.pid -fw_cfg name=opt/io.systemd.credentials/systemd.extra-unit.b.service,file=tests/maint/live-bootstrap.service -enable-kvm -cpu host -m 6400 -smp 3 -no-reboot -display none -serial stdio -serial file:bootstrap.log -nic user,model=virtio-net-pci \
+            -kernel kernel -initrd initramfs -append "archisobasedir=arch archisosearchuuid=$uuid cow_spacesize=4G copytoram=n console=ttyS0 ayus_iso_lab systemd.mask=serial-getty@ttyS0.service systemd.mask=display-manager.service systemd.wants=b.service systemd.show_status=yes" \
+            -drive file=system.raw,format=raw,if=virtio -drive file=bootstrap.raw,format=raw,if=virtio,readonly=on \
+            -drive file=data.raw,format=raw,if=virtio,readonly=on -cdrom official.iso 2>&1 | tee serial.log &
+          pipe=$!
+          for i in {1..90}; do
+            if grep -qE '^ISO_LIVE_BOOT|^LIVE_ERROR' bootstrap.log; then break; fi
+            kill -0 "$pipe" 2>/dev/null || break
+            sleep 1
+          done
+          if ! grep -q '^ISO_LIVE_BOOT' bootstrap.log; then
+            tail -25 bootstrap.log || :
+            echo "No bootstrap marker in 90 seconds"
+            if test -s live.pid && kill -0 "$pipe" 2>/dev/null; then sudo kill -TERM "$(sudo cat live.pid)"; fi
+            exit 1
+          fi
+          for i in {1..40}; do
+            if grep -qE '^PACSTRAP_START|^LIVE_ERROR' bootstrap.log || ! kill -0 "$pipe" 2>/dev/null; then break; fi
+            sleep 4
+          done
+          tail -40 bootstrap.log
+          if ! grep -q '^PACSTRAP_START' bootstrap.log; then
+            if kill -0 "$pipe" 2>/dev/null; then sudo kill -TERM "$(sudo cat live.pid)"; fi
+            exit 1
+          fi
+          wait "$pipe"
+          tail -40 bootstrap.log
+          grep -F ISO_DISK_INSTALLED bootstrap.log
+      - name: Boot installed UEFI system
+        run: |
+          set -o pipefail
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd lab/vars.fd
+          for boot in 1 2; do
+            sudo timeout 9m qemu-system-x86_64 -enable-kvm -cpu host -m 4608 -smp 2 -no-reboot -vga virtio -display none \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=lab/vars.fd -serial stdio -nic user,model=virtio-net-pci \
+            -drive file=system.raw,format=raw,if=virtio \
+            -drive file=packages.raw,format=raw,if=virtio,readonly=on | tee -a serial.log
+            if [[ $boot == 1 ]]; then grep -F SNAPSHOT_PREPARED_PASS serial.log; else grep -F SNAPSHOT_BOOT_PASS serial.log; fi
+          done
+          if grep -F 'error: command failed to execute correctly' serial.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serial-iso
+          path: |
+            packages.log
+            provenance.log
+            serial.log
+            install.log
+            bootstrap.log

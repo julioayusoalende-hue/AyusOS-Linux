@@ -126,9 +126,9 @@ function test_installed_limine_editor() {
 function ayusos_wallpaper_matches() {
     # Compare both outer strips, clear of the centered Welcome window and panel.
     local screenshot=$1 size reference
-    local assets="${GITHUB_WORKSPACE:-$PWD}/branding/cumbre-de-jade"
+    local assets="${GITHUB_WORKSPACE:-$PWD}/branding/quietud-de-jade"
     size=$(magick identify -format '%wx%h' "$screenshot") || return 1
-    for reference in "$assets"/{oscuro,claro}.jpg; do
+    for reference in "$assets"/{oscuro,claro}.png; do
         if [[ $(magick "$screenshot" \
             \( "$reference" -resize "${size}^" -gravity center -extent "$size" \) \
             -gravity northwest -compose difference -composite -resize '100x100!' \
@@ -156,7 +156,7 @@ function test_launch_calamares() {
     done
     magick "$screenshot" "$QT_RESULTS/ayusos-live.png"
     if ! "$wallpaper_present"; then
-        qt_test_fail "The AyusOS Live desktop did not display Cumbre de Jade"
+        qt_test_fail "The AyusOS Live desktop did not display Quietud de Jade"
         return 1
     fi
     if [[ ${AYUSOS_OFFLINE:-false} == true ]]; then
