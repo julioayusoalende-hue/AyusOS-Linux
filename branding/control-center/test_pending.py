@@ -211,5 +211,16 @@ class StandaloneMirrorTests(unittest.TestCase):
                 p.fallback_main(mod,restart,['--fallback',self.name+':'+'0'*64])
         mod['files'].secure_dir.assert_not_called(); restart['idle'].assert_not_called()
 
+    def test_commented_canonical_only_explicitly_enabled(self):
+        canonical='https://mirror.cachyos.org/repo/$arch_v3/$repo'
+        self.assertNotIn(canonical,p.repair.fallback_policy(self.files,self.name,self.current))
+        self.assertEqual(p.repair.fallback_policy(self.files,self.name,self.current,True),[canonical])
+        candidate=p.repair.mirror_candidate(self.current,canonical)
+        self.assertTrue(candidate.startswith(self.current));self.assertIn(('Server = '+canonical).encode(),candidate)
+        with self.assertRaises(ValueError):
+            p.repair.fallback_policy(self.files,self.name,self.current.splitlines()[-1]+b'\n',True)
+        with self.assertRaises(ValueError):
+            p.repair.fallback_policy(self.files,self.name,self.current+b'Server = https://private.example/$arch_v3/$repo\n',True)
+
 if __name__=="__main__":
     unittest.main()

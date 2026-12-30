@@ -80,6 +80,34 @@ try:
     assert path.read_bytes()==before and main.read_bytes()==before_main
     assert not Path('/var/lib/pacman/db.lck').exists()
     print('REAL_POSTWRITE_ROLLBACK_AND_LOCK_PASS',flush=True)
+    mod['validate_pacman']=valid
+    # Reproduce the user's exact two-line list. A previously commented
+    # canonical mirror is excluded from default repair. A separate explicit
+    # opt-in token allows only that vendor host, without removing the comment.
+    exact=b'# Server = https://mirror.cachyos.org/repo/$arch_v3/$repo\nServer = https://cdn77.cachyos.org/repo/$arch_v3/$repo\n'
+    path.write_bytes(exact)
+    ordinary,explicit=sorted((row for row in r.fallback_preview(mod) if row['name']==name),key=lambda row:row['commented'])
+    assert not ordinary['commented'] and explicit['commented'] and ordinary['token']!=explicit['token']
+    assert r.fallback_policy(f,name,exact)==['https://download.cachyos.org/repo/$arch_v3/$repo']
+    with patch.dict(r.select_fallback.__globals__,probe_signed_sample=Mock(side_effect=ValueError('offline'))):
+        try:r.fallback_apply(mod,fd,name,ordinary['token'],m,restart)
+        except ValueError:pass
+        else:raise AssertionError('ordinary failure enabled disabled mirror')
+    assert path.read_bytes()==exact
+    print('REAL_EXACT_USER_LIST_DEFAULT_PRESERVES_COMMENTED_PASS',flush=True)
+    import tempfile,time
+    with tempfile.TemporaryDirectory() as tmp:
+        try:r.probe_signed_sample(Path(tmp),'https://download.cachyos.org/repo/x86_64_v3/cachyos-v3','cachyos-v3',time.monotonic()+80)
+        except (ValueError,OSError,subprocess.SubprocessError) as exc:
+            print('REAL_PREFERRED_GEO_UNAVAILABLE',str(exc),flush=True)
+        else:print('REAL_PREFERRED_GEO_VERIFIED_PASS',flush=True)
+    choice=r.fallback_apply(mod,fd,name,explicit['token'],m,restart,True)
+    assert choice=='https://mirror.cachyos.org/repo/$arch_v3/$repo'
+    assert path.read_bytes()==r.mirror_candidate(exact,choice) and path.read_bytes().startswith(exact)
+    archive=Path('/var/lib/ayusos/config-revisions')/(name+'.anterior-'+hashlib.sha256(exact).hexdigest())
+    assert archive.read_bytes()==exact and main.read_bytes()==before_main
+    assert all(row['name']!=name for row in r.fallback_preview(mod))
+    print('REAL_EXACT_USER_LIST_EXPLICIT_CANONICAL_VERIFIED_PASS',flush=True)
 finally:
     os.close(fd)
 PY

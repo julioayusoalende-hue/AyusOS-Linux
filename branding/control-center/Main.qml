@@ -68,7 +68,7 @@ C.ApplicationWindow {
                         Layout.fillWidth: true
                         C.Label {
                             Layout.fillWidth: true
-                            text: modelData.path
+                            text: modelData.path + (modelData.commented ? " · Habilitar servidor comentado" : "")
                             font.bold: true
                             textFormat: Text.PlainText
                             wrapMode: Text.WrapAnywhere
@@ -124,8 +124,8 @@ C.ApplicationWindow {
                 Layout.fillWidth: true
                 highlighted: true
                 enabled: !backend.reviewing
-                text: reviews.selected.fallback ? "Añadir alternativa verificada" : "Aplicar solución recomendada"
-                onClicked: { decision.close(); if (reviews.selected.fallback) backend.reviewConfig("--fallback",reviews.selected.name+":"+reviews.selected.token); else backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
+                text: reviews.selected.commented ? "Habilitar mirror.cachyos.org" : reviews.selected.fallback ? "Añadir alternativa verificada" : "Aplicar solución recomendada"
+                onClicked: { decision.close(); if (reviews.selected.fallback) backend.reviewConfig(reviews.selected.commented ? "--fallback-commented" : "--fallback",reviews.selected.name+":"+reviews.selected.token); else backend.reviewConfig(reviews.selected.path,"repair-"+reviews.selected.token) }
             }
             C.Button { id: detailsToggle; checkable: true; text: checked ? "Ocultar detalles" : "Ver detalles" }
             Item { visible: !detailsToggle.checked; Layout.fillHeight: true }

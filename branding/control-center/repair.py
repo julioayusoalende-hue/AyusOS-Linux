@@ -38,6 +38,8 @@ def signature(path,sig,ring,*,timestamp=False,strict=False):
     try:
         key=Path('/usr/share/pacman/keyrings')/(ring+'.gpg')
         if strict or timestamp:
+            parent=key.parent.lstat()
+            require(stat.S_ISDIR(parent.st_mode) and parent.st_uid==0 and not parent.st_mode&0o022,'Llavero oficial no seguro.')
             trusted_file(key)
         with tempfile.TemporaryDirectory() as tmp:
             if key.read_bytes().startswith(b'-----BEGIN PGP'):
@@ -302,7 +304,7 @@ def fallback_repos(name):
     return {'cachyos'+suffix,'cachyos-core'+suffix,'cachyos-extra'+suffix}
 
 
-def fallback_policy(f,name,current):
+def fallback_policy(f,name,current,allow_commented=False):
     arch=FALLBACK_ARCH[name]
     active,disabled=f.parse(current)
     require(active==[mirror_url(CDN_HOST,arch)],
@@ -311,6 +313,10 @@ def fallback_policy(f,name,current):
     require(sum(bool(m and not m['comment']) for m in
                 (f.DIRECTIVE.fullmatch(line) for line in current.decode().splitlines()))==1,
             'La lista contiene servidores repetidos. No se modificará.')
+    canonical=mirror_url('mirror.cachyos.org',arch)
+    if allow_commented:
+        require(canonical in disabled,'No hay un servidor oficial comentado que habilitar.')
+        return [canonical]
     choices=[mirror_url(host,arch) for host in FALLBACK_HOSTS if mirror_url(host,arch) not in disabled]
     require(choices,'Todas las alternativas oficiales están desactivadas por tu configuración.')
     return choices
@@ -370,7 +376,7 @@ def no_pending(fd,name):
     return False
 
 
-def fallback_snapshot(mod,fd,name):
+def fallback_snapshot(mod,fd,name,allow_commented=False):
     f=mod['files']
     require(name in FALLBACK_ARCH and no_pending(fd,name),'Hay una configuración pendiente; revísala primero.')
     require(f.query('/usr/bin/pacman','-Qoq','/etc/pacman.d/'+name)==name,
@@ -382,11 +388,11 @@ def fallback_snapshot(mod,fd,name):
     finally:
         os.close(etc)
     config=mod['validate_pacman'](CONF)
-    choices=fallback_policy(f,name,current)
+    choices=fallback_policy(f,name,current,allow_commented)
     effective_fallback(name,config,main,choices[0])
     h=hashlib.sha256()
     for value in (repr(f.identity(st)).encode(),current,repr(f.identity(mst)).encode(),main,
-                  config[0].encode(),config[1].encode(),*map(str.encode,choices)):
+                  config[0].encode(),config[1].encode(),str(allow_commented).encode(),*map(str.encode,choices)):
         h.update(len(value).to_bytes(8,'big')); h.update(value)
     return current,st,main,config,choices,h.hexdigest()
 
@@ -397,13 +403,18 @@ def fallback_preview(mod):
     fd=f.secure_dir(Path('/etc/pacman.d'))
     try:
         for name in FALLBACK_ARCH:
-            try:
-                current,st,main,config,choices,token=fallback_snapshot(mod,fd,name)
-            except (OSError,ValueError,sp.SubprocessError):
-                continue
-            rows.append(dict(path='/etc/pacman.d/'+name,name=name,token=token,repair=True,fallback=True,
-                detail='Se conserva la lista actual y su orden. Se añadirá una alternativa oficial de las siguientes, solo si se verifica:\n'+'\n'.join(choices),
-                note='Se verificará un índice oficial firmado y un paquete firmado de cada repositorio activo. Se guardará una copia. No se instalará nada ni se cambiarán las claves. Después vuelve a comprobar las actualizaciones.'))
+            for allow_commented in (False,True):
+                try:
+                    current,st,main,config,choices,token=fallback_snapshot(mod,fd,name,allow_commented)
+                except (OSError,ValueError,sp.SubprocessError):
+                    continue
+                if allow_commented:
+                    detail='Se habilitará explícitamente este servidor oficial comentado, únicamente si supera las verificaciones:\n'+choices[0]+'\nEl comentario original se conserva.'
+                    note='Esta opción activa un servidor oficial que estaba comentado en la configuración. Selecciónala solo si deseas habilitarlo. No se modificarán otras preferencias ni se instalarán paquetes.'
+                else:
+                    detail='Se conserva la lista actual y su orden. Se añadirá una alternativa oficial de las siguientes, solo si se verifica:\n'+'\n'.join(choices)
+                    note='Se verificará un índice oficial firmado y un paquete firmado de cada repositorio activo. Se guardará una copia. No se instalará nada ni se cambiarán las claves. Después vuelve a comprobar las actualizaciones.'
+                rows.append(dict(path='/etc/pacman.d/'+name,name=name,token=token,repair=True,fallback=True,commented=allow_commented,detail=detail,note=note))
     finally:
         os.close(fd)
     return rows
@@ -468,9 +479,9 @@ def select_fallback(name,main,config,choices,folder):
     raise ValueError('No se pudo verificar ninguna alternativa oficial. No se han cambiado los servidores. Espera y vuelve a comprobar.')
 
 
-def fallback_apply(mod,fd,name,token,maintenance,restart):
+def fallback_apply(mod,fd,name,token,maintenance,restart,allow_commented=False):
     f=mod['files']
-    current,st,main,config,choices,observed=fallback_snapshot(mod,fd,name)
+    current,st,main,config,choices,observed=fallback_snapshot(mod,fd,name,allow_commented)
     require(observed==token,'La configuración cambió. Vuelve a comprobar.')
     with tempfile.TemporaryDirectory() as tmp:
         folder=Path(tmp)
@@ -485,7 +496,7 @@ def fallback_apply(mod,fd,name,token,maintenance,restart):
         with maintenance['transaction']() as lock:
             def check():
                 maintenance['check_lock'](lock)
-                return fallback_snapshot(mod,fd,name)[-1]==token
+                return fallback_snapshot(mod,fd,name,allow_commented)[-1]==token
             require(check(),'La configuración cambió. Vuelve a comprobar.')
             with mod['archive_dir']() as archive:
                 copy=f.save_copy(archive,name+'.anterior',current)
@@ -504,5 +515,4 @@ def fallback_apply(mod,fd,name,token,maintenance,restart):
                 if data==candidate and (updated is None or f.identity(end)==f.identity(updated)):
                     write(current,lambda:f.unchanged(fd,name,end))
                 raise
-            os.fsync(fd)
             return choice

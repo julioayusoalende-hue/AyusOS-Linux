@@ -176,7 +176,8 @@ def scan(mod,state):
 
 
 def fallback_main(mod,restart,args):
-    applying=args[0]=='--fallback'
+    applying=args[0] in ('--fallback','--fallback-commented')
+    allow_commented=args[0]=='--fallback-commented'
     if applying:
         if len(args)!=2 or ':' not in args[1]:
             raise ValueError('Selección no válida.')
@@ -196,7 +197,7 @@ def fallback_main(mod,restart,args):
         restart['idle']()
         fd=mod['files'].secure_dir(Path('/etc/pacman.d'))
         try:
-            choice=repair.fallback_apply(mod,fd,name,token,maintenance,restart)
+            choice=repair.fallback_apply(mod,fd,name,token,maintenance,restart,allow_commented)
         finally:
             os.close(fd)
         print('Servidor alternativo verificado: '+choice,flush=True)
@@ -224,7 +225,7 @@ def fallback_main(mod,restart,args):
 def main(args):
     mod=runpy.run_path(str(LIB/'resolve-config.py'))
     restart=runpy.run_path(str(LIB/'software-restart'))
-    if args and args[0] in ('--mirrors','--fallback'):
+    if args and args[0] in ('--mirrors','--fallback','--fallback-commented'):
         fallback_main(mod,restart,args)
         return
     if os.geteuid()==0:
