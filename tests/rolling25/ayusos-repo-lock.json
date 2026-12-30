@@ -1,11 +1,11 @@
 {
-  "db_sha256": "68523af2633bfcb234e5c58aadd4e7cc5eb638cc03fc0fb53f7bca6ae57ad99e",
-  "files_sha256": "39322278d407da037b3120169cf6bc45dbf1b318137f63333ca44e5ca63f2347",
+  "db_sha256": "e968496ddd85ba07b4ec5c43a310c75d78a5471e4ec48c9c83d7153a5f16b232",
+  "files_sha256": "287f2ac402559c05e9abb45df23e6da81141e43452df5968ffdc875c6c5fb992",
   "packages": {
     "ayusos-apps": {
-      "filename": "ayusos-apps-2026.12.30.2-1.528093847990001-x86_64.pkg.tar.zst",
-      "sha256": "5a653d1130bdac7b676827e9248e5f2136067127e898b36f8238b763077f9b06",
-      "version": "2026.12.30.2-1.528093847990001"
+      "version": "2026.12.30.3-1.528477147390001",
+      "filename": "ayusos-apps-2026.12.30.3-1.528477147390001-x86_64.pkg.tar.zst",
+      "sha256": "d232ce783400344b0997ef688a221260341078903a954700b40963dba1b6a5b7"
     },
     "ayusos-branding": {
       "filename": "ayusos-branding-2026.12.29.1-1.526062702530001-x86_64.pkg.tar.zst",
@@ -13,9 +13,9 @@
       "version": "2026.12.29.1-1.526062702530001"
     },
     "ayusos-control-center": {
-      "filename": "ayusos-control-center-1.0.0-12.526062702530001-x86_64.pkg.tar.zst",
-      "sha256": "d4fc2eba81191686bc824bd0527fb2ec3c07b2861d380ad1b28468cfd1cd6858",
-      "version": "1.0.0-12.526062702530001"
+      "version": "1.0.0-13.528477147390001",
+      "filename": "ayusos-control-center-1.0.0-13.528477147390001-x86_64.pkg.tar.zst",
+      "sha256": "84169668dbbd064bddb5fc16be8c86e9f3ca7407df3e8843bdb2c707702f07b5"
     },
     "ayusos-icons": {
       "filename": "ayusos-icons-0.1.1-1-any.pkg.tar.zst",
@@ -33,7 +33,7 @@
       "version": "1.33.3-1.520312642450001"
     }
   },
-  "repo_pin": "9674dd7d468390f3c7905466029a34a84a52a1cf",
-  "software": "0.1.3",
-  "state": "awaiting_signed_0.1.4_cc13_verification"
+  "repo_pin": "2a8936f6f87a46bef06d2bb79a67679a3a457ff8",
+  "software": "0.1.4",
+  "state": "approved_for_testing"
 }

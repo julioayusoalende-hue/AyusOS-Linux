@@ -175,9 +175,59 @@ def scan(mod,state):
     return rows
 
 
+def fallback_main(mod,restart,args):
+    applying=args[0] in ('--fallback','--fallback-commented')
+    allow_commented=args[0]=='--fallback-commented'
+    if applying:
+        if len(args)!=2 or ':' not in args[1]:
+            raise ValueError('Selección no válida.')
+        name,token=args[1].split(':',1)
+        if name not in repair.FALLBACK_ARCH or len(token)!=64 or any(c not in '0123456789abcdef' for c in token):
+            raise ValueError('Selección no válida.')
+    elif args not in (['--mirrors'],['--mirrors','']):
+        raise ValueError('Selección no válida.')
+    if os.geteuid()==0:
+        if not applying:
+            raise ValueError('La revisión debe iniciarse desde la sesión de usuario.')
+        mod['runtime_check'](False)
+        maintenance=runpy.run_path(str(Path(SELF).with_name('maintenance.py')))
+        print('ready',flush=True)
+        if sys.stdin.readline(4)!='go\n':
+            raise ValueError('Cancelado.')
+        restart['idle']()
+        fd=mod['files'].secure_dir(Path('/etc/pacman.d'))
+        try:
+            choice=repair.fallback_apply(mod,fd,name,token,maintenance,restart,allow_commented)
+        finally:
+            os.close(fd)
+        print('Servidor alternativo verificado: '+choice,flush=True)
+        return
+    state=Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'arch-update'
+    state.mkdir(parents=True,mode=0o700,exist_ok=True)
+    message=''
+    if applying:
+        with sp.Popen(['/usr/bin/pkexec',SELF,*args],stdin=sp.PIPE,stdout=sp.PIPE,text=True) as proc:
+            try:
+                if proc.stdout.readline(12)!='ready\n':
+                    raise ValueError('Autorización cancelada o denegada.')
+                with restart['guard']():
+                    result,_=proc.communicate('go\n')
+                    if proc.returncode or not result.startswith('Servidor alternativo verificado: '):
+                        raise ValueError('No se confirmó la reparación. Comprueba los servidores o vuelve a intentarlo más tarde.')
+                    message=result.strip()+'\nCopia en /var/lib/ayusos/config-revisions. Vuelve a comprobar las actualizaciones. '
+            finally:
+                proc.stdin.close()
+    with restart['guard']():
+        rows=repair.fallback_preview(mod)
+    print(json.dumps(dict(rows=rows,note=message+('Alternativas verificables disponibles.' if rows else 'Sin reparaciones automáticas aplicables. Se conservan tus preferencias. Si hay una propuesta pendiente, revísala antes; si los servidores ya están configurados, espera y vuelve a comprobar.'))))
+
+
 def main(args):
     mod=runpy.run_path(str(LIB/'resolve-config.py'))
     restart=runpy.run_path(str(LIB/'software-restart'))
+    if args and args[0] in ('--mirrors','--fallback','--fallback-commented'):
+        fallback_main(mod,restart,args)
+        return
     if os.geteuid()==0:
         if len(args)!=2 or args[0] not in TARGETS:
             raise ValueError('Selección no válida.')
