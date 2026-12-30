@@ -100,6 +100,25 @@ for name in extension.js metadata.json; do
  curl -fsS "$base/$endpoint" -o "$work/$name"
  root install -m 644 "$work/$name" "$probe/$name"
 done
+# Lab only: the existing AiO schedule independently started a full maintenance
+# transaction after reboot in V4/V5. Suspend precisely the disposable user's
+# pre-existing schedule, not the new health units or application settings.
+# Never interrupt a running APT job; fail if the service isn't already idle.
+lab_uid=$(id -u)
+old_timer="aio-debian-gui-maintenance-${lab_uid}.timer"
+old_service="aio-debian-gui-maintenance@${lab_uid}.service"
+root systemctl cat "$old_timer"
+root systemctl cat "$old_service"
+root systemctl disable --now "$old_timer"
+old_state=$(root systemctl show "$old_service" -p ActiveState --value)
+if [[ "$old_state" != inactive && "$old_state" != failed ]]; then
+    echo 'Existing scheduled maintenance unexpectedly active; not interrupting it' >&2
+    exit 93
+fi
+root systemctl mask "$old_service"
+test "$(root systemctl is-enabled "$old_service" || true)" = masked
+test "$(root systemctl is-active "$old_timer" || true)" = inactive
+echo LAB_ONLY_EXISTING_AIO_SCHEDULE_SUSPENDED
 # A normal shutdown, scheduled via authenticated structured guest control,
 # rather than typing a sudo command into a fresh unverified terminal.
 root systemd-run --unit=ayusos-lab-shutdown --on-active=20s --timer-property=AccuracySec=1s /usr/bin/systemctl poweroff

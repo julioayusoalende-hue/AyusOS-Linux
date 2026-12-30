@@ -23,6 +23,8 @@ done
 manifest() {
     dpkg-query -W -f='${db:Status-Status}\t${binary:Package}\t${Version}\n' | awk '$1=="installed" {print $2 "\t" $3}' | LC_ALL=C sort
 }
+test "$(systemctl is-enabled "aio-debian-gui-maintenance@$(id -u).service" || true)" = masked
+test "$(systemctl is-active "aio-debian-gui-maintenance-$(id -u).timer" || true)" = inactive
 manifest > "$work/packages-rebooted"
 python3 - "$HOME/.ayusos-lab-packages-after" "$work/packages-rebooted" <<'PY'
 import sys
@@ -31,10 +33,10 @@ def read(p): return dict(line.split('\t') for line in Path(p).read_text().splitl
 a,b=map(read,sys.argv[1:])
 changes={k:(a.get(k),b.get(k)) for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
 print("PACKAGE_REBOOT_DELTA",changes)
-# Existing stock AiO scheduled maintenance may independently install the
-# already published Quietud de Jade extension on boot (seen in exact V4).
-assert changes in ({},{'ayusos-control-center':('2.0.0','2.0.3')}),changes
-assert b['ayusos-control-center'] in ('2.0.0','2.0.3'),b['ayusos-control-center']
+# Existing scheduled maintenance was suspended in this fixture only.
+# No package changes whatsoever are expected from reboot.
+assert changes=={},changes
+assert b['ayusos-control-center']=='2.0.0',b['ayusos-control-center']
 PY
 dpkg-query -W -f='${Version}\n' ayusos-control-center
 loginctl list-sessions --no-legend
