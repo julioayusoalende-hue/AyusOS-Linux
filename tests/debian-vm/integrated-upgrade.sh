@@ -61,6 +61,10 @@ deb_release="$work/ayusos-release_2.5.0_all.deb"
 test "$(realpath "$deb_health")" = "$deb_health"
 test "$(realpath "$deb_release")" = "$deb_release"
 test -f "$deb_health" && test -f "$deb_release"
+manifest() {
+    dpkg-query -W -f='${db:Status-Status}\t${binary:Package}\t${Version}\n' | awk '$1=="installed" {print $2 "\t" $3}' | LC_ALL=C sort
+}
+manifest > "$work/packages-before"
 root apt-get "${aptlocal[@]}" -s --no-remove install "$deb_health" "$deb_release" | tee "$work/plan"
 test "$(grep -c '^Inst ' "$work/plan")" = 2
 ! grep -q '^Remv ' "$work/plan"
@@ -70,6 +74,16 @@ root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get "${aptlocal[@
 for p in ayusos-release=2.5.0 ayusos-post-update-health=0.1.0 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0 ayusos-control-center=2.0.0; do
  test "$(dpkg-query -W -f='${Version}' "${p%=*}")" = "${p#*=}"
 done
+manifest > "$HOME/.ayusos-lab-packages-after"
+python3 - "$work/packages-before" "$HOME/.ayusos-lab-packages-after" <<'PY'
+import sys
+from pathlib import Path
+def read(p): return dict(line.split('\t') for line in Path(p).read_text().splitlines())
+a,b=map(read,sys.argv[1:])
+changes={k:(a.get(k),b.get(k)) for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
+print("PACKAGE_TRANSACTION_DELTA",changes)
+assert changes=={'ayusos-release':('2.0.1','2.5.0'),'ayusos-post-update-health':(None,'0.1.0')},changes
+PY
 grep -Fx 'AYUSOS_VERSION="2.5.0"' /etc/os-release
 root sha256sum -c "$work/custom.sha"
 test "$(custom gsettings get org.gnome.shell enabled-extensions)" = "['dash-to-dock@micxgx.gmail.com']"

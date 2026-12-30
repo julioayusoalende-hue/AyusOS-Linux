@@ -17,9 +17,26 @@ trap finish EXIT
 set -x
 test "$(id -un)" = ayuslab
 test "$XDG_SESSION_TYPE" = wayland
-for p in ayusos-release=2.5.0 ayusos-post-update-health=0.1.0 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0 ayusos-control-center=2.0.0; do
+for p in ayusos-release=2.5.0 ayusos-post-update-health=0.1.0 ayusos-branding=2.0.1 aio-debian-gui=1:2.0.0; do
  test "$(dpkg-query -W -f='${Version}' "${p%=*}")" = "${p#*=}"
 done
+manifest() {
+    dpkg-query -W -f='${db:Status-Status}\t${binary:Package}\t${Version}\n' | awk '$1=="installed" {print $2 "\t" $3}' | LC_ALL=C sort
+}
+manifest > "$work/packages-rebooted"
+python3 - "$HOME/.ayusos-lab-packages-after" "$work/packages-rebooted" <<'PY'
+import sys
+from pathlib import Path
+def read(p): return dict(line.split('\t') for line in Path(p).read_text().splitlines())
+a,b=map(read,sys.argv[1:])
+changes={k:(a.get(k),b.get(k)) for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
+print("PACKAGE_REBOOT_DELTA",changes)
+# Existing stock AiO scheduled maintenance may independently install the
+# already published Quietud de Jade extension on boot (seen in exact V4).
+assert changes in ({},{'ayusos-control-center':('2.0.0','2.0.3')}),changes
+assert b['ayusos-control-center'] in ('2.0.0','2.0.3'),b['ayusos-control-center']
+PY
+dpkg-query -W -f='${Version}\n' ayusos-control-center
 loginctl list-sessions --no-legend
 echo REAL_UPGRADED_WAYLAND_SESSION_PASS
 curl -fsS "$base/animation.sh" -o "$work/animation.sh"
