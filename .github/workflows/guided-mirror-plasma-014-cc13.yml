@@ -1,11 +1,11 @@
 name: Guided mirror repair Software 0.1.4 / CC13 · installed Plasma Wayland
 on:
   push:
-    branches: [ci/guided-mirror-plasma-014-cc13-v3]
+    branches: [ci/guided-mirror-plasma-014-cc13-v4]
 permissions:
   contents: read
   actions: read
-concurrency: guided-mirror-plasma-014-cc13-v3
+concurrency: guided-mirror-plasma-014-cc13-v4
 jobs:
   install:
     runs-on: ubuntu-24.04

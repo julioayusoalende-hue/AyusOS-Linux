@@ -154,6 +154,7 @@ export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 QT_QPA_PLATFORM=wayland
 # SDDM already started the genuine KDE polkit agent before the probe exported
 # Qt accessibility. Enable the test-only accessibility flag on that exact
 # service, without changing its authorization policy or executable.
+trap 'echo LAB_ERROR "$LINENO"; systemctl --user status plasma-polkit-agent.service --no-pager || :; journalctl --user -b -u plasma-polkit-agent.service --no-pager | tail -30 || :; auth journalctl -b -u polkit --no-pager | tail -40 || :; tail -30 "$root/software-gui.log" || :; send || true' ERR
 dbus-update-activation-environment --systemd QT_LINUX_ACCESSIBILITY_ALWAYS_ON
 prior_polkit_pid=$(systemctl --user show plasma-polkit-agent.service -p MainPID --value)
 systemctl --user restart plasma-polkit-agent.service
@@ -161,10 +162,9 @@ systemctl --user is-active plasma-polkit-agent.service
 polkit_pid=$(systemctl --user show plasma-polkit-agent.service -p MainPID --value)
 test "$polkit_pid" -gt 1
 test "$polkit_pid" != "$prior_polkit_pid"
-tr '\0' '\n' <"/proc/$polkit_pid/environ" | grep -Fx QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+auth python3 -c 'from pathlib import Path; import sys; assert b"QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1" in Path("/proc", sys.argv[1], "environ").read_bytes().split(bytes([0]))' "$polkit_pid"
 echo "REAL_POLKIT_AGENT_ACCESSIBLE_ENV $prior_polkit_pid -> $polkit_pid"
 sleep 2
-trap 'echo LAB_ERROR "$LINENO"; systemctl --user status plasma-polkit-agent.service --no-pager || :; journalctl --user -b -u plasma-polkit-agent.service --no-pager | tail -30 || :; auth journalctl -b -u polkit --no-pager | tail -40 || :; tail -30 "$root/software-gui.log" || :; send || true' ERR
 auth modprobe uinput
 auth install -d -m700 -o "$UID" -g "$(id -g)" /run/ayus-guided-vm
 auth bash -c 'printf "%s" ILoveCandy >/run/ayus-guided-vm/credential; chown "$1:$2" /run/ayus-guided-vm/credential; chmod 600 /run/ayus-guided-vm/credential' bash "$UID" "$(id -g)"

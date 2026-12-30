@@ -35,12 +35,10 @@ for attempt in range(120 if mode=="wait" else 60):
             seen.add(name)
         pid=app.get_process_id()
         if mode in ("auth","cancel-auth"):
-            if name!="polkit-kde-authentication-agent-1":
-                continue
             unit=subprocess.check_output(["systemctl","--user","show","plasma-polkit-agent.service","-p","MainPID","--value"],text=True)
             if int(unit)!=pid:
-                print("AUTH_PID_MISMATCH",unit.strip(),pid,flush=True)
                 continue
+            print("POLKIT_ACTUAL_SERVICE_PID",pid,name,flush=True)
             nodes=list(visit(app))
             fields=[n for n in nodes if n.get_role()==Atspi.Role.PASSWORD_TEXT]
             buttons=[n for n in nodes if (n.get_name() or "").replace("&","") in ("Authenticate","OK","Autenticar","Aceptar","Unlock","Authorize")]
