@@ -50,8 +50,15 @@ class VM:
         self.phase=phase
         self.spanish=True
         qmp_path.unlink(missing_ok=True)
+        # Only the post-upgrade reboot is offline. QEMU restrict=on blocks
+        # external/host routing except explicit guest forwarding. A separate
+        # netcat process per TCP connection serves the existing harness on the
+        # runner's loopback address, never the owner's network.
+        netdev="user,id=n0"
+        if phase=="upgraded":
+            netdev+=",restrict=on,guestfwd=tcp:10.0.2.100:8765-cmd:nc 127.0.0.1 8765"
         cmd=["qemu-system-x86_64","-enable-kvm","-machine","q35","-cpu","host","-smp","4","-m","4096",
-             "-drive",f"file={disk},format=qcow2,if=virtio","-netdev","user,id=n0","-device","virtio-net-pci,netdev=n0",
+             "-drive",f"file={disk},format=qcow2,if=virtio","-netdev",netdev,"-device","virtio-net-pci,netdev=n0",
              "-vga","virtio","-device","qemu-xhci","-device","usb-tablet","-display","none","-qmp",f"unix:{qmp_path},server=on,wait=off",
              "-serial",f"file:{results/(phase+'-serial.log')}","-no-reboot"]
         if phase in {"recovery-empty","recovery-live","liveverify"}:
@@ -337,7 +344,7 @@ try:
             assert not re.search(r"Reiniciar el sistema ahora",v,re.I),v
         vm.key("alt-f4");time.sleep(3)
         vm.capture("existing-aio-closed")
-    vm.submit_guest("curl -fs http://10.0.2.2:8765/native.sh -o /tmp/lab.sh && bash /tmp/lab.sh")
+    vm.submit_guest("curl -fs http://10.0.2.100:8765/native.sh -o /tmp/lab.sh && bash /tmp/lab.sh")
     vm.wait_result("native",tries=240)
     vm.capture("native-final")
     assert "REAL_DEBIAN25_INTEGRATED_PASS" in (results/"native.log").read_text()

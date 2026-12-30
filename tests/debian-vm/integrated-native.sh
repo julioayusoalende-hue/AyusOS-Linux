@@ -1,6 +1,6 @@
 #!/bin/bash
 set -Eeuo pipefail
-base=http://10.0.2.2:8765
+base=http://10.0.2.100:8765
 work=$(mktemp -d)
 logfile=$(mktemp)
 exec 3>&1
@@ -23,8 +23,13 @@ done
 manifest() {
     dpkg-query -W -f='${db:Status-Status}\t${binary:Package}\t${Version}\n' | awk '$1=="installed" {print $2 "\t" $3}' | LC_ALL=C sort
 }
-test "$(systemctl is-enabled "aio-debian-gui-maintenance@$(id -u).service" || true)" = masked
-test "$(systemctl is-active "aio-debian-gui-maintenance-$(id -u).timer" || true)" = inactive
+# Runner's QEMU SLIRP has restrict=on; the only explicit forwarding rule
+# is the local fixture HTTP endpoint. Prove an external APT URL unreachable.
+if curl --noproxy '*' -fsS --connect-timeout 3 --max-time 8 https://deb.debian.org/debian/dists/trixie/InRelease -o "$work/unexpected-online"; then
+    echo "Expected isolated test network, but external URL reachable" >&2
+    exit 93
+fi
+echo REAL_LAB_EXTERNAL_NETWORK_BLOCKED
 manifest > "$work/packages-rebooted"
 python3 - "$HOME/.ayusos-lab-packages-after" "$work/packages-rebooted" <<'PY'
 import sys
@@ -33,7 +38,7 @@ def read(p): return dict(line.split('\t') for line in Path(p).read_text().splitl
 a,b=map(read,sys.argv[1:])
 changes={k:(a.get(k),b.get(k)) for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
 print("PACKAGE_REBOOT_DELTA",changes)
-# Existing scheduled maintenance was suspended in this fixture only.
+# The post-reboot VM has no external network; no update should be downloaded.
 # No package changes whatsoever are expected from reboot.
 assert changes=={},changes
 assert b['ayusos-control-center']=='2.0.0',b['ayusos-control-center']
