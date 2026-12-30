@@ -37,7 +37,8 @@ C.ApplicationWindow {
         modal: true
         title: mirrorsMode ? "Servidores oficiales" : "Configuración pendiente"
         property bool mirrorsMode: false
-        standardButtons: C.Dialog.Close
+        standardButtons: mirrorsMode && backend.reviewing ? C.Dialog.NoButton : C.Dialog.Close
+        closePolicy: mirrorsMode && backend.reviewing ? C.Popup.NoAutoClose : C.Popup.CloseOnEscape
         property var selected: ({})
         onOpened: { failure.visible=false; backend.reviewConfig(mirrorsMode ? "--mirrors" : "") }
         onClosed: mirrorsMode=false
@@ -55,6 +56,7 @@ C.ApplicationWindow {
                 text: backend.configuration.note || ""
             }
             ListView {
+                id: reviewList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -102,6 +104,7 @@ C.ApplicationWindow {
         height: Math.min(500,win.height-24)
         modal: true
         title: reviews.selected.fallback ? "Comprobar servidores oficiales" : "Revisar propuesta"
+        readonly property bool canArchive: !!reviews.selected.token && !reviews.selected.fallback
         onOpened: { detailsToggle.checked=false; deferReview.forceActiveFocus() }
         contentItem: ColumnLayout {
             C.Label {
@@ -120,6 +123,7 @@ C.ApplicationWindow {
                 wrapMode: Text.Wrap
             }
             C.Button {
+                id: applyReview
                 visible: !!reviews.selected.repair
                 Layout.fillWidth: true
                 highlighted: true
@@ -139,7 +143,7 @@ C.ApplicationWindow {
                 C.Button { id: deferReview; text: "Más tarde"; onClicked: decision.close() }
                 C.Button {
                     text: "Conservar y archivar"
-                    visible: !!reviews.selected.token && !reviews.selected.fallback
+                    visible: decision.canArchive
                     enabled: !backend.reviewing
                     onClicked: { decision.close(); backend.reviewConfig(reviews.selected.path,reviews.selected.token) }
                 }
@@ -155,12 +159,23 @@ C.ApplicationWindow {
         search.text = "xyz987"
         if (filtered.length !== 0) return
         search.clear()
-        passed = filtered.length === 12
+        if (filtered.length !== 12 || reviewList.count !== 0) return
+        reviews.mirrorsMode = true
+        if (reviews.title !== "Servidores oficiales") return
+        reviews.selected = {fallback:true,commented:true,repair:true,token:"test",name:"cachyos-v3-mirrorlist"}
+        if (decision.canArchive || applyReview.text !== "Habilitar mirror.cachyos.org") return
+        reviews.selected = {fallback:true,repair:true,token:"test"}
+        if (decision.canArchive || applyReview.text !== "Añadir alternativa verificada") return
+        reviews.selected = {token:"test"}
+        if (!decision.canArchive) return
+        reviews.selected = ({})
+        reviews.mirrorsMode = false
+        passed = true
     }
 
     Shortcut { sequence: "Ctrl+D"; onActivated: diagnosis.open() }
     Shortcut { sequence: "Escape"; onActivated: search.clear() }
-    onClosing: function(event) { if (health.busy || appearance.busy || maintenance.busy || snapshots.busy || backend.busy) event.accepted = false }
+    onClosing: function(event) { if (health.busy || appearance.busy || maintenance.busy || snapshots.busy || backend.busy || (reviews.mirrorsMode && backend.reviewing)) event.accepted = false }
     C.Dialog {
         id: diagnosis
         anchors.centerIn: parent

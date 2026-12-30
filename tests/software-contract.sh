@@ -12,6 +12,6 @@ center_release=$(sed -n 's/^pkgrel=//p' branding/control-center/PKGBUILD)
 [[ $center_version =~ ^[0-9]+([.][0-9]+)*$ && $center_release =~ ^[0-9]+([.][0-9]+)?$ ]]
 grep -Fq "\"ayusos-control-center>=${center_version}-${center_release}\"" branding/packages/PKGBUILD
 grep -Fq 'packaging/install-updater.sh' branding/packages/build.sh
-grep -Fxq 'software|cachyos-packageinstaller|2.1.0-1|https://github.com/julioayusoalende-hue/AyusOS-Software.git|d7568e1330baaa8436cf312495c2bfdbf896192e' "$manifest"
+grep -Fxq 'software|cachyos-packageinstaller|2.1.0-1|https://github.com/julioayusoalende-hue/AyusOS-Software.git|7d20d7de319b412c0a629ffb8e2ca93646e175b6' "$manifest"
 grep -Fq 'install=ayusos-apps.install' branding/packages/PKGBUILD
 grep -Fq 'arch-update cachy-update' branding/packages/PKGBUILD
