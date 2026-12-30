@@ -86,4 +86,9 @@ for name in extension.js metadata.json; do
  curl -fsS "$base/$endpoint" -o "$work/$name"
  root install -m 644 "$work/$name" "$probe/$name"
 done
+# A normal shutdown, scheduled via authenticated structured guest control,
+# rather than typing a sudo command into a fresh unverified terminal.
+root systemd-run --unit=ayusos-lab-shutdown --on-active=20s --timer-property=AccuracySec=1s /usr/bin/systemctl poweroff
+root systemctl is-active --quiet ayusos-lab-shutdown.timer
+echo GUEST_SHUTDOWN_REQUEST_ACCEPTED
 echo REAL_INTEGRATED_APT_UPGRADE_PASS

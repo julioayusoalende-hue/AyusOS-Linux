@@ -304,8 +304,17 @@ try:
     vm.submit_guest("curl -fs http://10.0.2.2:8765/upgrade.sh -o /tmp/lab.sh && bash /tmp/lab.sh")
     vm.wait_result("upgrade",tries=240)
     assert "REAL_INTEGRATED_APT_UPGRADE_PASS" in (results/"upgrade.log").read_text()
-    vm.terminal();vm.type("sudo systemctl poweroff");vm.key("ret")
-    vm.exit_clean();vm.close();vm=None
+    assert "GUEST_SHUTDOWN_REQUEST_ACCEPTED" in (results/"upgrade.log").read_text()
+    # The guest schedules its own authenticated normal shutdown and confirms
+    # that the request was accepted in upgrade.log, before posting success.
+    try:
+        vm.exit_clean()
+        assert vm.proc.returncode == 0, vm.proc.returncode
+    except Exception:
+        vm.capture("shutdown-timeout")
+        raise
+    print("GUEST_SHUTDOWN_CLEAN_PASS",flush=True)
+    vm.close();vm=None
     vm=VM("upgraded",False);login(vm)
     vm.submit_guest("curl -fs http://10.0.2.2:8765/native.sh -o /tmp/lab.sh && bash /tmp/lab.sh")
     vm.wait_result("native",tries=240)
