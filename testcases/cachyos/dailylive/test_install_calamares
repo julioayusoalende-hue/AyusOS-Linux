@@ -166,6 +166,19 @@ function test_launch_calamares() {
         qt_wait_for_seconds 20
         return 0
     fi
+    # Reproduce the exact signed six-package ISO snapshot in the disposable
+    # online guest even when the real public rolling repository advances.
+    # Installer branding restores the canonical public URL in the installed OS.
+    qt_send_key_combo "alt-f2"
+    qt_wait_for_seconds 2
+    qt_send_string_return "ghostty -e bash --norc"
+    qt_wait_for_seconds 5
+    qt_send_string_return 'curl -fsS http://10.0.2.2:8071/pin-online -o /tmp/pin-online.sh'
+    qt_wait_for_seconds 2
+    qt_send_string_return 'bash /tmp/pin-online.sh'
+    qt_wait_for_text "online-pin" "ONLINE FIXTURE READY" 10 3 || return 1
+    qt_send_key_combo "alt-f4"
+    qt_wait_for_seconds 2
     # Exercise Hello's focused install button, without dismissing any dialog.
     if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_FILESYSTEM == ext4 ]]; then
         qt_send_key_combo "spc"
