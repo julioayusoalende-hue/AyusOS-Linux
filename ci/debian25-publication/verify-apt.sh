@@ -4,6 +4,9 @@ set -Eeuo pipefail
 export LC_ALL=C
 mode=${1:?local or public}
 test "$mode" = local || test "$mode" = public
+# Tool prerequisites in this disposable container only (official Debian sources).
+apt-get update
+apt-get install -y --no-install-recommends python3 ca-certificates
 test -s /fixture/var/lib/dpkg/status
 test -s /fixture/etc/apt/sources.list.d/ayusos.sources
 test -s /fixture/etc/apt/sources.list.d/aio-debian-gui.sources
