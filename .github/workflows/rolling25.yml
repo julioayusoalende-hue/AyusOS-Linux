@@ -1,11 +1,11 @@
-name: Rolling 2.5 TESTING - reparación guiada y mantenimiento UEFI
+name: Rolling HTTP416 candidate - native signed package on Plasma V3 (test only)
 on:
   push:
     branches: [ci/rolling-25-verified]
 permissions:
   contents: read
   actions: read
-concurrency: rolling25-isolated
+concurrency: http416-native-package-isolated
 jobs:
   install:
     runs-on: ubuntu-24.04
@@ -40,6 +40,27 @@ jobs:
           path: staging
           key: rolling25-52878611108-1
           fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: http416-signed-real-package
+          run-id: 52952110308
+          github-token: ${{ github.token }}
+          path: candidate-bundle
+      - name: Verify the exact disposable candidate bytes before VM
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd candidate-bundle
+          sha256sum --strict -c SHA256SUMS
+          printf '%s\n' ac6beb73c23118b3da2b3e69d6f5e0aa403da5d9 e817aa7bf669f0c7bf3220997da8e0dea7e279b9 fb8f17857c2a732a40db606edbe2a37867595fb5 2026.12.31.1-1.529521103080001 | cmp - PINS
+          grep -Fx B12FC0B6960D4CF7D0FF6D5AB24123C920CE57FA FINGERPRINT
+          grep -Fx 18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d HELPER_SHA256
+          echo '7a7d632073cd08f6fda9ee6f8e98172eebee3d6adc8e29c4be6e365107ca6663  ayusos-apps-2026.12.31.1-1.529521103080001-x86_64.pkg.tar.zst' | sha256sum -c -
+          echo '92d97b4e7b2e8091f60ddbd47b1d93b50277b98f05f0ae8acbb0921f3cfd0920  ayusos.db' | sha256sum -c -
+          gpgv --keyring "$PWD/test.gpg" ayusos.db.sig ayusos.db
+          gpgv --keyring "$PWD/test.gpg" ayusos-apps-*.pkg.tar.zst.sig ayusos-apps-*.pkg.tar.zst
+          test "$(bsdtar -xOf ayusos-apps-*.pkg.tar.zst usr/lib/ayusos/software-commit | sha256sum | cut -d' ' -f1)" = "$(cat HELPER_SHA256)"
+          echo EXACT_CANDIDATE_BYTES_AND_SIGNATURES_PASS
       - name: Calamares to installed Plasma
         shell: bash
         env:
@@ -54,11 +75,11 @@ jobs:
           AYUSOS_OFFLINE: "${{ matrix.offline }}"
           TEST_BOOTLOADER: "${{ matrix.bootloader }}"
           TEST_FILESYSTEM: "${{ matrix.filesystem }}"
-        run: bash tests/rolling25/uefi-guided-lab.sh
+        run: bash tests/rolling25/http416-native-package-lab.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evidence-${{ matrix.bootloader }}
+          name: native-http416-installed-package-evidence
           path: |
             proof/*.log
             results/**/*.ppm
