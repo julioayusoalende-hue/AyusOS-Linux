@@ -1,0 +1,72 @@
+name: Publish exact signed Debian 2.5 stable
+on:
+  push:
+    branches: [dot/debian25-iso-draft]
+    paths: ['.github/workflows/debian25-iso-publish.yml']
+permissions:
+  contents: read
+jobs:
+  publish:
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      ISO: AyusOS-Linux-2.5.0-amd64.iso
+      EXPECTED: b0f89e0373b901c221b61bfc07b12320bb07ef2bcd4fb2c69d8eee2a2ab4d0a1
+    steps:
+      - name: Independently verify original key and public detached signature
+        run: |
+          set -Eeuo pipefail
+          curl -fsSL https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2caa605eac515f5b634e5ba8eb85f3cd64f27555/updates/ayusos-archive.asc >key.asc
+          fingerprint=D4556BDD015EBB368A903913B9EBD8201A2EEA9E
+          test "$(gpg --batch --show-keys --with-colons key.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = "$fingerprint"
+          gpg --dearmor <key.asc >official.gpg
+          printf '%s  %s\n' "$EXPECTED" "$ISO" >"$ISO.sha256"
+          printf '%s' 'iHUEABYIAB0WIQTUVWvdAV67NoqQORO569ggGi7qngUCazaZ+QAKCRC569ggGi7qntsaAP9nHQDVJZqnzXVLyXxMum+ou8d4HJobjbv5QwVQCyORvAEAiORwGfGKH5noD8bibXvBHAUSL+iPX36pfhRHzoMCFQU=' | base64 -d >"$ISO.sha256.sig"
+          test "$(wc -c <"$ISO.sha256")" = 95
+          test "$(wc -c <"$ISO.sha256.sig")" = 119
+          echo "f545a5abeb3862595937afde3ba29a8c326b5299002fffa4f0d619aea4fb34c6  $ISO.sha256.sig" | sha256sum -c -
+          gpgv --status-fd 1 --keyring "$PWD/official.gpg" "$ISO.sha256.sig" "$ISO.sha256" | grep -F "[GNUPG:] VALIDSIG $fingerprint "
+          echo DEBIAN25_ORIGINAL_SIGNATURE_PASS
+      - name: Verify native gates and draft identity
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/jobs/164030994781" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/actions/jobs/164035339185" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/actions/runs/52983733519" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/actions/runs/52993763405" --jq .conclusion | grep -Fx success
+          gh release view v2.5.0 --json isDraft,tagName,targetCommitish,assets | jq -e '.isDraft and .tagName=="v2.5.0" and .targetCommitish=="2caa605eac515f5b634e5ba8eb85f3cd64f27555" and (.assets|length)==5'
+          mkdir draft
+          gh release download v2.5.0 --dir draft --pattern "$ISO.part-*" --pattern "$ISO.sha256"
+          cmp "$ISO.sha256" "draft/$ISO.sha256"
+          for i in 1 2 3 4; do test -f "draft/$ISO.part-0$i"; done
+          test "$(find draft -name "$ISO.part-*" | wc -l)" = 4
+          test "$(stat -c %s draft/"$ISO".part-* | awk '{s+=$1}END{printf "%.0f",s}')" = 4913037312
+          cat draft/"$ISO".part-* | sha256sum | grep -Fx "$EXPECTED  -"
+      - name: Publish only this draft after signature gate
+        run: |
+          set -Eeuo pipefail
+          gh release upload v2.5.0 "$ISO.sha256.sig"
+          gh release download v2.5.0 --dir draft --pattern "$ISO.sha256.sig"
+          cmp "$ISO.sha256.sig" "draft/$ISO.sha256.sig"
+          gh release view v2.5.0 --json body --jq .body >notes.md
+          cat >>notes.md <<'EOF'
+          
+          La firma separada del manifiesto SHA-256 está incluida. Verifica la firma con la clave pública oficial de AyusOS Debian (huella D4556BDD015EBB368A903913B9EBD8201A2EEA9E) antes de comprobar la ISO. Los espejos de ISO completa se verificarán por separado.
+          EOF
+          gh release edit v2.5.0 --notes-file notes.md --draft=false --latest
+          gh release view v2.5.0 --json isDraft,isPrerelease,tagName,assets | jq -e '.isDraft==false and .isPrerelease==false and .tagName=="v2.5.0" and (.assets|length)==6'
+          base="https://github.com/$GH_REPO/releases/download/v2.5.0"
+          curl -fsSL --retry 3 "$base/$ISO.sha256" | cmp - "$ISO.sha256"
+          curl -fsSL --retry 3 "$base/$ISO.sha256.sig" | cmp - "$ISO.sha256.sig"
+          gpgv --keyring "$PWD/official.gpg" "$ISO.sha256.sig" "$ISO.sha256"
+          for p in draft/"$ISO".part-*; do
+            expected=$(sha256sum "$p"|cut -d' ' -f1)
+            actual=$(curl -fsSL --retry 3 --max-time 1800 "$base/${p##*/}"|sha256sum|cut -d' ' -f1)
+            test "$actual" = "$expected"
+          done
+          echo GITHUB_DEBIAN25_PUBLIC_SIGNED_BYTES_PASS
