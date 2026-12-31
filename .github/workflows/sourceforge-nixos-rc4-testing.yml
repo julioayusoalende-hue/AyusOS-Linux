@@ -1,0 +1,209 @@
+# One-time authorized experimental RC4 TESTING download mirror; exact public manifest and asset pins.
+name: Mirror experimental NixOS RC4 TESTING signed download bytes
+on:
+  push:
+    branches: [ci/mirror-nixos-rc4-testing-505797026]
+permissions:
+  contents: read
+concurrency:
+  group: sourceforge-nixos-rc4-testing
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SOURCE_REPO: julioayusoalende-hue/AyusOS-NixOS
+      TAG: RC4-TESTING
+      SOURCE_SHA: 53ce7e0708052729b4689f26026750c5a652d9e9
+      SOURCE_TREE: 4d89607e50c7f4b23a685efd40ad3bdf6ce8e420
+      RELEASE_ID: 505797026
+      MANIFEST_SHA: b3a4342217914e8ddf7f3b8bbd745ceabb9d12d4cf659d05a8e67eed66fbc70b
+      MANIFEST_SIG_SHA: 6121a283589d9923c5c41f46e2da6fc8949c8714bd9398d5faaec4afe7b8e459
+      PEM_SHA: f579f2fa2654ce407f9882cff557bc27b98ddb8e6fc35049f16034a56806cc0c
+      FINGERPRINTS_SHA: 914e8d0a2c6b678c85fc7699897bf89b386112c866a72d86e76ac54932bc38e9
+      ASSET_IDS_JSON: '{"AyusOS-NixOS-PUBLIC-KEY.pem":980024027,"AyusOS-NixOS-RC4-TESTING-kde.iso.part-00":980024026,"AyusOS-NixOS-RC4-TESTING-kde.iso.part-01":980024018,"AyusOS-NixOS-RC4-TESTING-kde.iso.part-02":980024042,"AyusOS-NixOS-RC4-TESTING-kde.iso.sha256":980024024,"AyusOS-NixOS-RC4-TESTING-source.tar.gz":980024078,"AyusOS-NixOS-RC4-TESTING-xfce.iso.part-00":980024082,"AyusOS-NixOS-RC4-TESTING-xfce.iso.part-01":980024202,"AyusOS-NixOS-RC4-TESTING-xfce.iso.part-02":980031644,"AyusOS-NixOS-RC4-TESTING-xfce.iso.sha256":980032527,"COMMIT":980032567,"flake.lock":980033087,"LICENSE":980032613,"managed-packages.json":980033123,"MANIFEST.json":980032674,"MANIFEST.json.sha256":980032723,"MANIFEST.json.sig":980032785,"MANIFEST.json.sig.sha256":980032836,"PUBLIC-KEY-FINGERPRINTS.txt":980032885,"QA-SUMMARY.json":980032919,"SOURCE-NAR":980032953,"SOURCE.txt":980032999,"THIRD_PARTY_NOTICES.md":980033056}'
+      LATEST_STABLE_BASENAME: ayusos-rolling-2.5-x86_64.iso
+      SF_BASE: https://downloads.sourceforge.net/project/ayusos-linux
+    steps:
+      - name: Validate exact experimental prerelease and reconstruct both verified download images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(df -B1 --output=avail . | tail -1)" -ge 12500000000
+          mkdir -p upload/nixos/testing/RC4
+          api=https://api.github.com/repos/$SOURCE_REPO
+          curl -fsSL --retry 4 -H "Authorization: Bearer $GH_TOKEN" "$api/releases/$RELEASE_ID" >release.json
+          curl -fsSL --retry 4 -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/tags/$TAG" >tag.json
+          type=$(jq -r .object.type tag.json); object=$(jq -r .object.sha tag.json)
+          if [[ $type == tag ]]; then
+            curl -fsSL --retry 4 -H "Authorization: Bearer $GH_TOKEN" "$api/git/tags/$object" >annotated.json
+            test "$(jq -r .object.type annotated.json)" = commit
+            object=$(jq -r .object.sha annotated.json)
+          elif [[ $type != commit ]]; then exit 1; fi
+          test "$object" = "$SOURCE_SHA"
+          curl -fsSL --retry 4 -H "Authorization: Bearer $GH_TOKEN" "$api/git/commits/$SOURCE_SHA" >source.json
+          test "$(jq -r .tree.sha source.json)" = "$SOURCE_TREE"
+          python3 - <<'PY'
+          import os,json,hashlib,subprocess,re
+          from pathlib import Path
+          e=os.environ; root=Path('upload/nixos/testing/RC4')
+          exact={'kde':(5353463808,'d213c6aada34f6d93575d9a84cde1e5075f0308bb82e9772d11a0f93d51ac3a2',[1800000000,1800000000,1753463808]), 'xfce':(4538419200,'f988371e9196e26f4b4d8b3eba342aacc6519be70ed7fec197a47102c3a23dff',[1800000000,1800000000,938419200])}
+          r=json.load(open('release.json')); assert r['id']==int(e['RELEASE_ID']) and r['tag_name']==e['TAG'] and r['draft'] is False and r['prerelease'] is True
+          a={x['name']:x for x in r['assets']}; pins=json.loads(e['ASSET_IDS_JSON'])
+          assert len(a)==len(r['assets'])==len(pins)==23 and set(a)==set(pins) and len(set(pins.values()))==23
+          base=f"https://github.com/{e['SOURCE_REPO']}/releases/download/{e['TAG']}/"
+          for name,ass in a.items():
+              assert re.fullmatch(r'[A-Za-z0-9._+-]+',name) and ass['id']==pins[name] and ass['state']=='uploaded'
+              assert ass['browser_download_url']==base+name
+          def hashfile(p):
+              with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          def download(name,dest,sha,bytes_expected):
+              ass=a[name]; assert type(bytes_expected) is int and bytes_expected>0 and ass['size']==bytes_expected and re.fullmatch('[a-f0-9]{64}',sha)
+              if ass.get('digest') is not None: assert ass['digest']=='sha256:'+sha
+              subprocess.run(['curl','-fsSL','--retry','5','--retry-all-errors','--connect-timeout','30','--max-time','3600','--max-filesize',str(bytes_expected),ass['browser_download_url'],'-o',str(dest)],check=True)
+              assert dest.stat().st_size==bytes_expected and hashfile(dest)==sha
+          manifest=Path('MANIFEST.json'); sig=Path('MANIFEST.json.sig'); pem=Path('AyusOS-NixOS-PUBLIC-KEY.pem')
+          assert 0<a[manifest.name]['size']<=256*1024 and 0<a[sig.name]['size']<=8192 and 0<a[pem.name]['size']<=8192
+          download(manifest.name,manifest,e['MANIFEST_SHA'],a[manifest.name]['size'])
+          download(sig.name,sig,e['MANIFEST_SIG_SHA'],a[sig.name]['size'])
+          download(pem.name,pem,e['PEM_SHA'],a[pem.name]['size'])
+          pem_text=pem.read_text()
+          assert pem_text.startswith('-----BEGIN PUBLIC KEY-----\n') and 'PRIVATE KEY' not in pem_text and '-----END PUBLIC KEY-----' in pem_text
+          subprocess.run(['openssl','dgst','-sha256','-verify',str(pem),'-signature',str(sig),str(manifest)],check=True)
+          fp=Path('PUBLIC-KEY-FINGERPRINTS.txt')
+          assert 0<a[fp.name]['size']<=8192
+          download(fp.name,fp,e['FINGERPRINTS_SHA'],a[fp.name]['size'])
+          external={manifest.name,sig.name,pem.name,fp.name}
+          for src,sha in ((manifest,e['MANIFEST_SHA']),(sig,e['MANIFEST_SIG_SHA'])):
+              name=src.name+'.sha256'; content=(sha+'  '+src.name+'\n').encode()
+              out=Path(name); download(name,out,hashlib.sha256(content).hexdigest(),len(content)); assert out.read_bytes()==content
+              external.add(name)
+          def unique(items):
+              d=dict(items); assert len(d)==len(items); return d
+          m=json.loads(manifest.read_text(),object_pairs_hook=unique)
+          assert set(m)=={'schema','purpose','approved','releaseQualified','channel','experimental','commit','tree','sourceNar','originalBuildRun','updateChannel','publicKeySha256','publicKeyDerSha256','images','source','validation','unverifiedGates'}
+          assert m['schema']=='ayusos.nixos.download-manifest.v1' and m['purpose']=='download-only' and m['approved'] is False and m['releaseQualified'] is False and m['experimental'] is True and m['updateChannel'] is None
+          assert m['validation']=={'verified':19,'pending':1,'total':20,'kde':{'verified':10,'pending':1},'xfce':{'verified':9,'pending':0}} and m['unverifiedGates']==[{'edition':'kde','gate':'plasma-animations'}]
+          assert m['channel']=='RC4-TESTING' and m['commit']==e['SOURCE_SHA'] and m['tree']==e['SOURCE_TREE'] and set(m['images'])==set(exact)
+          assert m['sourceNar']=='sha256-8tJUbJQPNuVgeQGlWYuLVuYIqL3+xubVGSGV82xYouk='
+          # Eleven signed source records, including QA metadata and public key/fingerprint. No updater approval.
+          required_source={'AyusOS-NixOS-RC4-TESTING-source.tar.gz','COMMIT','SOURCE-NAR','flake.lock','managed-packages.json','SOURCE.txt','THIRD_PARTY_NOTICES.md','LICENSE','QA-SUMMARY.json','AyusOS-NixOS-PUBLIC-KEY.pem','PUBLIC-KEY-FINGERPRINTS.txt'}
+          assert len(m['source'])==len(required_source)==11
+          assert m['originalBuildRun']==52937980335 and m['publicKeySha256']==e['PEM_SHA'] and m['publicKeyDerSha256']=='04a329d743c3a833f8e17495f1fb5563b351a679b8011810a35e026945f793d8'
+          used=set(external)
+          for s in m['source']:
+              assert set(s)=={'name','bytes','sha256'}
+              name=s['name']; assert name in required_source
+              if name in external:
+                  assert name in ('AyusOS-NixOS-PUBLIC-KEY.pem','PUBLIC-KEY-FINGERPRINTS.txt') and Path(name).stat().st_size==s['bytes'] and hashfile(Path(name))==s['sha256']; continue
+              assert name not in used; used.add(name)
+              tmp=Path('source-asset.tmp'); download(name,tmp,s['sha256'],s['bytes'])
+              if name=='COMMIT': assert tmp.read_text()==e['SOURCE_SHA']+'\n'
+              if name=='QA-SUMMARY.json':
+                  q=json.loads(tmp.read_text(),object_pairs_hook=unique); assert q['approved'] is False and q['purpose']=='download-only' and q['summary']==m['validation'] and set(q['gates'])=={'kde','xfce'}
+                  for de in ('kde','xfce'):
+                      assert len(q['gates'][de])==(11 if de=='kde' else 9) and all(t['status']==('unverified' if de=='kde' and k=='plasma-animations' else 'verified') and t['isoSha256']==exact[de][1] for k,t in q['gates'][de].items())
+              tmp.unlink()
+          assert required_source<=used
+          for desk,(size,sha,part_sizes) in exact.items():
+              stem=f'AyusOS-NixOS-RC4-TESTING-{desk}.iso'; record=m['images'][desk]
+              assert set(record)=={'name','bytes','sha256','parts','checksum','originalBuildRun','originalArtifactId','originalZipSha256'}
+              assert record['originalBuildRun']==52937980335 and record['originalArtifactId']==(18319397141 if desk=='kde' else 18318729510) and record['originalZipSha256']==('f627a1f55a415a3eccb1692ddedbcf019a000ab9bfe0e687a0b193ba459f9290' if desk=='kde' else 'd276efba62e14ee19b1c54dc2efe5b9034343a670e9361fa46a6b69f3c0f6b3d')
+              assert record['name']==stem and record['bytes']==size and record['sha256']==sha
+              parts=record['parts']; assert [x['name'] for x in parts]==[stem+f'.part-{i:02}' for i in range(3)]
+              assert [x['bytes'] for x in parts]==part_sizes and sum(part_sizes)==size
+              out=root/stem; digest=hashlib.sha256()
+              with out.open('xb') as dest:
+                  for part in parts:
+                      assert set(part)=={'name','bytes','sha256'}
+                      name=part['name']; assert name not in used; used.add(name)
+                      tmp=Path('part.tmp'); download(name,tmp,part['sha256'],part['bytes'])
+                      with tmp.open('rb') as f:
+                          for block in iter(lambda:f.read(1024*1024),b''):
+                              dest.write(block); digest.update(block)
+                      tmp.unlink()
+              assert out.stat().st_size==size and digest.hexdigest()==sha and hashfile(out)==sha
+              c=record['checksum']; assert set(c)=={'name','bytes','sha256'} and c['name']==stem+'.sha256' and c['name'] not in used; used.add(c['name'])
+              summ=root/c['name']; download(c['name'],summ,c['sha256'],c['bytes']); assert summ.read_text()==sha+'  '+stem+'\n'
+          assert used==set(a)
+          import shutil
+          for name in sorted(external): shutil.copyfile(name, root/name)
+          print('SIGNED_DOWNLOAD_ONLY_MANIFEST_AND_ALL_23_PUBLIC_ASSETS_PASS')
+          print('BOTH_TESTED_LOCAL_IMAGES_EXACT_PASS')
+          PY
+          url=$(curl -fsSL --max-time 60 --max-filesize 1 --range 0-0 -o /dev/null -w '%{url_effective}' https://sourceforge.net/projects/ayusos-linux/files/latest/download)
+          python3 - "$url" "$LATEST_STABLE_BASENAME" <<'PY'
+          import sys,urllib.parse
+          name=urllib.parse.unquote(urllib.parse.urlsplit(sys.argv[1]).path).split('/')[-1]
+          assert name==sys.argv[2], (name,sys.argv[2])
+          print('STABLE_LATEST_BEFORE_PASS',name)
+          PY
+      - name: Mirror only both tested ISOs and checksums with existing credential
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" >"$ssh_dir/key"
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' >"$ssh_dir/known_hosts"
+          ssh-keygen -lf "$ssh_dir/known_hosts" -E sha256 | grep -Fq 'SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY'
+          cd upload
+          for delay in 0 90 300; do
+            sleep "$delay"
+            if rsync -tcR --ignore-existing --timeout=240 --partial-dir=.rsync-partial --chmod=F644,D755 \
+              -e "ssh -i $ssh_dir/key -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+              -- ./nixos/testing/RC4/AyusOS-NixOS-RC4-TESTING-kde.iso ./nixos/testing/RC4/AyusOS-NixOS-RC4-TESTING-kde.iso.sha256 ./nixos/testing/RC4/AyusOS-NixOS-RC4-TESTING-xfce.iso ./nixos/testing/RC4/AyusOS-NixOS-RC4-TESTING-xfce.iso.sha256 ./nixos/testing/RC4/MANIFEST.json ./nixos/testing/RC4/MANIFEST.json.sig ./nixos/testing/RC4/MANIFEST.json.sha256 ./nixos/testing/RC4/MANIFEST.json.sig.sha256 ./nixos/testing/RC4/AyusOS-NixOS-PUBLIC-KEY.pem ./nixos/testing/RC4/PUBLIC-KEY-FINGERPRINTS.txt "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/"; then exit 0; fi
+          done
+          exit 1
+      - name: Full public SourceForge verification and stable default guard
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd upload/nixos/testing/RC4
+          for desktop in kde xfce; do
+            iso="AyusOS-NixOS-RC4-TESTING-$desktop.iso"
+            size=$(stat -c %s "$iso")
+            base="$SF_BASE/nixos/testing/RC4"
+            ready=0
+            for n in $(seq 1 30); do
+              if curl -fsSL --max-time 30 --max-filesize 512 "$base/$iso.sha256" -o mirror.sha256 \
+                && cmp mirror.sha256 "$iso.sha256" \
+                && curl -fsSL --max-time 30 --max-filesize 64 --range 0-63 -D headers "$base/$iso" -o first64 \
+                && tr -d '\r' <headers | grep -Fxiq "content-range: bytes 0-63/$size" \
+                && cmp first64 <(head -c 64 "$iso"); then ready=1; break; fi
+              sleep 20
+            done
+            test "$ready" = 1
+            rm -- "$iso"
+            curl -fsSL --retry 4 --retry-all-errors --connect-timeout 30 --max-time 3600 "$base/$iso" -o "$iso"
+            test "$(stat -c %s "$iso")" = "$size"
+            sha256sum --strict -c "$iso.sha256"
+            echo "PUBLIC_SF_FULL_VERIFIED $base/$iso"
+          done
+          for f in MANIFEST.json MANIFEST.json.sig MANIFEST.json.sha256 MANIFEST.json.sig.sha256 AyusOS-NixOS-PUBLIC-KEY.pem PUBLIC-KEY-FINGERPRINTS.txt; do
+            ready=0
+            for n in $(seq 1 30); do
+              if curl -fsSL --max-time 30 --max-filesize 262144 "$SF_BASE/nixos/testing/RC4/$f" -o mirror-small && cmp mirror-small "$f"; then ready=1; break; fi
+              sleep 20
+            done
+            test "$ready" = 1
+          done
+          openssl dgst -sha256 -verify AyusOS-NixOS-PUBLIC-KEY.pem -signature MANIFEST.json.sig MANIFEST.json
+          echo PUBLIC_SF_SIGNATURE_MANIFEST_EXACT_PASS
+          url=$(curl -fsSL --max-time 60 --max-filesize 1 --range 0-0 -o /dev/null -w '%{url_effective}' https://sourceforge.net/projects/ayusos-linux/files/latest/download)
+          python3 - "$url" "$LATEST_STABLE_BASENAME" <<'PY'
+          import sys,urllib.parse
+          name=urllib.parse.unquote(urllib.parse.urlsplit(sys.argv[1]).path).split('/')[-1]
+          assert name==sys.argv[2], (name,sys.argv[2])
+          print('STABLE_LATEST_UNCHANGED_PASS',name)
+          PY
+          echo NIXOS_RC4_SF_FULL_VERIFIED
+
