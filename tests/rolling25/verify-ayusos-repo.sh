@@ -20,17 +20,22 @@ assert re.fullmatch(r"[a-f0-9]{40}",d["repo_pin"])
 assert set(d["packages"])=={"ayusos-apps","ayusos-branding","ayusos-control-center","ayusos-icons","limine-editor","limine-snapper-sync"}
 assert d["packages"]["ayusos-control-center"]["version"].startswith("1.0.0-13.")
 assert re.fullmatch(r"0\.1\.1-1(?:\.[0-9]+)?",d["packages"]["ayusos-icons"]["version"])
-assert re.fullmatch(r"2026\.12\.29\.1-1\.[0-9]+",d["packages"]["ayusos-branding"]["version"])
-for k in ("db_sha256","files_sha256"): assert re.fullmatch(r"[a-f0-9]{64}",d[k])
+assert d["packages"]["ayusos-branding"]["version"]=="2026.12.30.113-1.528639532580001"
+assert d["repo_pin"]=="fb8f17857c2a732a40db606edbe2a37867595fb5"
+assert d["canonical_source"]=="6c9e2ec3ee5244c2d2100cb2e6826c6f50d44dee" and d["public_verification_run"]==52870534056
+for k in ("db_sha256","files_sha256","db_sig_sha256","files_sig_sha256","input_lock_sha256"): assert re.fullmatch(r"[a-f0-9]{64}",d[k])
 rows=[]
+sigs=[d["db_sig_sha256"]+"  ayusos.db.sig",d["files_sig_sha256"]+"  ayusos.files.sig",d["input_lock_sha256"]+"  input.lock"]
 for name,p in d["packages"].items():
     assert re.fullmatch(r"[a-zA-Z0-9._+-]+\.pkg\.tar\.zst",p["filename"])
-    assert re.fullmatch(r"[a-f0-9]{64}",p["sha256"])
+    assert re.fullmatch(r"[a-f0-9]{64}",p["sha256"]) and re.fullmatch(r"[a-f0-9]{64}",p["sig_sha256"])
+    sigs.append(p["sig_sha256"]+"  "+p["filename"]+".sig")
     assert re.fullmatch(r"[a-zA-Z0-9._+:-]+",p["version"])
     rows.append("|".join((name,p["version"],p["filename"],p["sha256"])))
 (out/"pin").write_text(d["repo_pin"]+"\n")
 (out/"index-shas").write_text(d["db_sha256"]+"  ayusos.db\n"+d["files_sha256"]+"  ayusos.files\n")
 (out/"packages").write_text("\n".join(sorted(rows))+"\n")
+(out/"sig-shas").write_text("\n".join(sorted(sigs))+"\n")
 PY
 pin=$(cat "$tmp/pin")
 fetch() {
@@ -79,5 +84,7 @@ done <"$tmp/packages"
 # The package's actual compiled Software identity and companion dependency.
 bsdtar -xOf "$out"/ayusos-apps-*.pkg.tar.zst usr/share/ayusos-software/build/version.tsv | grep -Fx 'ayusos-software|0.1.4'
 bsdtar -xOf "$out"/ayusos-apps-*.pkg.tar.zst .PKGINFO | grep -Fx 'depend = ayusos-control-center>=1.0.0-13'
+fetch input.lock
+(cd "$out"; sha256sum --strict -c "$tmp/sig-shas")
 cp "$tmp/packages" "$out/inventory.tsv"
 echo VERIFIED_LOCKED_SIX_OFFICIAL_PACKAGES

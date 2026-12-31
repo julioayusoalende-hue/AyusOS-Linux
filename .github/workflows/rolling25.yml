@@ -71,6 +71,7 @@ jobs:
           test "$(find out/desktop -type f -name '*.iso' | wc -l)" = 1
           mv out/desktop/*.iso staging/ayusos-rolling-2.5-x86_64.iso
           cp /opt/locked/inventory.tsv staging/inventory.tsv
+          cp /opt/locked/input.lock staging/public-input.lock
           cp tests/rolling25/ayusos-repo-lock.json tests/rolling25/installer-lock.tsv staging/
           echo "$GITHUB_SHA" > staging/source-commit.txt
           (cd staging; sha256sum *.iso >SHA256SUMS; cat SHA256SUMS)

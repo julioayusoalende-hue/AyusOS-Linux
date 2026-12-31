@@ -25,9 +25,9 @@ systemd-detect-virt --vm
 f=/etc/pacman.d/ayusos.conf
 grep -Fx 'SigLevel = PackageRequired DatabaseRequired TrustedOnly' "$f"
 grep -Fx 'Server = https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/$arch' "$f"
-sed 's@/pacman-repo/\$arch@/2a8936f6f87a46bef06d2bb79a67679a3a457ff8/$arch@' "$f" >/tmp/ayusos-fixture.conf
+sed 's@/pacman-repo/\$arch@/fb8f17857c2a732a40db606edbe2a37867595fb5/$arch@' "$f" >/tmp/ayusos-fixture.conf
 sudo install -m644 /tmp/ayusos-fixture.conf "$f"
-pacman-conf --repo ayusos Server | grep -Fx 'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/2a8936f6f87a46bef06d2bb79a67679a3a457ff8/x86_64'
+pacman-conf --repo ayusos Server | grep -Fx 'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/fb8f17857c2a732a40db606edbe2a37867595fb5/x86_64'
 echo ONLINE FIXTURE READY
 PIN
 cat >proof/probe <<'PROBE'
@@ -128,7 +128,7 @@ test -d /sys/firmware/efi/efivars
     "$root/auth" journalctl -b -u limine-snapper-sync.service --no-pager | tee watcher.log
     grep -F 'inotifywait is not installed. Falling back to Snapper plugin integration.' watcher.log
     test -x /usr/lib/snapper/plugins/10-limine-snapper-sync
-    pacman -Qo /usr/lib/snapper/plugins/10-limine-snapper-sync | grep -F 'limine-snapper-sync 1.33.3-1.520312642450001'
+    pacman -Qo /usr/lib/snapper/plugins/10-limine-snapper-sync | grep -F 'limine-snapper-sync 1.33.3-1.528639532580001'
     echo LIMINE_SNAPSHOT_PLUGIN_FALLBACK_PASS
  fi
  "$root/auth" snapper --no-dbus list-configs | grep -E '^[[:space:]]*root[[:space:]]'

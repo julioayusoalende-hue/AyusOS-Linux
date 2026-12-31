@@ -1,39 +1,50 @@
 {
-  "db_sha256": "e968496ddd85ba07b4ec5c43a310c75d78a5471e4ec48c9c83d7153a5f16b232",
-  "files_sha256": "287f2ac402559c05e9abb45df23e6da81141e43452df5968ffdc875c6c5fb992",
+  "db_sha256": "8a081987fee23656823eab2b6b9c5287acc95ed7310d066aca2c3453a10416fd",
+  "files_sha256": "00fd162eb517bea63bfcf9535ee1c9e17f168eb0f1aec29810be2646bdcf37f2",
   "packages": {
     "ayusos-apps": {
-      "version": "2026.12.30.3-1.528477147390001",
-      "filename": "ayusos-apps-2026.12.30.3-1.528477147390001-x86_64.pkg.tar.zst",
-      "sha256": "d232ce783400344b0997ef688a221260341078903a954700b40963dba1b6a5b7"
+      "version": "2026.12.30.113-1.528639532580001",
+      "filename": "ayusos-apps-2026.12.30.113-1.528639532580001-x86_64.pkg.tar.zst",
+      "sha256": "f49ee6e2aad709c0c5d81f3be143d8089ea16c506c19d2ad3a819abeece1001d",
+      "sig_sha256": "4f914c12a9686032fd9cff93faa39d9dac149adfc64e221ee8015c9487d23ad2"
     },
     "ayusos-branding": {
-      "filename": "ayusos-branding-2026.12.29.1-1.526062702530001-x86_64.pkg.tar.zst",
-      "sha256": "de039c2db8fbd7808f57a4f6c3474848e6a203a729e5c97abff540a43ff1fbfb",
-      "version": "2026.12.29.1-1.526062702530001"
+      "version": "2026.12.30.113-1.528639532580001",
+      "filename": "ayusos-branding-2026.12.30.113-1.528639532580001-x86_64.pkg.tar.zst",
+      "sha256": "b39112827a44de34eae6753571420bd1d4b6490a9a3315e248cdf8b976b05658",
+      "sig_sha256": "aafd7d8546ff10dab27ffe676300b8dc12f68206fe8445a0e10d3ddafb87d2d3"
     },
     "ayusos-control-center": {
-      "version": "1.0.0-13.528477147390001",
-      "filename": "ayusos-control-center-1.0.0-13.528477147390001-x86_64.pkg.tar.zst",
-      "sha256": "84169668dbbd064bddb5fc16be8c86e9f3ca7407df3e8843bdb2c707702f07b5"
+      "version": "1.0.0-13.528639532580001",
+      "filename": "ayusos-control-center-1.0.0-13.528639532580001-x86_64.pkg.tar.zst",
+      "sha256": "888150bde77e6abbfc0797d4001c73b4583c4ff43935f1c226ef25571c03ec34",
+      "sig_sha256": "b90c27bcf6702835e38425e21c011f3a8c55aedab600ae8b758a883b0f712d12"
     },
     "ayusos-icons": {
-      "filename": "ayusos-icons-0.1.1-1-any.pkg.tar.zst",
-      "sha256": "e1c8f4676b7103f24b72a389d3674558c2b230214a6d999122166808c3458b0a",
-      "version": "0.1.1-1"
+      "version": "0.1.1-1.528639532580001",
+      "filename": "ayusos-icons-0.1.1-1.528639532580001-any.pkg.tar.zst",
+      "sha256": "492813ce134f4f13ba0dcf2eb9e4264c2eaf73efb6d4b852ede8e1f83a9738ad",
+      "sig_sha256": "9fff8aea8b4537f563071d14cecfb7b3c43f4ad1109306b2e371532f5a55eb18"
     },
     "limine-editor": {
-      "filename": "limine-editor-0.1.12-1.520312642450001-any.pkg.tar.zst",
-      "sha256": "c00702a796dc25834213dbcfad4738601e7af0a2c34f69b7ae564c475b722d6d",
-      "version": "0.1.12-1.520312642450001"
+      "version": "0.1.12-1.528639532580001",
+      "filename": "limine-editor-0.1.12-1.528639532580001-any.pkg.tar.zst",
+      "sha256": "c9536c9bb3fd8f8cfcb3b6acf237410a9f8fdb8791506ff253b2914126685c1b",
+      "sig_sha256": "13fcc721a85ca0f7cb8253dd7a40f82aeea6b97d92b6b7f6ed3dfcc2d52fb804"
     },
     "limine-snapper-sync": {
-      "filename": "limine-snapper-sync-1.33.3-1.520312642450001-x86_64.pkg.tar.zst",
-      "sha256": "7caec2a76d7e52449360925902d5c3a645a12dbaf7856a74cec183950fd6f646",
-      "version": "1.33.3-1.520312642450001"
+      "version": "1.33.3-1.528639532580001",
+      "filename": "limine-snapper-sync-1.33.3-1.528639532580001-x86_64.pkg.tar.zst",
+      "sha256": "87fdd4dbe8fd450454a89ba772f49178c07db4659b641cbcc65a7d372cd1263d",
+      "sig_sha256": "0356b17406dd6a0ee7443c2d238f5459a23d985acd43a5fc5f8e52539255fb26"
     }
   },
-  "repo_pin": "2a8936f6f87a46bef06d2bb79a67679a3a457ff8",
+  "repo_pin": "fb8f17857c2a732a40db606edbe2a37867595fb5",
   "software": "0.1.4",
-  "state": "approved_for_testing"
+  "state": "approved_for_stable_preparation",
+  "db_sig_sha256": "f9432deb82e32198740065095e181ece92e7e7371d91c6e3a1cd82b72796b042",
+  "files_sig_sha256": "d3d51b27e2577c0f2b93bbcec7156ef885704416d99371931debe722ee94f365",
+  "input_lock_sha256": "48e5ebe5d1ffbff8d5afcb4754f027cb332becc2295a347cff80983d8e7f3bc1",
+  "canonical_source": "6c9e2ec3ee5244c2d2100cb2e6826c6f50d44dee",
+  "public_verification_run": 52870534056
 }
