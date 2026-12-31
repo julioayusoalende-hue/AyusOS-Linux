@@ -1,0 +1,79 @@
+#!/usr/bin/python3 -I
+"""INERT future helper; no arguments and disabled provision by default.
+Must be installed by authenticated bridge packages only after explicit approval.
+No package install, no automatic source switch, no real key embedded."""
+import fcntl,hashlib,json,os,re,stat,subprocess,sys,tempfile,time
+from pathlib import Path
+from ayusos_archive_profile import V3,V4,SOURCE,get_profile,checked_file,req
+from ayusos_archive_transition import switch
+PROVISION=Path('/usr/share/ayusos/archive-v4-transition.json')
+OS_PROFILE=Path('/usr/lib/python3/dist-packages/ayusos_archive_profile.py')
+CC_PROFILE=Path('/usr/lib/aio-debian-gui/extensions/ayusos/aio_core/ayusos_archive_profile.py')
+PRIMARY='D4556BDD015EBB368A903913B9EBD8201A2EEA9E'
+ENV={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C'}
+APT=['/usr/bin/apt-get','-o','APT::Update::Error-Mode=any','-o','Acquire::AllowInsecureRepositories=false','-o','Acquire::AllowDowngradeToInsecureRepositories=false','-o','APT::Get::AllowUnauthenticated=false','-o','Acquire::Check-Valid-Until=true','-o','Acquire::Check-Date=true','-o','APT::Get::List-Cleanup=false']
+def sha(p):return hashlib.sha256(checked_file(p).read_bytes()).hexdigest()
+def status(name):
+ text=subprocess.check_output(['/usr/bin/dpkg-query','-W','-f=${db:Status-Status}\t${Version}',name],env=ENV,text=True).strip()
+ state,v=text.split('\t',1);req(state=='installed','Paquete de transición incompleto.');return v
+def check_provision():
+ a=json.loads(checked_file(PROVISION).read_text())
+ req(set(a)=={'schema','enabled','primary','subkey','keyring_sha256','profile_sha256','os_min','cc_min'} and a['schema']==1 and a['enabled'] is True,'Migración v4 todavía no disponible.')
+ req(a['primary']==PRIMARY and re.fullmatch(r'[A-F0-9]{40}',a['subkey']) and a['subkey']!=PRIMARY,'Huella no aprobada.')
+ req(sha(Path(V4.keyring))==a['keyring_sha256'],'Llavero nuevo no coincide.')
+ with tempfile.TemporaryDirectory() as home:
+  output=subprocess.check_output(['/usr/bin/gpg','--batch','--show-keys','--with-colons',V4.keyring],env={**ENV,'GNUPGHOME':home},text=True)
+ records=[];current=None
+ for line in output.splitlines():
+  f=line.split(':')
+  if f[0] in ('pub','sub'):
+   current=[f[0],f[1],int(f[6] or 0),f[11],None];records.append(current)
+  elif f[0]=='fpr' and current is not None and current[-1] is None:current[-1]=f[9]
+ req(len(records)==2 and records[0][0]=='pub' and records[1][0]=='sub' and records[0][-1]==PRIMARY and records[1][-1]==a['subkey'],'Llavero diferente del certificado aprobado.')
+ req(all(r[1] not in ('r','e','d','i') and r[2]>time.time() for r in records) and 's' in records[1][3].lower(),'Certificado o subclave no vigente.')
+ req(sha(OS_PROFILE)==sha(CC_PROFILE)==a['profile_sha256'],'Los dos perfiles del actualizador no coinciden con la revisión aprobada.')
+ return a
+def compatible(a):
+ return all(subprocess.run(['/usr/bin/dpkg','--compare-versions',status(n),'ge',a[k]],env=ENV).returncode==0 for n,k in [('ayusos-release','os_min'),('ayusos-control-center','cc_min')])
+def current_release():return status('ayusos-release')
+def preflight(raw,profile,approval):
+ with tempfile.TemporaryDirectory(prefix='ayusos-v4-check-') as name:
+  d=Path(name);d.chmod(0o755)
+  (d/'source.sources').write_bytes(raw);(d/'empty').mkdir();(d/'lists/partial').mkdir(parents=True)
+  download=d/'download';download.mkdir(mode=0o755)
+  # APT can fall back to root sandbox for this exclusively created local
+  # directory; no candidate package executed. Only approved canonical source.
+  opts=['-o',f'Dir::Etc::sourcelist={d}/source.sources','-o',f'Dir::Etc::sourceparts={d}/empty','-o',f'Dir::State::lists={d}/lists']
+  r=subprocess.run([*APT,*opts,'update'],env=ENV,timeout=120)
+  if r.returncode:return False
+  releases=list((d/'lists').glob('*_InRelease'))
+  req(len(releases)==1,'No se obtuvo una única firma del canal nuevo.')
+  with tempfile.TemporaryDirectory() as home:
+   verified=subprocess.run(['/usr/bin/gpgv','--status-fd','1','--keyring',V4.keyring,str(releases[0])],env={**ENV,'GNUPGHOME':home},text=True,capture_output=True,timeout=30)
+  valid=[l.split() for l in verified.stdout.splitlines() if l.startswith('[GNUPG:] VALIDSIG ')]
+  req(verified.returncode==0 and len(valid)==1 and valid[0][2]==approval['subkey'] and valid[0][-1]==PRIMARY,'La firma no corresponde a la subclave operativa aprobada.')
+  req(not re.search(r'^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|KEYEXPIRED|SIGEXPIRED|NO_PUBKEY)\b',verified.stdout,re.M),'La firma no es vigente.')
+  r=subprocess.run([*APT,*opts,'download','ayusos-release='+current_release()],cwd=download,env=ENV,timeout=120)
+  return r.returncode==0 and len(list(download.glob('*.deb')))==1
+def refresh(profile):
+ return subprocess.run([*APT,'-o',f'Dir::Etc::sourcelist={SOURCE}','-o','Dir::Etc::sourceparts=/dev/null','update'],env=ENV,timeout=120).returncode==0
+def main():
+ req(os.geteuid()==0 and len(sys.argv)==1,'Acción fija de administrador requerida.')
+ a=check_provision()
+ req(compatible(a),'Actualiza primero AyusOS y Centro de Control por los canales firmados anteriores.')
+ # Shared maintenance lock; same path as current OS updater.
+ lock=Path('/run/aio-debian-gui');lock.mkdir(mode=0o755,exist_ok=True)
+ i=lock.lstat();req(stat.S_ISDIR(i.st_mode) and i.st_uid==0 and not i.st_mode&0o022,'Bloqueo de mantenimiento no seguro.')
+ fd=os.open(lock/'maintenance.lock',os.O_WRONLY|os.O_CREAT|os.O_NOFOLLOW,0o600)
+ try:
+  i=os.fstat(fd);req(stat.S_ISREG(i.st_mode) and i.st_uid==0 and not i.st_mode&0o022,'Bloqueo de mantenimiento no seguro.')
+  fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  # GUI has explicit confirmation; separate Polkit administrator authentication
+  # authorizes this exact fixed executable with no arguments, never auto-start.
+  result=switch(Path('/'),(V3,V4),0,True,lambda:compatible(a),lambda raw,p:preflight(raw,p,a),refresh)
+  print('Canal actualizado correctamente.' if result=='switched' else 'Canal ya actualizado.')
+ finally:os.close(fd)
+if __name__=='__main__':
+ try:main()
+ except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
+  print(f'No se completó el cambio: {e}',file=sys.stderr);raise SystemExit(1)
