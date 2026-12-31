@@ -1,0 +1,39 @@
+name: Synthetic immutable archive artifact fixture
+on:
+  push:
+    branches: [dot/debian-signing-artifact-lab]
+    paths: [.github/workflows/debian-signing-artifact-build-lab.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build synthetic archive without secrets
+        run: |
+          set -Eeuo pipefail
+          mkdir -p pkg/DEBIAN archive
+          printf 'Package: ayusos-signing-lab-only\nVersion: 0.0.1+lab\nArchitecture: all\nMaintainer: Synthetic <test@example.invalid>\nDescription: Synthetic lab only, never publish\n' > pkg/DEBIAN/control
+          dpkg-deb --root-owner-group -b pkg archive/ayusos-signing-lab-only_0.0.1+lab_all.deb
+          python3 - <<'PY'
+          import hashlib,gzip
+          from datetime import UTC,datetime,timedelta
+          from email.utils import format_datetime
+          from pathlib import Path
+          p=Path('archive'); f=next(p.glob('*.deb')); b=f.read_bytes()
+          s=f'Package: ayusos-signing-lab-only\nVersion: 0.0.1+lab\nArchitecture: all\nFilename: ./{f.name}\nSize: {len(b)}\nSHA256: {hashlib.sha256(b).hexdigest()}\n'
+          (p/'Packages').write_text(s);(p/'Packages.gz').write_bytes(gzip.compress(s.encode(),mtime=0))
+          n=datetime.now(UTC)
+          lines=['Origin: AyusOS','Label: AyusOS','Date: '+format_datetime(n),'Valid-Until: '+format_datetime(n+timedelta(days=20)),'SHA256:']
+          for name in ('Packages','Packages.gz'):
+            data=(p/name).read_bytes();lines.append(f' {hashlib.sha256(data).hexdigest()} {len(data)} {name}')
+          (p/'Release').write_text('\n'.join(lines)+'\n')
+          for f in sorted(p.iterdir()):
+            print(hashlib.sha256(f.read_bytes()).hexdigest(),f.name)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-immutable-archive-fixture
+          path: archive/*
+          retention-days: 7
+          if-no-files-found: error
