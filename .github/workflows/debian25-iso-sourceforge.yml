@@ -1,0 +1,74 @@
+name: Mirror Debian 2.5 stable exact signed bytes to SourceForge
+on:
+  push:
+    branches: [dot/debian25-iso-draft]
+    paths: ['.github/workflows/debian25-iso-sourceforge.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sourceforge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      ISO: AyusOS-Linux-2.5.0-amd64.iso
+      EXPECTED: b0f89e0373b901c221b61bfc07b12320bb07ef2bcd4fb2c69d8eee2a2ab4d0a1
+    steps:
+      - name: Wait for independently verified GitHub release
+        run: |
+          set -Eeuo pipefail
+          for n in {1..120}; do
+            result=$(gh api repos/$GH_REPO/actions/runs/53014532091 --jq '.status+" "+(.conclusion//"")')
+            if [[ "$result" == completed* ]]; then test "$result" = 'completed success'; break; fi
+            sleep 15
+          done
+          test "$result" = 'completed success'
+          curl -fsSL https://raw.githubusercontent.com/$GH_REPO/2caa605eac515f5b634e5ba8eb85f3cd64f27555/updates/ayusos-archive.asc >key.asc
+          test "$(gpg --batch --show-keys --with-colons key.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = D4556BDD015EBB368A903913B9EBD8201A2EEA9E
+          gpg --dearmor <key.asc >official.gpg
+          mkdir source
+          cd source
+          base=https://github.com/$GH_REPO/releases/download/v2.5.0
+          for f in "$ISO.sha256" "$ISO.sha256.sig"; do curl -fsSL --retry 3 "$base/$f" -o "$f"; done
+          gpgv --keyring "$GITHUB_WORKSPACE/official.gpg" "$ISO.sha256.sig" "$ISO.sha256"
+          printf '%s  %s\n' "$EXPECTED" "$ISO" | cmp - "$ISO.sha256"
+          for i in 1 2 3 4; do
+            curl -fsSL --retry 3 --max-time 1800 "$base/$ISO.part-0$i" -o part
+            cat part >>"$ISO"
+            rm part
+          done
+          test "$(stat -c %s "$ISO")" = 4913037312
+          sha256sum --strict -c "$ISO.sha256"
+      - name: Upload unique Debian release directory without changing project default
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$SF_SSH_KEY"
+          [[ "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" >"$ssh_dir/key"
+          unset SF_SSH_KEY
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' >"$ssh_dir/known_hosts"
+          cd source
+          rsync -t --mkpath --ignore-existing --partial-dir=.rsync-partial --chmod=F644 -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" -- "$ISO" "$ISO.sha256" "$ISO.sha256.sig" "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/debian/2.5.0/"
+      - name: Verify entire public mirror and detached signature
+        run: |
+          set -Eeuo pipefail
+          base=https://downloads.sourceforge.net/project/ayusos-linux/debian/2.5.0
+          for n in {1..30}; do
+            if curl -fsSL --max-time 20 "$base/$ISO.sha256" -o public.sha256 && curl -fsSL --max-time 20 "$base/$ISO.sha256.sig" -o public.sig && cmp source/"$ISO.sha256" public.sha256 && cmp source/"$ISO.sha256.sig" public.sig; then break; fi
+            sleep 30
+          done
+          cmp source/"$ISO.sha256" public.sha256
+          cmp source/"$ISO.sha256.sig" public.sig
+          gpgv --keyring "$PWD/official.gpg" public.sig public.sha256
+          curl -fsSL --retry 3 --max-time 3600 "$base/$ISO" -o public.iso
+          test "$(stat -c %s public.iso)" = 4913037312
+          echo "$EXPECTED  public.iso" | sha256sum -c -
+          echo SOURCEFORGE_DEBIAN25_PUBLIC_SIGNED_BYTES_PASS
