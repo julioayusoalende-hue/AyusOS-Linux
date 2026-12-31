@@ -122,6 +122,14 @@ modify_mkarchiso() {
     else
         msg "mkarchiso is already patched!"
     fi
+    # Archiso appends IMAGE_ID and IMAGE_VERSION in _make_version. Validate the
+    # packed root after customization, before the costly filesystem/image step.
+    if ! grep -Fq 'AYUSOS_IDENTITY_VERIFY' /usr/bin/mkarchiso; then
+        [[ $(grep -cE '^\s*_run_once _make_customize_airootfs[[:space:]]*$' /usr/bin/mkarchiso) == 1 ]] || die "No se encontró el punto de verificación previo al empaquetado"
+        sudo sed -i '/^[[:space:]]*_run_once _make_customize_airootfs[[:space:]]*$/a\
+\tbash "$AYUSOS_IDENTITY_VERIFY" "$AYUSOS_RELEASE_TEMPLATE" "${pacstrap_dir}/etc/os-release" "$iso_name" "$iso_version" && test ! -e "${pacstrap_dir}/etc/ayusos-testing" && grep -Fxq stable "${pacstrap_dir}/etc/ayusos-iso-channel" || exit 1' /usr/bin/mkarchiso
+    fi
+    grep -Fq 'AYUSOS_IDENTITY_VERIFY' /usr/bin/mkarchiso || die "No se activó la comprobación de identidad"
 }
 
 prepare_profile(){
@@ -297,7 +305,7 @@ run_build() {
         chmod 755 "$overlay/usr/local/bin/"*
     )
 
-    sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
+    sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC AYUSOS_IDENTITY_VERIFY="$src_dir/tests/rolling25/verify-release-identity.sh" AYUSOS_RELEASE_TEMPLATE="$live_root/usr/local/share/ayusos/os-release" mkarchiso -v -w ${work_dir} -o "$outFolder/$_profile" ${work_dir}/archiso/
     local built_root="$work_dir/x86_64/airootfs"
     sudo cmp "$built_root/usr/share/ayusos/arranque.png" "$built_root/usr/share/grub/themes/AyusOS/aurora.png" || die "Los fondos de Limine y GRUB difieren"
     sudo chroot "$built_root" python3 /usr/lib/calamares/modules/ayusosstorage/configure.py --verify || die "Calamares no exige suficiente espacio"
@@ -309,7 +317,7 @@ run_build() {
         sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
         sudo test ! -e "$built_root/etc/ayusos-testing" || die "Marcador TESTING presente"
         sudo grep -Fxq 'VERSION_ID="2.5"' "$built_root/etc/os-release" || die "Falta identidad de versión 2.5"
-        sudo cmp "$live_root/usr/local/share/ayusos/os-release" "$built_root/etc/os-release" || die "El perfil firmado anterior sustituyó la identidad 2.5"
+        sudo bash "$src_dir/tests/rolling25/verify-release-identity.sh" "$live_root/usr/local/share/ayusos/os-release" "$built_root/etc/os-release" ayusos-rolling-2.5 "$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)" || die "Identidad 2.5 del sistema empaquetado inválida"
         [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
             || die "Bienvenida no reconoce la ISO estable"
         local welcome_owner

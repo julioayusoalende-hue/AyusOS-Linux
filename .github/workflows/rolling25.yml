@@ -84,7 +84,7 @@ jobs:
           if grep -Eq '/etc/ayusos-testing$' "$listing"; then echo "Marcador TESTING inesperado"; exit 1; fi
           unsquashfs -cat "$root" etc/os-release | tee staging/actual-os-release.txt
           grep -Fx 'VERSION_ID="2.5"' staging/actual-os-release.txt
-          cmp staging/actual-os-release.txt archiso/airootfs/usr/local/share/ayusos/os-release
+          bash tests/rolling25/verify-release-identity.sh archiso/airootfs/usr/local/share/ayusos/os-release staging/actual-os-release.txt ayusos-rolling-2.5 "$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)"
           echo STABLE_ISO_IDENTITY_PASS
           for f in ayusos.conf ayusos.asc enable-repository.sh; do
             unsquashfs -cat "$root" "usr/share/ayusos/repository/$f" | cmp - "branding/packages/$f"
