@@ -1,0 +1,113 @@
+name: AyusOS Debian 2.5 stable APT publication (explicit approval only)
+on:
+  push:
+    branches: [dot/debian25-apt-publish-approved]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ayusos-apt-stable-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/dot/debian25-apt-publish-approved'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: apt-stable-v3
+          path: apt-site
+      - uses: actions/download-artifact@v4
+        with:
+          name: ayusos-debian25-integrated-candidate
+          path: candidate
+          run-id: 52828574925
+          github-token: ${{ github.token }}
+      - name: Prepare disposable checkout and verify exact old metadata and candidates
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dpkg-dev gnupg xorriso squashfs-tools
+          bash ci/debian25-publication/prepare-stable.sh candidate apt-site
+      - name: Extract exact baseline dpkg status and installed trust anchors (no VM)
+        run: |
+          set -Eeuo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          iso=AyusOS-Linux-2.0.1-amd64.iso
+          for n in 01 02 03 04; do
+            curl -fsSL --retry 4 --max-time 1500 "https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/$iso.part-$n" -o "$iso.part-$n"
+          done
+          cat "$iso".part-* > "$iso"
+          rm -- "$iso".part-*
+          test "$(stat -c %s "$iso")" = 4898357248
+          printf '%s  %s\n' 2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e "$iso" | sha256sum -c
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs filesystem.squashfs
+          rm -- "$iso"
+          unsquashfs -no-xattrs -d fixture filesystem.squashfs var/lib/dpkg/status etc/apt/sources.list.d/ayusos.sources etc/apt/sources.list.d/aio-debian-gui.sources usr/share/keyrings/ayusos-archive.gpg usr/share/keyrings/aio-debian-gui.gpg
+          rm -- filesystem.squashfs
+          test -s fixture/var/lib/dpkg/status
+          test -s fixture/etc/apt/sources.list.d/ayusos.sources
+          test -s fixture/etc/apt/sources.list.d/aio-debian-gui.sources
+          test -s fixture/usr/share/keyrings/ayusos-archive.gpg
+          test -s fixture/usr/share/keyrings/aio-debian-gui.gpg
+          docker pull debian:13-slim
+          docker image inspect debian:13-slim --format '{{json .RepoDigests}}'
+      - name: Sign locally using ONLY the existing installed v3 archive key
+        env:
+          PRIVATE_KEY: ${{ secrets.AYUSOS_GPG_PRIVATE_KEY || secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.AYUSOS_GPG_PASSPHRASE || secrets.GPG_PASSPHRASE }}
+        run: |
+          set -Eeuo pipefail
+          key=D4556BDD015EBB368A903913B9EBD8201A2EEA9E
+          test -n "$PRIVATE_KEY" || { echo "::error::Existing archive signing secret unavailable; publication blocked"; exit 1; }
+          export GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          trap 'gpgconf --kill gpg-agent || true; rm -rf -- "$GNUPGHOME"' EXIT
+          printf '%s' "$PRIVATE_KEY" | gpg --batch --import
+          unset PRIVATE_KEY
+          gpg --batch --list-secret-keys "$key" >/dev/null
+          cd apt-site
+          printf '%s' "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$key" --digest-algo SHA256 --clearsign --output InRelease Release
+          printf '%s' "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$key" --digest-algo SHA256 --detach-sign --output Release.gpg Release
+          unset GPG_PASSPHRASE
+          gpgv --keyring "$GITHUB_WORKSPACE/fixture/usr/share/keyrings/ayusos-archive.gpg" InRelease
+          gpgv --keyring "$GITHUB_WORKSPACE/fixture/usr/share/keyrings/ayusos-archive.gpg" Release.gpg Release
+          echo EXISTING_INSTALLED_KEY_BOTH_SIGNATURES_PASS
+      - name: Pre-publication signed Debian APT no-removal simulation against installed status
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/fixture:/fixture:ro" -v "$PWD/apt-site:/candidate-repo:ro" -v "$PWD/ci/debian25-publication/verify-apt.sh:/verify-apt.sh:ro" debian:13-slim bash /verify-apt.sh local
+      - name: Atomic publication of exactly two DEBs and five index/signature files
+        run: |
+          set -Eeuo pipefail
+          base=d32b259b83bce472cf4f1a579c1488e15554b054
+          test "$(git -C apt-site rev-parse HEAD)" = "$base"
+          test "$(git -C apt-site ls-remote origin refs/heads/apt-stable-v3 | cut -f1)" = "$base"
+          git -C apt-site add -- Packages Packages.gz Release InRelease Release.gpg
+          git -C apt-site add -f -- ayusos-release_2.5.0_all.deb ayusos-post-update-health_0.1.0_all.deb
+          git -C apt-site diff --cached --name-status | sort > actual-paths
+          printf '%s\t%s\n' A ayusos-release_2.5.0_all.deb A ayusos-post-update-health_0.1.0_all.deb M Packages M Packages.gz M Release M InRelease M Release.gpg | sort > expected-paths
+          cmp actual-paths expected-paths
+          git -C apt-site diff --quiet
+          test -z "$(git -C apt-site ls-files --others --exclude-standard)"
+          git -C apt-site config user.name 'github-actions[bot]'
+          git -C apt-site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C apt-site commit -m 'AyusOS Debian 2.5 stable: exact validated animation, Fastfetch and health update'
+          git -C apt-site push origin HEAD:refs/heads/apt-stable-v3
+          git -C apt-site rev-parse HEAD | tee published-commit.txt
+          echo ATOMIC_SIGNED_STABLE_APT_PUSH_PASS
+      - name: Verify the actual public APT channel and exact published package bytes
+        run: |
+          set -Eeuo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if docker run --rm -v "$PWD/fixture:/fixture:ro" -v "$PWD/ci/debian25-publication/verify-apt.sh:/verify-apt.sh:ro" debian:13-slim bash /verify-apt.sh public; then
+              echo VERIFIED_PUBLIC_STABLE_APT_DEBIAN25_PASS
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
