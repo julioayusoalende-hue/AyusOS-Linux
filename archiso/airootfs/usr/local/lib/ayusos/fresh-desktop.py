@@ -66,7 +66,7 @@ def configure_target(root, username):
     configure_layout(root / "home" / username / PLASMA, root)
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--live"] or Path("/etc/ayusos-testing").read_text().strip() != "AyusOS Rolling 2.5 TESTING":
+    if sys.argv[1:] != ["--live"] or Path("/etc/ayusos-iso-channel").read_text().strip() != "stable" or Path("/etc/hostname").read_text().strip() != "ayusos-live" or Path("/etc/ayusos-testing").exists():
         raise SystemExit("Solo para la compilación Live de AyusOS 2.5")
     configure_layout(Path("/etc/skel") / PLASMA, Path("/"))
     configure_layout(Path("/home/liveuser") / PLASMA, Path("/"))

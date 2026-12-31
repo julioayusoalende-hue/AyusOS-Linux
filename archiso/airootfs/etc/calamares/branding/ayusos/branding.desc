@@ -9,10 +9,10 @@ welcomeExpandingLogo: false
 strings:
     productName: AyusOS Rolling Release
     shortProductName: AyusOS
-    version: Rolling
-    shortVersion: Rolling
-    versionedName: AyusOS Rolling Release
-    shortVersionedName: AyusOS Rolling
+    version: 2.5
+    shortVersion: 2.5
+    versionedName: AyusOS Rolling 2.5
+    shortVersionedName: AyusOS Rolling 2.5
     bootloaderEntryName: AyusOS
 images:
     productLogo: logo.png

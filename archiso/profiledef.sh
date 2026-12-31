@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
-iso_name="ayusos-rolling-2.5-TESTING"
+iso_name="ayusos-rolling-2.5"
 iso_label="AYUSOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="AyusOS Linux"
-iso_application="AyusOS Rolling 2.5 TESTING"
+iso_application="AyusOS Rolling 2.5"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"
 ## GRUB

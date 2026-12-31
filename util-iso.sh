@@ -190,7 +190,7 @@ run_build() {
     local live_root="${work_dir}/archiso/airootfs"
     [[ ${AYUSOS_MANAGED_REPOSITORY:-} == true ]] || die "Se requiere un entorno de compilación aislado con AYUSOS_MANAGED_REPOSITORY=true"
     local iso_channel="${AYUSOS_ISO_CHANNEL:-testing}"
-    [[ "$iso_channel" == testing ]] || die "Esta rama solo prepara ISO TESTING"
+    [[ "$iso_channel" == stable ]] || die "Se requiere selección explícita del canal stable"
     # Spanish Qt catalog, pinned to the reviewed upstream translation.
     local ts="$work_dir/calamares_es.ts"
     curl -fsSL --retry 3 https://raw.githubusercontent.com/calamares/calamares/95aa33fd2f0ea6f081fe604fb84eb829fc806d86/lang/calamares_es.ts -o "$ts" || die "No se pudo obtener el catálogo español"
@@ -305,10 +305,11 @@ run_build() {
     sudo chroot "$built_root" /usr/local/lib/ayusos/verify-installer-runtime.sh || die "ABI del instalador no verificada"
     sudo awk '$2 == "mount" {getline; if ($2 == "ayusosstorage") ok=1} END{exit !ok}' "$built_root/etc/calamares/settings.conf" || die "Falta verificar la raíz tras el montaje"
     sudo chroot "$built_root" python3 -B - < "$src_dir/tests/storage.py" || die "Error en la validación del espacio"
-    if [[ $iso_channel == testing ]]; then
-        sudo grep -Fxq testing "$built_root/etc/ayusos-iso-channel" || die "Canal TESTING ausente"
-        [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == testing ]] \
-            || die "Bienvenida no reconoce la ISO TESTING"
+    if [[ $iso_channel == stable ]]; then
+        sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
+        sudo test ! -e "$built_root/etc/ayusos-testing" || die "Marcador TESTING presente"
+        [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
+            || die "Bienvenida no reconoce la ISO estable"
         local welcome_owner
         sudo test -x "$built_root/usr/lib/ayusos/protect-profile" || die "Paquete sin protección del perfil"
         sudo test -s "$built_root/usr/local/bin/ayusos-preflight" || die "Falta la comprobación de firmas"
@@ -326,7 +327,7 @@ run_build() {
         sudo chroot "$built_root" /usr/bin/pacman -Q ayusos-control-center || die "Falta el Centro de control"
         sudo chroot "$built_root" /usr/bin/env QT_QPA_PLATFORM=offscreen ayusos-control-center --check-launchers || die "Faltan accesos del Centro de control"
         [[ $welcome_owner == ayusos-apps ]] \
-            || die "Bienvenida no pertenece al paquete AyusOS en la ISO TESTING"
+            || die "Bienvenida no pertenece al paquete AyusOS en la ISO estable"
         sudo cmp -s -- "$live_root/etc/skel/.config/ghostty/config.ghostty" \
             "$built_root/home/liveuser/.config/ghostty/config.ghostty" \
             || die "Falta la configuración de Ghostty en la cuenta live"
@@ -402,7 +403,7 @@ run_build() {
     sudo chown $USER $outFolder
 
     cp ${work_dir}/iso/arch/pkglist.x86_64.txt "$outFolder/$_profile/$(gen_iso_fn).pkgs.txt"
-    mv "$outFolder/$_profile/ayusos-rolling-2.5-TESTING-$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
+    mv "$outFolder/$_profile/ayusos-rolling-2.5-$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso" "$outFolder/$_profile/${iso_file}"
 
     msg "Done [Build ISO] ${iso_file}"
     msg "Finished building [%s]" "${_profile}"
