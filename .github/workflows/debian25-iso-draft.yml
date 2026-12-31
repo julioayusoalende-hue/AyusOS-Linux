@@ -1,0 +1,82 @@
+name: Prepare Debian 2.5 exact validated ISO draft
+on:
+  push:
+    branches: [dot/debian25-iso-draft]
+    paths: ['.github/workflows/debian25-iso-draft.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AyusOS-Linux
+      TARGET: 2caa605eac515f5b634e5ba8eb85f3cd64f27555
+      TAG: v2.5.0
+      ISO: AyusOS-Linux-2.5.0-amd64.iso
+      EXPECTED: b0f89e0373b901c221b61bfc07b12320bb07ef2bcd4fb2c69d8eee2a2ab4d0a1
+    steps:
+      - name: Verify native gates and exact artifact
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/jobs/164030994781" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/actions/jobs/164035339185" --jq .conclusion | grep -Fx success
+          gh api "repos/$GH_REPO/actions/runs/52978324484" --jq .head_sha | grep -Fx "$TARGET"
+          gh api "repos/$GH_REPO/actions/runs/52983733519" --jq '.conclusion+" "+.head_sha' | grep -Fx 'success 3ac640a590cb395431a16612cc97420bfb2f5a09'
+          gh api "repos/$GH_REPO/actions/artifacts/18336400147" --jq '.digest+" "+(.expired|tostring)' | grep -Fx 'sha256:c9d4e09211a70fd88da2f63b12d963e0fb1d7b111e16eb70b0064847ca3c7943 false'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 18336400147
+          merge-multiple: true
+          run-id: 52978324484
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify exact bytes and create a private draft
+        run: |
+          set -Eeuo pipefail
+          cd candidate
+          mapfile -t parts < <(find . -maxdepth 1 -type f -name "$ISO.part-*" -printf '%f\n' | sort)
+          test "${#parts[@]}" = 4
+          for i in 1 2 3 4; do test -f "$ISO.part-0$i"; done
+          printf '%s  %s\n' "$EXPECTED" "$ISO" | cmp - "$ISO.sha256"
+          cat -- "${parts[@]}" | sha256sum | grep -Fx "$EXPECTED  -"
+          size=$(stat -c %s -- "${parts[@]}" | awk '{s+=$1} END{printf "%.0f\n",s}')
+          test "$size" = 4913037312
+          if gh release view "$TAG" >/dev/null 2>&1 || gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo 'Existing release or tag; refusing to alter it'; exit 1
+          fi
+          cat >/tmp/release-notes.md <<'EOF'
+          ## AyusOS Linux 2.5 (Debian)
+          
+          Base Debian 13 Stable, GNOME, AiO Debian GUI 2.0.0 y Control Center 2.0.3. Animaciones a 0,5, nueva plantilla Fastfetch en tonos rojizos, comprobaciones de salud posteriores a las actualizaciones y seis parejas de fondos opcionales, incluida Quietud de Jade. Conserva el fondo Debian original.
+          
+          Validación con la ISO exacta: [construcción y BIOS](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52978324484) y [UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52983733519), instalación real Calamares, Writer y Calc, Timeshift/recuperación, configuración GNOME y Fastfetch.
+          
+          Si ya tienes AyusOS Linux 2.0.1, actualiza mediante AiO/APT: no necesitas reinstalar. Los paquetes 2.5 están en el repositorio APT firmado existente.
+          
+          Descarga las cuatro partes y el archivo SHA-256 en el mismo directorio. Reúne las partes sin descomprimir y comprueba la integridad:
+          
+          ~~~bash
+          cat AyusOS-Linux-2.5.0-amd64.iso.part-0{1,2,3,4} > AyusOS-Linux-2.5.0-amd64.iso
+          sha256sum -c AyusOS-Linux-2.5.0-amd64.iso.sha256
+          ~~~
+          
+          SHA-256: b0f89e0373b901c221b61bfc07b12320bb07ef2bcd4fb2c69d8eee2a2ab4d0a1. Tamaño 4.913.037.312 bytes.
+          [Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · [Wiki](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)
+          EOF
+          gh release create "$TAG" "${parts[@]}" "$ISO.sha256" --target "$TARGET" --title "AyusOS Linux 2.5 (Debian)" --notes-file /tmp/release-notes.md --draft
+          gh release view "$TAG" --json isDraft,tagName,targetCommitish,assets | jq -e --arg target "$TARGET" '.isDraft and .tagName=="v2.5.0" and .targetCommitish==$target and (.assets|length)==5'
+          mkdir ../draft
+          for f in "${parts[@]}" "$ISO.sha256"; do
+            gh release download "$TAG" --dir ../draft --pattern "$f"
+            cmp "$f" "../draft/$f"
+            rm "../draft/$f"
+          done
+          echo DEBIAN25_DRAFT_ASSETS_IDENTICAL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Debian25-exact-checksum-signing-handoff
+          path: candidate/AyusOS-Linux-2.5.0-amd64.iso.sha256
+          retention-days: 7
