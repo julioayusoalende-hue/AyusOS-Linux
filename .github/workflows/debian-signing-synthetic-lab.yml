@@ -1,0 +1,26 @@
+name: Debian operational signing synthetic lab (no secrets)
+on:
+  push:
+    branches: [dot/debian-signing-synthetic-lab]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Disposable Debian 13 APT, GnuPG and gpgv synthetic cryptographic lab
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/ci/debian-signing-lab:/lab:ro" debian:13-slim bash -c '
+            set -Eeuo pipefail
+            apt-get update -qq
+            apt-get install -y --no-install-recommends gnupg gpgv dpkg-dev python3 ca-certificates
+            cat /etc/os-release
+            apt-get --version
+            gpgv --version
+            bash /lab/synthetic-lab.sh /usr/bin/gpgv
+          '
