@@ -1,0 +1,53 @@
+name: Software 0.1.5 exact standard Release package (disposable lab only)
+on:
+  push:
+    branches: [ci/restart-review-015-release-package]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 45
+    steps:
+      - name: Prepare signed native packaging tools
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          if ! grep -Fxq '[multilib]' /etc/pacman.conf; then printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf; fi
+          pacman -Syu --noconfirm --needed git rust gtk3 cmake ninja qt6-declarative qt6-tools qt6-svg vulkan-headers flatpak ostree elfutils appstream-qt gnupg patchelf python jq libnotify pacman-contrib
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Software
+          ref: ebe14e3681a672ed9440ea39f7a98df0ad777fee
+          path: software
+          persist-credentials: false
+      - name: Verify completed exact source CI (debug artifact is provenance only)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          api=https://api.github.com/repos/julioayusoalende-hue/AyusOS-Software
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/53013419564" | jq -e '.id==53013419564 and .head_sha=="ebe14e3681a672ed9440ea39f7a98df0ad777fee" and .status=="completed" and .conclusion=="success"' >/dev/null
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/53013419564/artifacts" >source-artifacts.json
+          jq -e '[.artifacts[] | select(.name=="software-stage" and .id==18350517308 and .digest=="sha256:aa96f0acb4d7fe2beeb339f457efe4494f8f9a3cb8f2cb4f9b4fce1e208cd391" and .expired==false and .workflow_run.id==53013419564 and .workflow_run.head_sha=="ebe14e3681a672ed9440ea39f7a98df0ad777fee")] | length==1' source-artifacts.json >/dev/null
+          jq -e '.artifacts[] | select(.name=="software-stage") | {id,name,digest,workflow_run}' source-artifacts.json >source-ci-proof.json
+          cat source-ci-proof.json
+          # Original CI stage is NOT used in this new official Release build.
+      - name: Produce exact real native package and synthetic signed test channel
+        shell: bash
+        run: bash tests/restart-review-015-release-package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restart-review-015-signed-release-package
+          path: signed-lab/
+          if-no-files-found: error
