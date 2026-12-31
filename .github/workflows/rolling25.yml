@@ -1,73 +1,42 @@
-name: Rolling 2.5 exacta con HTTP416 - repetir únicamente validación BIOS y UEFI
+name: Exportar ISO Rolling 2.5 exacta para publicación autorizada
 on:
   push:
     branches: [ci/rolling-25-stable-verified]
 permissions:
   contents: read
   actions: read
-concurrency: rolling25-stable-isolated
 jobs:
-  install:
+  export:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {bootloader: grub, filesystem: ext4, offline: true, firmware: legacy}
-          - {bootloader: limine, filesystem: btrfs, offline: false, firmware: efi}
-    container:
-      image: archlinux:base-devel
-      options: --privileged
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
-      - uses: actions/checkout@v6
-        with:
-          repository: quickemu-project/quickemu
-          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
-          path: emulator
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          repository: quickemu-project/quicktest
-          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
-          path: quicktest
-          persist-credentials: false
       - uses: actions/cache/restore@v4
         with:
           path: staging
           key: rolling25-stable-52978510762-1
           fail-on-cache-miss: true
-      - name: Calamares to installed Plasma
-        shell: bash
+      - name: Confirmar bytes y validación exacta
         env:
-          QT_NOTIFY: "false"
-          QT_OPEN_RESULTS: "false"
-          QT_QUICKGET_SKIP: "true"
-          QT_SCALE_COMMAND: "magick"
-          QT_TESTCASES_DIR: "./testcases"
-          QUICKEMU_DISPLAY: "none"
-          QUICKEMU_VM_DIR: "./machines"
-          AYUSOS_ISO_CHANNEL: stable
-          AYUSOS_OFFLINE: "${{ matrix.offline }}"
-          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
-          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
-          TEST_FIRMWARE: "${{ matrix.firmware }}"
-        run: bash tests/rolling25/stable-smoke.sh
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          test "$(cat staging/source-commit.txt)" = 9a95195634205b4fc868dc042ad5c14637d7619f
+          test "$(cat staging/ISO_BYTES)" = 7227963392
+          iso=ayusos-rolling-2.5-x86_64.iso
+          test "$(stat -c %s staging/$iso)" = 7227963392
+          echo "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  staging/$iso" | sha256sum -c -
+          gh api repos/${{ github.repository }}/actions/runs/52983802712 | jq -e '.head_sha=="a651e84258142899665e65495873eff49d213456" and .conclusion=="success"'
+          gh api repos/${{ github.repository }}/actions/runs/52983802712/jobs | jq -e '.jobs|length==2 and all(.[];.conclusion=="success")'
+          mkdir release
+          split -b 1900000000 -d -a 2 --numeric-suffixes=1 staging/$iso release/$iso.part-
+          (cd release; sha256sum "$iso".part-* > PARTS.sha256; sha256sum -c PARTS.sha256; cat "$iso".part-* | sha256sum | grep -Fx '09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  -')
+          cp staging/SHA256SUMS release/$iso.sha256
+          cp staging/{ISO_BYTES,source-commit.txt,HTTP416_HELPER_SHA256,inventory.tsv,public-input.lock} release/
+          rm -- "staging/$iso"
+          echo EXACT_RELEASE_EXPORT_PASS
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: stable-evidence-${{ matrix.bootloader }}
-          path: |
-            proof/*.log
-            results/**/*.ppm
-            results/**/*.png
-            results/**/*.log
-            results/**/*.txt
-            results/**/*.mp4
-            machines/**/*.log
-
-
+          name: rolling25-release-exact
+          path: release/
+          compression-level: 0
+          retention-days: 7
