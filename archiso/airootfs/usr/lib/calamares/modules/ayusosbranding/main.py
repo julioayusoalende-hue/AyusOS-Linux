@@ -159,6 +159,25 @@ def run():
     fresh = runpy.run_path("/usr/local/lib/ayusos/fresh-desktop.py")
     fresh["configure_target"](root, storage.value("username"))
     installed = subprocess.check_output(["pacman", "--root", str(root), "-Qq"], text=True).splitlines()
+    fs = subprocess.check_output(["findmnt", "-no", "FSTYPE", "--target", str(root)], text=True).strip()
+    loader = storage.value("packagechooser_bootloader")
+    if fs == "btrfs":
+        expected = ["snapper", "btrfs-assistant"]
+        specific = {"limine": "limine-snapper-sync", "grub": "grub-btrfs-support",
+                    "refind": "refind-btrfs", "systemd-boot": None}
+        if loader not in specific:
+            raise RuntimeError("Unknown Btrfs bootloader: " + str(loader))
+        if specific[loader]:
+            expected.append(specific[loader])
+        if any(name not in installed for name in expected):
+            raise RuntimeError("Missing Btrfs recovery packages: " + str(set(expected)-set(installed)))
+        if loader == "limine":
+            libcalamares.utils.check_target_env_call(["systemctl", "is-enabled", "limine-snapper-sync.service"])
+            expected_hook = root / "etc/mkinitcpio.conf.d/10-limine-snapper-sync.conf"
+            if expected_hook.read_text().strip() != "HOOKS+=(sd-btrfs-overlayfs)":
+                raise RuntimeError("Missing Limine snapshot boot hook")
+    elif "limine-snapper-sync" in installed:
+        raise RuntimeError("Limine Btrfs-only package leaked into non-Btrfs installation")
     for package in ("cachyos-calamares-next", "cachyos-installer-libs-next"):
         if package in installed:
             raise RuntimeError("Installer-only package leaked into installed system: " + package)

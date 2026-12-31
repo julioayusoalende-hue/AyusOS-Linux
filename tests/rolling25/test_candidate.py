@@ -150,6 +150,42 @@ class OfflineRecoveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.offline.archive_plan(["pacman"],["base"])
 
+class BootloaderSnapshotCompatibilityTests(unittest.TestCase):
+    def setUp(self):
+        self.overlay = module("pacstrap_compat25", LIVE/"usr/lib/calamares/modules/ayusosstorage/pacstrap.py")
+    def test_exact_conditional_and_idempotence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            strap=root/"usr/lib/calamares/modules/pacstrap/main.py"
+            post=root/"etc/calamares/scripts/bootloader-post-setup"
+            strap.parent.mkdir(parents=True)
+            post.parent.mkdir(parents=True)
+            strap.write_text(self.overlay.PACSTRAP_OLD)
+            post.write_text(self.overlay.POST_OLD)
+            self.overlay.configure(root)
+            a,b=strap.read_text(),post.read_text()
+            self.overlay.configure(root)
+            self.assertEqual((a,b),(strap.read_text(),post.read_text()))
+            self.assertIn("systemctl enable limine-snapper-sync.service || exit 1",b)
+            self.assertIn("HOOKS+=(sd-btrfs-overlayfs)",b)
+            self.assertLess(b.index("HOOKS+=(sd-btrfs-overlayfs)"),b.index("limine-update"))
+    def test_only_btrfs_receives_matching_bootloader_helper(self):
+        import textwrap,types
+        code=textwrap.dedent(self.overlay.PACSTRAP_NEW).replace("elif is_root_on_btrfs:","if is_root_on_btrfs:",1)
+        for fs in (True,False):
+            for name,extra in (("limine","limine-snapper-sync"),("grub","grub-btrfs-support"),("refind","refind-btrfs"),("systemd-boot",None)):
+                env=dict(is_root_on_btrfs=fs,bootloader=name,base_packages=[],
+                         libcalamares=types.SimpleNamespace(utils=types.SimpleNamespace(debug=lambda _:None)))
+                exec(code,env)
+                expected=(["snapper","btrfs-assistant"]+([extra] if extra else [])) if fs else []
+                self.assertEqual(env["base_packages"],expected)
+    def test_unexpected_source_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"pacstrap"
+            f.write_text("changed source")
+            with self.assertRaises(ValueError):
+                self.overlay.patch(f,self.overlay.PACSTRAP_OLD,self.overlay.PACSTRAP_NEW)
+
 @unittest.skipUnless(os.environ.get("AYUSOS_CALAMARES_NEXT_ROOT"),"official extracted package not supplied")
 class ExactUpstreamTests(unittest.TestCase):
     def test_actual_next_storage_and_module_anchors(self):
@@ -198,6 +234,19 @@ class ExactUpstreamTests(unittest.TestCase):
             self.assertEqual([x["id"] for x in loaders["items"]],["grub"])
             part=yaml.safe_load((d/"modules/partition.conf").read_text())
             self.assertEqual(part["availableFileSystemTypes"],["btrfs","ext4"])
+        import shutil
+        overlay = module("pacstrap_actual25", LIVE/"usr/lib/calamares/modules/ayusosstorage/pacstrap.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for relative in ("usr/lib/calamares/modules/pacstrap/main.py","etc/calamares/scripts/bootloader-post-setup"):
+                target=root/relative
+                target.parent.mkdir(parents=True)
+                shutil.copyfile(actual/relative,target)
+            overlay.configure(root)
+            overlay.configure(root)
+            patched=(root/"usr/lib/calamares/modules/pacstrap/main.py").read_text()
+            self.assertIn(overlay.PACSTRAP_NEW,patched)
+            compile(patched,"pacstrap/main.py","exec")
         post=(actual/"etc/calamares/scripts/bootloader-post-setup").read_text()
         self.assertIn('pacman -S --noconfirm --needed cachyos-recovery\n',post)
         self.assertIn('pacman -S --noconfirm --needed cachyos-recovery-legacy\n',post)
