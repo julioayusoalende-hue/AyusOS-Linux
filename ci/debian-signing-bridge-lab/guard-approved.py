@@ -39,12 +39,12 @@ def approval(path,now=None):
     return a
 def release_policy(raw,now=None):
     now=now or datetime.now(timezone.utc)
-    fields={}
+    fields={};names=set()
     for line in raw.decode("utf-8").splitlines():
         if line.startswith(" "): continue
         name,sep,value=line.partition(":")
-        req(sep and name not in fields,"invalid duplicate Release header")
-        fields[name]=value.strip()
+        req(sep and name.casefold() not in names,"invalid duplicate Release header")
+        names.add(name.casefold());fields[name]=value.strip()
     req(fields.get("Origin")=="AyusOS" and fields.get("Label")=="AyusOS","wrong archive identity")
     date=parsedate_to_datetime(fields["Date"]); until=parsedate_to_datetime(fields["Valid-Until"])
     req(now-timedelta(days=2)<=date<=now+timedelta(minutes=5),"stale/future Release")
@@ -76,10 +76,10 @@ def check_archive(a,folder):
         req(gz.read(len(plain)+1)==plain and gz.read(1)==b"","compressed index differs")
     referenced=set()
     for stanza in plain.decode().strip().split("\n\n"):
-        fields={}
+        fields={};names=set()
         for line in stanza.splitlines():
             if line.startswith((" ","\t")): continue
-            k,v=line.split(": ",1);req(k not in fields,"duplicate package field");fields[k]=v
+            k,v=line.split(": ",1);req(k.casefold() not in names,"duplicate package field");names.add(k.casefold());fields[k]=v
         n=fields["Filename"].removeprefix("./")
         req(NAME.fullmatch(n) and n in a["files"] and n not in referenced,"unexpected package path")
         referenced.add(n)
