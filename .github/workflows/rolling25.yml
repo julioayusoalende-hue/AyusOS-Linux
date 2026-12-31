@@ -79,8 +79,13 @@ jobs:
           bsdtar -xOf staging/*.iso arch/x86_64/airootfs.sfs > /tmp/rolling25-root.sfs
           root=/tmp/rolling25-root.sfs
           unsquashfs -cat "$root" etc/ayusos-iso-channel | grep -Fx stable
-          if unsquashfs -cat "$root" etc/ayusos-testing 2>/dev/null; then exit 1; fi
-          unsquashfs -cat "$root" etc/os-release | grep -Fx 'VERSION_ID="2.5"'
+          listing=$(mktemp)
+          unsquashfs -l "$root" >"$listing"
+          if grep -Eq '/etc/ayusos-testing$' "$listing"; then echo "Marcador TESTING inesperado"; exit 1; fi
+          unsquashfs -cat "$root" etc/os-release | tee staging/actual-os-release.txt
+          grep -Fx 'VERSION_ID="2.5"' staging/actual-os-release.txt
+          cmp staging/actual-os-release.txt archiso/airootfs/usr/local/share/ayusos/os-release
+          echo STABLE_ISO_IDENTITY_PASS
           for f in ayusos.conf ayusos.asc enable-repository.sh; do
             unsquashfs -cat "$root" "usr/share/ayusos/repository/$f" | cmp - "branding/packages/$f"
           done
@@ -102,8 +107,6 @@ jobs:
           unsquashfs -cat "$root" usr/local/share/ayusos/installer-lock.tsv | cmp - tests/rolling25/installer-lock.tsv
           unsquashfs -cat "$root" usr/lib/calamares/modules/pacstrap/main.py | grep -F 'base_packages += ["limine-snapper-sync"]'
           unsquashfs -cat "$root" etc/calamares/scripts/bootloader-post-setup | grep -F 'systemctl enable limine-snapper-sync.service || exit 1'
-          listing=$(mktemp)
-          unsquashfs -l "$root" >"$listing"
           unsquashfs -cat "$root" opt/ayusos-offline/SHA256SUMS >staging/offline-closure.sha256
           for pkg in cachyos-recovery cachyos-recovery-legacy cachyos-snapper-support; do
             grep -E "  pkg/$pkg-[0-9].*\\.pkg\\.tar\\.zst$" staging/offline-closure.sha256
@@ -124,6 +127,7 @@ jobs:
             staging/source-commit.txt
             staging/*lock*
             staging/offline-closure.sha256
+            staging/actual-os-release.txt
           retention-days: 7
   install:
     needs: build

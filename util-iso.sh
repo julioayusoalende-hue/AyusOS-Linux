@@ -308,6 +308,8 @@ run_build() {
     if [[ $iso_channel == stable ]]; then
         sudo grep -Fxq stable "$built_root/etc/ayusos-iso-channel" || die "Canal estable ausente"
         sudo test ! -e "$built_root/etc/ayusos-testing" || die "Marcador TESTING presente"
+        sudo grep -Fxq 'VERSION_ID="2.5"' "$built_root/etc/os-release" || die "Falta identidad de versión 2.5"
+        sudo cmp "$live_root/usr/local/share/ayusos/os-release" "$built_root/etc/os-release" || die "El perfil firmado anterior sustituyó la identidad 2.5"
         [[ $(sudo chroot "$built_root" /usr/bin/cachyos-hello --ayusos-iso-channel) == stable ]] \
             || die "Bienvenida no reconoce la ISO estable"
         local welcome_owner
