@@ -189,8 +189,8 @@ function test_launch_calamares() {
                 qt_test_fail "Unexpected installer warning on stable image"
                 return 1
             fi
-            if qt_search_screenshot "$FUNCNAME" "$text_calamares_welcome"; then
-                qt_echo "Stable Hello launched Calamares without confirmation"
+            if qt_search_screenshot "$FUNCNAME" "Welcome to the AyusOS Rolling 2[.]5 installer"; then
+                qt_echo "STABLE_HELLO_CALAMARES_2_5_WITHOUT_WARNING_PASS"
                 return 0
             fi
         done
@@ -212,7 +212,28 @@ function test_launch_calamares() {
 }
 
 function test_calamares_welcome() {
-    qt_wait_for_text "$FUNCNAME" "$text_calamares_welcome" 10 5
+    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable ]]; then
+        local accepted=false
+        for attempt in {1..10}; do
+            qt_screenshot_ppm "$FUNCNAME"
+            if qt_search_screenshot "$FUNCNAME" "testing ISO\|ISO de prueba\|Calamares install type"; then
+                qt_test_fail "Unexpected installer warning on stable image"
+                return 1
+            fi
+            if qt_search_screenshot "$FUNCNAME" "Welcome to the AyusOS Rolling 2[.]5 installer"; then
+                accepted=true
+                break
+            fi
+            qt_wait_for_seconds 5
+        done
+        if ! "$accepted"; then
+            qt_test_fail "Stable installer did not display exact AyusOS Rolling 2.5 identity"
+            return 1
+        fi
+        qt_echo "STABLE_CALAMARES_WELCOME_2_5_PASS"
+    else
+        qt_wait_for_text "$FUNCNAME" "$text_calamares_welcome" 10 5
+    fi
     qt_send_key_combo "tab"
     qt_send_key_combo "tab"
     qt_send_key_combo "spc"

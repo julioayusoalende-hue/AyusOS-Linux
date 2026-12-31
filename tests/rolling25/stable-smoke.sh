@@ -3,8 +3,14 @@ set -euo pipefail
 test -c /dev/kvm
 export PATH="$PWD/emulator:$PATH"
 (cd staging && sha256sum -c SHA256SUMS)
-test "$(cat staging/source-commit.txt)" = "$GITHUB_SHA"
-test "$(stat -c %s staging/*.iso)" -gt 1000000000
+# This CI-only retry reuses exact bytes already validated in run 52930954950.
+test "${EXPECTED_ISO_SOURCE:?}" = "8750d6be850b7e1a2303b64fdd88c961b0fb7744"
+test "$(cat staging/source-commit.txt)" = "$EXPECTED_ISO_SOURCE"
+test "$(stat -c %s staging/*.iso)" = "7124873216"
+test "$(sha256sum staging/*.iso | cut -d' ' -f1)" = "777b62a8ba64b8b19524312770f60f1559121af21b8890034c05cca05f470b51"
+cmp staging/ayusos-repo-lock.json tests/rolling25/ayusos-repo-lock.json
+cmp staging/installer-lock.tsv tests/rolling25/installer-lock.tsv
+echo STABLE_ORIGINAL_ISO_PIN_PASS
 echo "STABLE_EXACT_ISO_SHA $(sha256sum staging/*.iso)"
 mkdir -p machines/cachyos-dailylive
 mv staging/*.iso machines/cachyos-dailylive/

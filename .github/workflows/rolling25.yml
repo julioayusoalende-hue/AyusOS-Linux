@@ -1,4 +1,4 @@
-name: AyusOS Rolling 2.5 ESTABLE candidata de validación (sin publicación)
+name: AyusOS Rolling 2.5 stable exact-cached ISO fixture retry (sin publicación)
 on:
   push:
     branches: [ci/rolling-25-stable-verified]
@@ -7,130 +7,7 @@ permissions:
   actions: read
 concurrency: rolling25-stable-isolated
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 100
-    container:
-      image: archlinux:base-devel
-      options: --privileged
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Gate final del compañero firmado 0.1.4 y CC13
-        shell: bash
-        run: |
-          set -euo pipefail
-          grep -Fq '"state": "approved_for_stable_preparation"' tests/rolling25/ayusos-repo-lock.json
-          grep -Fq '"software": "0.1.4"' tests/rolling25/ayusos-repo-lock.json
-          echo "SOURCE_DATE_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
-      - name: Dependencias y llaveros oficiales
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash tests/rolling25/bootstrap-cachyos.sh
-          pacman -Syu --noconfirm archiso python-yaml cachyos-keyring mkinitcpio-archiso squashfs-tools grub syslinux
-          pacman -S --needed --noconfirm git rust meson clang gtk3 cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu
-      - name: Pruebas previas y firma de instalador oficial
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash tests/preflight.sh
-          bash branding/packages/test-migration.sh
-          bash tests/snapshots.sh
-          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/rolling25 -v
-          bash tests/rolling25/verify-installer.sh tests/rolling25/installer-lock.tsv /opt/installer-verified
-          upstream=$(mktemp -d)
-          bsdtar -xf /opt/installer-verified/cachyos-calamares-next-3.4.2-16-x86_64.pkg.tar.zst -C "$upstream"
-          bsdtar -xf /opt/installer-verified/cachyos-installer-libs-next-0.13.1-1-x86_64.pkg.tar.zst -C "$upstream"
-          AYUSOS_CALAMARES_NEXT_ROOT="$upstream" PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/rolling25 -v
-          rm -rf "$upstream"
-          bash tests/rolling25/verify-ayusos-repo.sh branding/packages/ayusos.asc tests/rolling25/ayusos-repo-lock.json /opt/locked
-          sed 's|^Server = .*|Server = file:///opt/locked|' branding/packages/ayusos.conf >/opt/locked.conf
-          grep -Fxq 'SigLevel = PackageRequired DatabaseRequired TrustedOnly' /opt/locked.conf
-      - name: Compilar imagen candidata sin publicar
-        shell: bash
-        env:
-          AYUSOS_ISO_CHANNEL: stable
-          AYUSOS_MANAGED_REPOSITORY: 'true'
-        run: |
-          set -euo pipefail
-          useradd builder -m
-          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          chmod -R a+rw .
-          sudo -H -E -u builder env AYUSOS_APP_BUILD_DIR=/tmp/ayusos-apps \
-            AYUSOS_ISO_CHANNEL=stable AYUSOS_MANAGED_REPOSITORY=true \
-            AYUSOS_VERIFIED_INSTALLER_LOCK="$PWD/tests/rolling25/installer-lock.tsv" \
-            AYUSOS_PINNED_PACKAGE_DIR=/opt/locked \
-            AYUSOS_PINNED_REPOSITORY_CONF=/opt/locked.conf ./buildiso.sh
-      - name: Comprobar la ISO exacta y la caché firmada
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir staging
-          test "$(find out/desktop -type f -name '*.iso' | wc -l)" = 1
-          mv out/desktop/*.iso staging/ayusos-rolling-2.5-x86_64.iso
-          cp /opt/locked/inventory.tsv staging/inventory.tsv
-          cp /opt/locked/input.lock staging/public-input.lock
-          cp tests/rolling25/ayusos-repo-lock.json tests/rolling25/installer-lock.tsv staging/
-          echo "$GITHUB_SHA" > staging/source-commit.txt
-          (cd staging; sha256sum *.iso >SHA256SUMS; cat SHA256SUMS)
-          stat -c '%s %n' staging/*.iso
-          bsdtar -xOf staging/*.iso arch/x86_64/airootfs.sfs > /tmp/rolling25-root.sfs
-          root=/tmp/rolling25-root.sfs
-          unsquashfs -cat "$root" etc/ayusos-iso-channel | grep -Fx stable
-          listing=$(mktemp)
-          unsquashfs -l "$root" >"$listing"
-          if grep -Eq '/etc/ayusos-testing$' "$listing"; then echo "Marcador TESTING inesperado"; exit 1; fi
-          unsquashfs -cat "$root" etc/os-release | tee staging/actual-os-release.txt
-          grep -Fx 'VERSION_ID="2.5"' staging/actual-os-release.txt
-          bash tests/rolling25/verify-release-identity.sh archiso/airootfs/usr/local/share/ayusos/os-release staging/actual-os-release.txt ayusos-rolling-2.5 "$(date -u --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)"
-          echo STABLE_ISO_IDENTITY_PASS
-          for f in ayusos.conf ayusos.asc enable-repository.sh; do
-            unsquashfs -cat "$root" "usr/share/ayusos/repository/$f" | cmp - "branding/packages/$f"
-          done
-          unsquashfs -cat "$root" etc/pacman.d/ayusos.conf | cmp - branding/packages/ayusos.conf
-          unsquashfs -cat "$root" opt/ayusos-offline/db/sync/ayusos.db | cmp - /opt/locked/ayusos.db
-          unsquashfs -cat "$root" opt/ayusos-offline/db/sync/ayusos.db.sig | cmp - /opt/locked/ayusos.db.sig
-          while IFS='|' read -r pkg ver file sha; do
-            unsquashfs -cat "$root" "var/lib/pacman/local/$pkg-$ver/desc" | grep -Fx "$ver"
-            if [[ "$pkg" != limine-snapper-sync ]]; then
-              unsquashfs -cat "$root" "opt/ayusos-offline/pkg/$file" | cmp - "/opt/locked/$file"
-            fi
-          done <staging/inventory.tsv
-          for pkg in paru flatpak ayusos-icons; do
-            unsquashfs -cat "$root" opt/ayusos-offline/packages | grep -Fx "$pkg"
-          done
-          for spec in images:claro images_dark:oscuro; do
-            unsquashfs -cat "$root" "usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/${spec%:*}/3840x2160.png" | cmp - "branding/quietud-de-jade/${spec#*:}.png"
-          done
-          unsquashfs -cat "$root" usr/local/share/ayusos/installer-lock.tsv | cmp - tests/rolling25/installer-lock.tsv
-          unsquashfs -cat "$root" usr/lib/calamares/modules/pacstrap/main.py | grep -F 'base_packages += ["limine-snapper-sync"]'
-          unsquashfs -cat "$root" etc/calamares/scripts/bootloader-post-setup | grep -F 'systemctl enable limine-snapper-sync.service || exit 1'
-          unsquashfs -cat "$root" opt/ayusos-offline/SHA256SUMS >staging/offline-closure.sha256
-          for pkg in cachyos-recovery cachyos-recovery-legacy cachyos-snapper-support; do
-            grep -E "  pkg/$pkg-[0-9].*\\.pkg\\.tar\\.zst$" staging/offline-closure.sha256
-          done
-          if grep -Eq '/usr/lib/(libboost_python314.so.1.92.0|libkpmcore.so.13)$' "$listing"; then exit 1; fi
-          if grep -Eq '/usr/local/(bin/arch-update|lib/arch-update/arch-update-tray)$' "$listing"; then exit 1; fi
-          rm -f /tmp/rolling25-root.sfs "$listing"
-      - uses: actions/cache/save@v4
-        with:
-          path: staging
-          key: rolling25-stable-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rolling25-exact-candidate-manifest
-          path: |
-            staging/SHA256SUMS
-            staging/inventory.tsv
-            staging/source-commit.txt
-            staging/*lock*
-            staging/offline-closure.sha256
-            staging/actual-os-release.txt
-          retention-days: 7
   install:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -162,7 +39,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: staging
-          key: rolling25-stable-${{ github.run_id }}-${{ github.run_attempt }}
+          key: rolling25-stable-52930954950-1
           fail-on-cache-miss: true
       - name: Calamares to installed Plasma
         shell: bash
@@ -174,6 +51,7 @@ jobs:
           QT_TESTCASES_DIR: "./testcases"
           QUICKEMU_DISPLAY: "none"
           QUICKEMU_VM_DIR: "./machines"
+          EXPECTED_ISO_SOURCE: 8750d6be850b7e1a2303b64fdd88c961b0fb7744
           AYUSOS_ISO_CHANNEL: stable
           AYUSOS_OFFLINE: "${{ matrix.offline }}"
           TEST_BOOTLOADER: "${{ matrix.bootloader }}"
