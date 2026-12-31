@@ -1,42 +1,94 @@
-name: Exportar ISO Rolling 2.5 exacta para publicación autorizada
+name: Rolling 2.5 espejo SourceForge exacto firmado
 on:
   push:
     branches: [ci/rolling-25-stable-verified]
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: sourceforge-rolling
+  cancel-in-progress: false
 jobs:
-  export:
+  mirror:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
+    env:
+      ISO: ayusos-rolling-2.5-x86_64.iso
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 9a95195634205b4fc868dc042ad5c14637d7619f
+          persist-credentials: false
       - uses: actions/cache/restore@v4
         with:
           path: staging
           key: rolling25-stable-52978510762-1
           fail-on-cache-miss: true
-      - name: Confirmar bytes y validación exacta
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Validar ISO y esperar firma pública oficial
         run: |
           set -Eeuo pipefail
           test "$(cat staging/source-commit.txt)" = 9a95195634205b4fc868dc042ad5c14637d7619f
-          test "$(cat staging/ISO_BYTES)" = 7227963392
-          iso=ayusos-rolling-2.5-x86_64.iso
-          test "$(stat -c %s staging/$iso)" = 7227963392
-          echo "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  staging/$iso" | sha256sum -c -
-          gh api repos/${{ github.repository }}/actions/runs/52983802712 | jq -e '.head_sha=="a651e84258142899665e65495873eff49d213456" and .conclusion=="success"'
-          gh api repos/${{ github.repository }}/actions/runs/52983802712/jobs | jq -e '.jobs|length==2 and all(.[];.conclusion=="success")'
-          mkdir release
-          split -b 1900000000 -d -a 2 --numeric-suffixes=1 staging/$iso release/$iso.part-
-          (cd release; sha256sum "$iso".part-* > PARTS.sha256; sha256sum -c PARTS.sha256; cat "$iso".part-* | sha256sum | grep -Fx '09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  -')
-          cp staging/SHA256SUMS release/$iso.sha256
-          cp staging/{ISO_BYTES,source-commit.txt,HTTP416_HELPER_SHA256,inventory.tsv,public-input.lock} release/
-          rm -- "staging/$iso"
-          echo EXACT_RELEASE_EXPORT_PASS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rolling25-release-exact
-          path: release/
-          compression-level: 0
-          retention-days: 7
+          test "$(stat -c %s staging/$ISO)" = 7227963392
+          echo "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  staging/$ISO" | sha256sum -c -
+          for n in {1..120}; do
+            run=$(gh api repos/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52993997595/jobs)
+            if jq -e '.jobs[]|select(.name=="publish")|.conclusion=="success"' <<<"$run" >/dev/null; then break; fi
+            if jq -e '.jobs[]|select(.name=="publish")|.status=="completed" and .conclusion!="success"' <<<"$run" >/dev/null; then exit 1; fi
+            sleep 30
+          done
+          jq -e '.jobs[]|select(.name=="publish")|.conclusion=="success"' <<<"$run"
+          base=https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5
+          curl -fsSL --retry 3 "$base/$ISO.sha256" -o "staging/$ISO.sha256"
+          curl -fsSL --retry 3 "$base/$ISO.sha256.sig" -o "staging/$ISO.sha256.sig"
+          test "$(gpg --batch --show-keys --with-colons branding/packages/ayusos.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+          gpg --dearmor <branding/packages/ayusos.asc >official.gpg
+          (cd staging; sha256sum -c "$ISO.sha256")
+          gpgv --keyring "$PWD/official.gpg" "staging/$ISO.sha256.sig" "staging/$ISO.sha256"
+      - name: Subir únicamente a Rolling / 2.5 mediante SFTP y rsync
+        env:
+          SF_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          SF_USER: ${{ vars.SOURCEFORGE_USER }}
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$SF_SSH_KEY" && "$SF_USER" =~ ^[A-Za-z0-9_-]+$ ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SF_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > "$ssh_dir/known_hosts"
+          remote="$SF_USER@frs.sourceforge.net"
+          directory=/home/frs/project/ayusos-linux/rolling/2.5
+          opts=(-o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts")
+          ready=false
+          for delay in 0 60 180; do
+            sleep "$delay"
+            if sftp -b - -i "$ssh_dir/key" "${opts[@]}" "$remote" 2>"$ssh_dir/error" <<EOF
+          -mkdir $directory
+          cd $directory
+          EOF
+            then ready=true; break; fi
+            tail -4 "$ssh_dir/error"
+            if grep -Eq 'Permission denied|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|invalid format' "$ssh_dir/error"; then exit 1; fi
+          done
+          "$ready"
+          cd staging
+          for delay in 0 90 300; do
+            sleep "$delay"
+            if rsync -tc --ignore-existing --timeout=240 --partial-dir=.rsync-partial --chmod=F644,D755 -e "ssh -i $ssh_dir/key -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" -- "$ISO" "$ISO.sha256" "$ISO.sha256.sig" "$remote:$directory/"; then exit 0; fi
+          done
+          exit 1
+      - name: Verificar bytes públicos completos y firma de SourceForge
+        run: |
+          set -Eeuo pipefail
+          url=https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/$ISO
+          ready=false
+          for n in {1..30}; do
+            if curl -fsSL --max-time 30 "$url.sha256" -o mirror.sha256 && curl -fsSL --max-time 30 "$url.sha256.sig" -o mirror.sig && cmp mirror.sha256 "staging/$ISO.sha256" && cmp mirror.sig "staging/$ISO.sha256.sig"; then ready=true; break; fi
+            sleep 20
+          done
+          "$ready"
+          gpgv --keyring "$PWD/official.gpg" mirror.sig mirror.sha256
+          actual=$(curl -fsSL --retry 3 --max-time 3600 "$url" | sha256sum | cut -d' ' -f1)
+          test "$actual" = 09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df
+          echo SOURCEFORGE_ROLLING_25_SIGNED_BYTES_PASS "$url"
