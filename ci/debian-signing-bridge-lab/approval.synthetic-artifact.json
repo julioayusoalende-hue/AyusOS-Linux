@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "enabled": true,
+  "repository": "julioayusoalende-hue/AyusOS-Linux",
+  "control_ref": "refs/heads/apt-v4-signing-control",
+  "base_commit": "2da95f8742c904596833691938184af8c0a0d984",
+  "candidate_commit": "006ac711c4acf00c9a1ee12098f47bfd205a259e",
+  "workflow_id": 475379284,
+  "run_id": 52927353352,
+  "artifact_id": 18314800430,
+  "artifact_digest": "sha256:c53d811bd58a3cfb81374968a23a4c98cc5c7ae4eb0400d5419c65e47599181c",
+  "files": {
+    "Packages": "b33c0beb53ea805b06cfaf48f831bb813a65b64d01673fe0c735169c4814cec6",
+    "Packages.gz": "64bcf06ec43fa796b332a46c557cc84d0edb5c43024e6aaab7981940d0f89ad5",
+    "Release": "a54e2008caccb1fedd6daffe219efa2d78761f366a10bd6d0b654dfc0a89a2ca",
+    "ayusos-signing-lab-only_0.0.1+lab_all.deb": "3e92801074e2c276cefb2876dc296e26fb2a4cfef218edd7da4d9b0e607c6705"
+  },
+  "public_keyring_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "primary_fingerprint": "D4556BDD015EBB368A903913B9EBD8201A2EEA9E",
+  "subkey_fingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "approval_expires": "2026-12-31T12:00:00Z"
+}
