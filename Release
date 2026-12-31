@@ -2,16 +2,16 @@ Origin: AyusOS
 Label: AyusOS
 Architectures: amd64 all
 Description: Canal estable de AyusOS Linux
-Date: Sun, 27 Dec 2026 02:18:02 +0000
+Date: Thu, 31 Dec 2026 05:50:46 +0000
 MD5Sum:
- fe377367240d319c26ae546af32d0888             2105 Packages
- c0f77274a4ea4b376a1e59522364cc42              726 Packages.gz
+ 3450a8597170b6d2b5994f1247b35d64             3470 Packages
+ d07feacd0fd81f34cb1675f9f98df51a             1090 Packages.gz
 SHA1:
- a0b962340fda25a3abeee287edd45966af5eb84d             2105 Packages
- d268b968e8ecef0bd9c16857b6b1cef4354bd98e              726 Packages.gz
+ b46ac7f5e306d3904d14901d1022e1d0bbfdaf2b             3470 Packages
+ 93752e43b0cd5884422347f29085a99254139483             1090 Packages.gz
 SHA256:
- e2a2475189893e81b1e833bae1cc5baa8d4c96d2a814ace3ca01a71a9b5bd609             2105 Packages
- 1933ff39ae98b83db06905fe0ba209b2c9ec30a4d5c0c879e493e01a86e4017c              726 Packages.gz
+ 11e0595a671dd40487725482ce066333c857800f55ce4495e8ff2343ffea98b7             3470 Packages
+ 2014a20777fa1aadfcbd8a26fe77885c0629ad68811992228755a7d200d67c5d             1090 Packages.gz
 SHA512:
- c60a9aaf18f73d1d544ef20f715bab86abf203db3575483245f9d4e5154789754ea74d2acad4db988ac832147150e296674d5b0bb199da10b05037ff4b0e6779             2105 Packages
- e790d5e3685a9e9b7ace63459393f4a425738e676aee5dcca2e5fcaf713ae749dd61ec8e164adff4865ce118344d7e910997fe39bf38811b3332bbd5d8cf398d              726 Packages.gz
+ 86c4031988b6f7e93c8b8fbd0c5ff9a37839b3080f6960d8a08d85445867525fc2a05fc16d5c2b20f659b5cbedbd1b23e958c200ffb33c8599eb6b344bb2e767             3470 Packages
+ abaf5db26516a9ec9effa92d25f66b081668e20777693182ad3b5c0cd9a12d1e9e88133c18e45549afb79734b704dc4d7b4cda7ad91279117bbbfb8e3ba33fae             1090 Packages.gz

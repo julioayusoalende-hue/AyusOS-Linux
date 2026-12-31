@@ -37,3 +37,29 @@ SHA256: 275c78cb793afd973e8c8e3f134cc718e59cb7bb1d90179bf2e74ce750e6593f
 Description: Identidad, aplicaciones y actualización de AyusOS Linux
  Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
 
+Package: ayusos-post-update-health
+Version: 0.1.0
+Architecture: all
+Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
+Depends: python3, python3-apt, python3-gi, gir1.2-glib-2.0, systemd, aio-debian-gui, ayusos-control-center
+Filename: ./ayusos-post-update-health_0.1.0_all.deb
+Size: 9284
+MD5sum: c5375a3bf5656e061657b7d1d59a74a5
+SHA1: b2ebda4b4d5dfb5a52c54b42da137dd34d476541
+SHA256: 2fc0dcea0f3c93d5b136572d9832adc6896a1bc6f924c0871c25b21cb79bdb12
+Description: Comprobación automática de salud después de actualizar AyusOS
+ Diagnósticos de solo lectura y avisos de incidencias después de APT.
+
+Package: ayusos-release
+Version: 2.5.0
+Architecture: all
+Maintainer: AyusOS Linux <julioayusoalende-hue@users.noreply.github.com>
+Depends: base-files (>= 13), base-files (<< 14), acl, aio-debian-gui (>= 1:1.6.19), ayusos-control-center (>= 1.6.19), btrfs-progs, celluloid, dconf-cli, deluge, gnome-terminal, libreoffice-gtk3, pkexec, python3-apt, timeshift, ayusos-post-update-health (>= 0.1.0)
+Filename: ./ayusos-release_2.5.0_all.deb
+Size: 10520
+MD5sum: f28b7bc562d847983006b3093ecc3e3b
+SHA1: 5daff3d014bb5b4a91ade254d2bce6de88254e69
+SHA256: 2a36f9585c48357f3b98843694f6abde1876f56597ce2fc1a26e48f455bf585d
+Description: Identidad, aplicaciones y actualización de AyusOS Linux
+ Conjunto de aplicaciones y ajustes de AyusOS para Debian 13.
+
