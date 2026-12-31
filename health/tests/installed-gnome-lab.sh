@@ -17,8 +17,10 @@ else
 fi
 [[ "$XDG_CURRENT_DESKTOP" == *GNOME* ]]
 test "$(findmnt -n -o FSTYPE --mountpoint /)" = btrfs
-printf '%s\n' ayuslab2026 | sudo -S -v
-root() { sudo -n -- "$@"; }
+# Authentication is scoped to the process by sudo; each helper call may
+# run in its own fixture subshell. Use the fixed lab password on every call.
+# No production privilege changes and no stdin-fed payloads.
+root() { printf '%s\n' ayuslab2026 | sudo -S -- "$@"; }
 work=$(mktemp -d)
 monitor=
 cleanup() {
@@ -50,8 +52,8 @@ test "$(root systemctl show ayusos-health-office.service -p ProtectSystem --valu
 test "$(dpkg-query -W -f='${db:Status-Status}' libreoffice-writer libreoffice-calc | grep -o installed | wc -l)" = 2
 echo REAL_DYNAMICUSER_OFFICE_WRITER_CALC_PASS
 for which in old new; do
-    printf '[Unit]\nDescription=Synthetic AyusOS test only\n[Service]\nType=oneshot\nExecStart=/bin/false\n' |
-        root tee "/run/systemd/system/ayusos-health-lab-$which.service" >/dev/null
+    printf '[Unit]\nDescription=Synthetic AyusOS test only\n[Service]\nType=oneshot\nExecStart=/bin/false\n' >"$work/$which.service"
+    root install -m 0644 "$work/$which.service" "/run/systemd/system/ayusos-health-lab-$which.service"
 done
 root systemctl daemon-reload
 if root systemctl start ayusos-health-lab-old.service; then exit 90; fi
@@ -100,7 +102,7 @@ assert r["snapshot"]=="unverified",r
 PY
 journal=$(root journalctl -u ayusos-post-update-health.service --no-pager -o cat)
 grep -Fq 'Servicios recién fallidos: ayusos-health-lab-new.service' <<<"$journal"
-! grep -Fq 'Servicios recién fallidos: ayusos-health-lab-old.service' <<<"$journal"
+if grep -Fq 'Servicios recién fallidos: ayusos-health-lab-old.service' <<<"$journal"; then exit 91; fi
 office_after=$(root systemctl show ayusos-health-office.service -p ExecMainStartTimestampMonotonic --value)
 test "$office_after" -gt "$office_before"
 test "$(root systemctl show ayusos-health-office.service -p ExecMainStatus --value)" = 0
