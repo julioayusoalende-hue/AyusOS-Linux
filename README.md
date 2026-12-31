@@ -4,6 +4,8 @@
 
 # AyusOS Linux
 
+**AyusOS Linux Debian 2.5.0 (actualización estable por APT) · ISO de instalación 2.0.1**
+
 **Debian 13.8 estable · GNOME 48.7 en español · AiO Debian GUI 2.0.0**
 
 Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca AyusOS desde un USB, explora GNOME y decide cuándo instalarlo.
@@ -18,7 +20,7 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 [Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling) · [Edición NixOS RC2 TESTING](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/RC2-TESTING)
 
-**Novedad:** AyusOS NixOS RC2 está disponible como candidata de pruebas con KDE Plasma y Xfce, tras superar 31 pruebas de las dos ISO definitivas. [RC1 histórica](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/RC1-TESTING). No sustituye a Debian 2.0.1 ni a Rolling 2.0, que siguen siendo las ediciones estables.
+**Novedad:** AyusOS NixOS RC2 está disponible como candidata de pruebas con KDE Plasma y Xfce, tras superar 31 pruebas de las dos ISO definitivas. [RC1 histórica](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/RC1-TESTING). No sustituye a Debian 2.5.0 (actualización estable a partir de la ISO 2.0.1) ni a Rolling 2.0, que siguen siendo las ediciones estables.
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian)
 
@@ -28,7 +30,18 @@ Un escritorio para trabajar y una herramienta gráfica para mantenerlo. Arranca 
 
 ---
 
-## Novedades de AyusOS Linux 2.0.1
+## Novedades de AyusOS Linux Debian 2.5.0
+
+Ya disponible desde el canal APT firmado oficial. No es necesario reinstalar y no hay nueva ISO 2.5. La imagen de instalación sigue siendo 2.0.1.
+
+- Animaciones de GNOME a 0,5× para una experiencia más ágil; se respetan las preferencias personales y de accesibilidad y las limitaciones gráficas.
+- Fastfetch renovado: composición común a las tres ediciones con acentos propios de Debian, conservando las configuraciones personalizadas.
+- Comprobación de salud después de actualizar: revisa la coherencia de los paquetes, espacio y servicios nuevos con errores, e incluye comprobación de LibreOffice cuando corresponde. No aplica reparaciones ni reinicios automáticos.
+- Se mantienen AiO Debian GUI 2.0.0 y el Centro de Control por su canal APT independiente; el Centro de Control 2.0.3 incorpora seis parejas de fondos y notificaciones.
+
+[Notas de la actualización 2.5.0](updates/2.5.0.md) · [Verificación pública del canal firmado](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52925414570).
+
+## Novedades de la ISO AyusOS Linux 2.0.1
 
 - Corrección de LibreOffice: resuelve un registro global incompatible conservado durante la actualización de la suite. No es necesario reinstalar si ya tienes la 2.0.
 - La construcción comprueba obligatoriamente el arranque de LibreOffice y la creación real de documentos Writer y Calc.
@@ -64,7 +77,7 @@ La ISO 2.0.1 exacta superó [construcción y conversiones de LibreOffice](https:
 
 </details>
 
-*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión actual 2.0.1. En algunas se ve Kitty en el dock.*
+*Capturas históricas de una compilación de prueba de AyusOS 1.3; no representan necesariamente la versión instalada actual 2.5.0. En algunas se ve Kitty en el dock.*
 
 ## Probar desde un USB
 
@@ -108,11 +121,11 @@ AyusOS 2.0.1 incorpora **AiO Debian GUI 2.0.0** y el Centro de Control de AyusOS
 
 ## Actualizar instalaciones existentes
 
-**Si ya utilizas AyusOS 2.0, no reinstales.** Abre AiO Debian GUI → **Actualizar AyusOS → Comprobar actualizaciones** y acepta la 2.0.1 del canal APT firmado existente. La corrección repara LibreOffice y guarda una copia del registro defectuoso conocido.
+**Si ya utilizas AyusOS 2.0.1, no reinstales.** Abre AiO Debian GUI → **Actualizar AyusOS → Comprobar actualizaciones** y acepta la 2.5.0 del canal APT firmado existente. Si instalas el sistema desde la ISO 2.0.1, realiza este mismo paso después. Consulta las [notas de la actualización 2.5.0](updates/2.5.0.md).
 
 Desde el 27 de diciembre, el **Centro de Control de AyusOS 2.0.1** incorporó las notificaciones y se publicó en el canal APT firmado de AiO (el núcleo AiO Debian GUI sigue en 2.0.0). Actualiza normalmente los paquetes y cierra sesión o reinicia una vez: recibirás avisos de nuevas versiones de AyusOS en GNOME, con **Instalar actualización** o **Más tarde**, sin abrir AiO. La comprobación es automática; la instalación requiere confirmación y mantiene las protecciones de recuperación. [Pruebas reales de las notificaciones](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Actualización firmada verificada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091). 
 
-**Nuevos fondos para el escritorio:** el [Centro de Control de AyusOS 2.0.3](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.3) añade **Quietud de Jade** en su pareja original 4K (3840×2160), junto a las cinco parejas de Rolling (Blasón de Ayuso, El templario, Gran Vía, Pulso de Terminal y Teide de Obsidiana) en 2560×1440. Actualiza normalmente por APT y abre **Branding AyusOS → Fondos de pantalla** para elegir cada variante o la pareja automática claro/oscuro. Quietud de Jade es opcional: se conservan el fondo predeterminado de Debian, tus preferencias y las notificaciones. La versión de AyusOS Linux Debian y la ISO siguen siendo **2.0.1**. [Actualización APT verificada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52834466181).
+**Nuevos fondos para el escritorio:** el [Centro de Control de AyusOS 2.0.3](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.3) añade **Quietud de Jade** en su pareja original 4K (3840×2160), junto a las cinco parejas de Rolling (Blasón de Ayuso, El templario, Gran Vía, Pulso de Terminal y Teide de Obsidiana) en 2560×1440. Actualiza normalmente por APT y abre **Branding AyusOS → Fondos de pantalla** para elegir cada variante o la pareja automática claro/oscuro. Quietud de Jade es opcional: se conservan el fondo predeterminado de Debian, tus preferencias y las notificaciones. La versión instalada estable de AyusOS Debian es **2.5.0** por APT; la ISO de instalación sigue siendo **2.0.1**. [Actualización APT verificada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52834466181).
 
 El paso desde 1.5.1 a 2.0 también se ha probado y el canal conserva las versiones anteriores. Para actualizar la versión de AyusOS desde una terminal, usa el mismo actualizador que abre AiO:
 
@@ -122,7 +135,7 @@ El paso desde 1.5.1 a 2.0 también se ha probado y el canal conserva las version
 
 La actualización general de APT no sustituye esta confirmación específica del paquete de versión. El actualizador muestra la propuesta, solicita autorización y conserva las protecciones de recuperación.
 
-[Verificación pública del canal APT](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52043535126) · [Descarga directa de contingencia del DEB](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1-update).
+[Verificación pública de la actualización 2.5.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52924861668) · [Reparación histórica 2.0.1 de LibreOffice](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1-update).
 
 El canal oficial v3 conserva la clave de firma original. Si no detectas la actualización, consulta primero la [guía de mantenimiento Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian). No desactives la verificación de firmas. Los cambios del instalador Calamares se aplican a nuevas instalaciones.
 
