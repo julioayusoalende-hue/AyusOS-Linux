@@ -3,14 +3,14 @@ set -euo pipefail
 test -c /dev/kvm
 export PATH="$PWD/emulator:$PATH"
 (cd staging && sha256sum -c SHA256SUMS)
-# This CI-only retry reuses exact bytes already validated in run 52930954950.
-test "${EXPECTED_ISO_SOURCE:?}" = "8750d6be850b7e1a2303b64fdd88c961b0fb7744"
-test "$(cat staging/source-commit.txt)" = "$EXPECTED_ISO_SOURCE"
-test "$(stat -c %s staging/*.iso)" = "7124873216"
-test "$(sha256sum staging/*.iso | cut -d' ' -f1)" = "777b62a8ba64b8b19524312770f60f1559121af21b8890034c05cca05f470b51"
+# New exact build from this same commit, not a stale cache.
+test "$(cat staging/source-commit.txt)" = "$GITHUB_SHA"
+test "$(stat -c %s staging/*.iso)" = "$(cat staging/ISO_BYTES)"
+test "$(cat staging/ISO_BYTES)" -gt 1000000000
 cmp staging/ayusos-repo-lock.json tests/rolling25/ayusos-repo-lock.json
 cmp staging/installer-lock.tsv tests/rolling25/installer-lock.tsv
-echo STABLE_ORIGINAL_ISO_PIN_PASS
+grep -Fx '18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d  -' staging/HTTP416_HELPER_SHA256
+echo STABLE_NEW_ISO_PIN_PASS
 echo "STABLE_EXACT_ISO_SHA $(sha256sum staging/*.iso)"
 mkdir -p machines/cachyos-dailylive
 mv staging/*.iso machines/cachyos-dailylive/
@@ -31,9 +31,9 @@ systemd-detect-virt --vm
 f=/etc/pacman.d/ayusos.conf
 grep -Fx 'SigLevel = PackageRequired DatabaseRequired TrustedOnly' "$f"
 grep -Fx 'Server = https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/$arch' "$f"
-sed 's@/pacman-repo/\$arch@/fb8f17857c2a732a40db606edbe2a37867595fb5/$arch@' "$f" >/tmp/ayusos-fixture.conf
+sed 's@/pacman-repo/\$arch@/66d1c2e53e9cd8251a3db5c287ffa9223ce24382/$arch@' "$f" >/tmp/ayusos-fixture.conf
 sudo install -m644 /tmp/ayusos-fixture.conf "$f"
-pacman-conf --repo ayusos Server | grep -Fx 'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/fb8f17857c2a732a40db606edbe2a37867595fb5/x86_64'
+pacman-conf --repo ayusos Server | grep -Fx 'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/66d1c2e53e9cd8251a3db5c287ffa9223ce24382/x86_64'
 echo ONLINE FIXTURE READY
 PIN
 cat >proof/probe <<'PROBE'
@@ -44,6 +44,11 @@ root=$(mktemp -d /tmp/ayus-proof.XXXXXXXX)
 cd "$root"
 chmod 755 .
 touch proof
+send(){ curl --max-time 15 --retry 2 -fsS -T "$root/proof" http://10.0.2.2:8071/proof; }
+trap 'echo LAB_ERROR "$LINENO"; send || true' ERR
+exec >>proof 2>&1
+echo STABLE_INSTALLED_PROBE_STARTED
+send
 test "$(id -un)" = ayustest
 test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
 cat > "$root/auth" <<'AUTH'
@@ -51,11 +56,9 @@ cat > "$root/auth" <<'AUTH'
 exec /usr/bin/sudo -S -p '' "$@" <<<ILoveCandy
 AUTH
 chmod 700 "$root/auth"
-send(){ curl -fsS -T "$root/proof" http://10.0.2.2:8071/proof; }
-trap 'echo LAB_ERROR "$LINENO"; send || true' ERR
-exec >>proof 2>&1
 test "$(id -u)" != 0
-test "$XDG_SESSION_TYPE" = wayland
+echo "ACTUAL_SESSION_TYPE ${XDG_SESSION_TYPE:-unset}"
+test "${XDG_SESSION_TYPE:-}" = wayland
 echo "ACTUAL_PACKAGE_INVENTORY"
 pacman -Q ayusos-apps ayusos-branding ayusos-control-center ayusos-icons limine-editor
 if [[ $(findmnt -no FSTYPE /) == btrfs ]]; then pacman -Q limine-snapper-sync; fi
@@ -80,6 +83,18 @@ for pkg in cachyos-calamares-next cachyos-installer-libs-next cachyos-calamares 
   if grep -Fxq "$pkg" <<<"$installed"; then exit 31; fi
 done
 grep -Fx 'ayusos-software|0.1.4' /usr/share/ayusos-software/build/version.tsv
+pacman -Q ayusos-apps | grep -Fx 'ayusos-apps 2026.12.31.1-1.529521103080001'
+pacman -Qoq /usr/lib/ayusos/software-commit | grep -Fx ayusos-apps
+echo '18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d  /usr/lib/ayusos/software-commit' | sha256sum -c -
+ldd /usr/lib/ayusos/software-commit >helper-libraries.txt
+cat helper-libraries.txt
+if grep -F 'not found' helper-libraries.txt; then echo LAB_ERROR HELPER_ABI; send; exit 1; fi
+pacman-conf DownloadUser | grep -Fx alpm
+if pacman-conf | grep -E '^DisableSandbox'; then echo LAB_ERROR SANDBOX_DISABLED; send; exit 1; fi
+"$root/auth" cat /sys/kernel/security/lsm | tee installed-lsm.txt
+grep -qw landlock installed-lsm.txt
+echo STABLE_INSTALLED_HTTP416_HELPER_PASS
+send
 test "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = AyusOS
 grep -Eq '^Image=file:///usr/local/share/wallpapers/org\.ayusos\.wallpaper\.quietud-de-jade(/|$)' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 test "$(find /usr/local/share/wallpapers -name metadata.json | wc -l)" = 13
@@ -173,6 +188,8 @@ test "$prior" != "$now"
 grep -Eq "rootflags=[^ ]*subvol=[^ ]*/$snap/snapshot([[:space:],]|$)" /proc/cmdline
 test -f /etc/ayusos-lab-before
 test ! -e /etc/ayusos-lab-after
+echo '18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d  /usr/lib/ayusos/software-commit' | sha256sum -c -
+echo STABLE_SNAPSHOT_HTTP416_HELPER_PASS
 # Restore only the test VM's transient boot selection.
 cp /boot/ayusos-lab-limine-original /boot/limine.conf
 cmp /boot/ayusos-lab-limine-original /boot/limine.conf
@@ -289,8 +306,15 @@ sha256sum proof/probe | sed 's@proof/probe@lab.sh@' >proof/check
 cat >proof/launch <<'LAUNCH'
 #!/bin/bash
 set -Eeuo pipefail
-sha256sum -c lab.sha
-echo PROBE_HASH_PASS
+printf "%s\n" STABLE_LAUNCH_STARTED >launch.log
+curl --max-time 15 -fsS -T launch.log http://10.0.2.2:8071/launch-log
+if ! sha256sum -c lab.sha >>launch.log 2>&1; then
+  echo LAB_ERROR_PROBE_HASH >>launch.log
+  curl --max-time 15 -fsS -T launch.log http://10.0.2.2:8071/launch-log
+  exit 1
+fi
+echo PROBE_HASH_PASS >>launch.log
+curl --max-time 15 -fsS -T launch.log http://10.0.2.2:8071/launch-log
 exec bash lab.sh
 LAUNCH
 cat >proof/diag <<'DIAG'
@@ -316,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(Path(self.path[1:]).read_bytes())
     def do_PUT(self):
         n=int(self.headers['Content-Length'])
-        names={'/proof':'guest.log','/installer-log':'installer.log','/snapshot':'snapshot.log'}
+        names={'/proof':'guest.log','/installer-log':'installer.log','/snapshot':'snapshot.log','/launch-log':'launch.log'}
         if self.path not in names or not 0<n<8000000: return self.send_error(400)
         Path('temp').write_bytes(self.rfile.read(n))
         Path('temp').replace(names[self.path])
@@ -325,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
 HTTPServer(('127.0.0.1',8071),Handler).serve_forever()
 PY
 (cd proof && python server.py) &
-trap 'tail -80 proof/guest.log || true; tail -100 proof/installer.log || true; cat proof/snapshot.log || true' EXIT
+trap 'cat proof/launch.log || true; tail -80 proof/guest.log || true; tail -100 proof/installer.log || true; cat proof/snapshot.log || true' EXIT
 cat > /tmp/plasma-check <<'PLASMA'
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
@@ -338,6 +362,7 @@ cat > /tmp/plasma-check <<'PLASMA'
     qt_send_string_return 'cachyos-pi --updates'
     qt_wait_for_text "software-native" "Actualizaciones\\|AyusOS Software" 12 4 || return 1
     qt_echo "NATIVE_SOFTWARE_UI_PASS"
+    printf "%s\n" NATIVE_SOFTWARE_UI_PASS >"$PROOF_DIR/ui-proof.log"
     qt_send_key_combo "alt-f4"
     qt_wait_for_seconds 2
     qt_send_key_combo "ctrl-c"
@@ -352,6 +377,8 @@ cat > /tmp/plasma-check <<'PLASMA'
     for n in {1..90}; do
         if grep -qs LAB_ERROR "$PROOF_DIR/guest.log"; then return 1; fi
         if grep -qs LAB_PASS "$PROOF_DIR/guest.log"; then break; fi
+        if grep -qs LAB_ERROR "$PROOF_DIR/launch.log"; then return 1; fi
+        if ((n % 10 == 0)); then qt_screenshot_ppm "proof-progress"; fi
         qt_wait_for_seconds 3
     done
     grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
@@ -395,7 +422,10 @@ grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
 grep -Fx LAB_PASS proof/guest.log
 grep -Fx STABLE_INSTALLED_IDENTITY_OFFICE_PASS proof/guest.log
 grep -Fx PROFILE_PASS proof/guest.log
+grep -Fx STABLE_INSTALLED_HTTP416_HELPER_PASS proof/guest.log
+grep -Fx NATIVE_SOFTWARE_UI_PASS proof/ui-proof.log
 if [[ "$TEST_FILESYSTEM" == btrfs ]]; then
     cat proof/snapshot.log
     grep -Fx SNAPSHOT_BOOT_FROM_MENU_PASS proof/snapshot.log
+    grep -Fx STABLE_SNAPSHOT_HTTP416_HELPER_PASS proof/snapshot.log
 fi

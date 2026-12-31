@@ -1,12 +1,12 @@
 {
-  "db_sha256": "8a081987fee23656823eab2b6b9c5287acc95ed7310d066aca2c3453a10416fd",
-  "files_sha256": "00fd162eb517bea63bfcf9535ee1c9e17f168eb0f1aec29810be2646bdcf37f2",
+  "db_sha256": "1a6fd7b802305e577de39f067be2a08fa950b5d57448b52f5bbfe2cfd7495dfb",
+  "files_sha256": "bed2bba5c3e254750fca48667218b0f664c56795c843f2889d4ce9405f1ca027",
   "packages": {
     "ayusos-apps": {
-      "version": "2026.12.30.113-1.528639532580001",
-      "filename": "ayusos-apps-2026.12.30.113-1.528639532580001-x86_64.pkg.tar.zst",
-      "sha256": "f49ee6e2aad709c0c5d81f3be143d8089ea16c506c19d2ad3a819abeece1001d",
-      "sig_sha256": "4f914c12a9686032fd9cff93faa39d9dac149adfc64e221ee8015c9487d23ad2"
+      "version": "2026.12.31.1-1.529521103080001",
+      "filename": "ayusos-apps-2026.12.31.1-1.529521103080001-x86_64.pkg.tar.zst",
+      "sha256": "7a7d632073cd08f6fda9ee6f8e98172eebee3d6adc8e29c4be6e365107ca6663",
+      "sig_sha256": "f4ad3861f009a32d1eda81f4854dda19a255b2f544d51eed24ae1c612f6332a1"
     },
     "ayusos-branding": {
       "version": "2026.12.30.113-1.528639532580001",
@@ -39,12 +39,14 @@
       "sig_sha256": "0356b17406dd6a0ee7443c2d238f5459a23d985acd43a5fc5f8e52539255fb26"
     }
   },
-  "repo_pin": "fb8f17857c2a732a40db606edbe2a37867595fb5",
+  "repo_pin": "66d1c2e53e9cd8251a3db5c287ffa9223ce24382",
   "software": "0.1.4",
   "state": "approved_for_stable_preparation",
-  "db_sig_sha256": "f9432deb82e32198740065095e181ece92e7e7371d91c6e3a1cd82b72796b042",
-  "files_sig_sha256": "d3d51b27e2577c0f2b93bbcec7156ef885704416d99371931debe722ee94f365",
-  "input_lock_sha256": "48e5ebe5d1ffbff8d5afcb4754f027cb332becc2295a347cff80983d8e7f3bc1",
-  "canonical_source": "6c9e2ec3ee5244c2d2100cb2e6826c6f50d44dee",
-  "public_verification_run": 52870534056
+  "db_sig_sha256": "e16a58eaa2c0e02c4b3d137d4c3d2cb104e056d47f10b7af3d6b87f98feeeab3",
+  "files_sig_sha256": "ec7dd57f3cf1aa610dcd228a6a65c88a04d963d8511095378ead4699558f9ca8",
+  "input_lock_sha256": "3ad4bc6fdd90f39e57b00e7fc772c8ce615cb2ec93398453b5ba5870240d6e8e",
+  "canonical_source": "ef0838f809348d2cfc4db02d640d8ea016aff1ea",
+  "public_verification_run": 52977305977,
+  "software_source": "e817aa7bf669f0c7bf3220997da8e0dea7e279b9",
+  "software_helper_sha256": "18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d"
 }

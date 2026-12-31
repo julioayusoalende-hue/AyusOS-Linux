@@ -1,10 +1,14 @@
-# Candidata AyusOS Rolling 2.5 — solo pruebas
+# Candidata AyusOS Rolling 2.5 — validación de la imagen estable
 
-No se construirá hasta que se confirme el repositorio público firmado con
-Software 0.1.4 y Centro de Control 13. El manifiesto de referencia corresponde
-al anterior repositorio estable y tiene estado bloqueado deliberadamente.
-La ISO de pruebas no sustituye la descarga estable ni activa canales de
-paquetes de pruebas; conserva el repositorio oficial AyusOS firmado.
+Pin público firmado 66d1c2e53e9cd8251a3db5c287ffa9223ce24382,
+verificado en 52977305977. Incorpora Software 0.1.4 con recuperación HTTP416
+(helper exacto 18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d)
+y conserva Control Center 13 y los otros cinco paquetes. La recuperación
+real del helper se probó en KVM Live con Landlock/alpm (52960365863);
+la prueba gráfica posterior no llegó a abrirse por un bloqueo de transporte.
+La nueva imagen se etiqueta estable para comprobar su identidad y arranque,
+pero sigue siendo candidata: no sustituye la descarga pública antes de su
+validación exacta y posterior autorización.
 
 ## Instalador
 

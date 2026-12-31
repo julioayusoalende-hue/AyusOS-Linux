@@ -21,8 +21,11 @@ assert set(d["packages"])=={"ayusos-apps","ayusos-branding","ayusos-control-cent
 assert d["packages"]["ayusos-control-center"]["version"].startswith("1.0.0-13.")
 assert re.fullmatch(r"0\.1\.1-1(?:\.[0-9]+)?",d["packages"]["ayusos-icons"]["version"])
 assert d["packages"]["ayusos-branding"]["version"]=="2026.12.30.113-1.528639532580001"
-assert d["repo_pin"]=="fb8f17857c2a732a40db606edbe2a37867595fb5"
-assert d["canonical_source"]=="6c9e2ec3ee5244c2d2100cb2e6826c6f50d44dee" and d["public_verification_run"]==52870534056
+assert d["repo_pin"]=="66d1c2e53e9cd8251a3db5c287ffa9223ce24382"
+assert d["packages"]["ayusos-apps"]["version"]=="2026.12.31.1-1.529521103080001"
+assert d["software_source"]=="e817aa7bf669f0c7bf3220997da8e0dea7e279b9"
+assert d["software_helper_sha256"]=="18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d"
+assert d["canonical_source"]=="ef0838f809348d2cfc4db02d640d8ea016aff1ea" and d["public_verification_run"]==52977305977
 for k in ("db_sha256","files_sha256","db_sig_sha256","files_sig_sha256","input_lock_sha256"): assert re.fullmatch(r"[a-f0-9]{64}",d[k])
 rows=[]
 sigs=[d["db_sig_sha256"]+"  ayusos.db.sig",d["files_sig_sha256"]+"  ayusos.files.sig",d["input_lock_sha256"]+"  input.lock"]
@@ -84,7 +87,12 @@ done <"$tmp/packages"
 # The package's actual compiled Software identity and companion dependency.
 bsdtar -xOf "$out"/ayusos-apps-*.pkg.tar.zst usr/share/ayusos-software/build/version.tsv | grep -Fx 'ayusos-software|0.1.4'
 bsdtar -xOf "$out"/ayusos-apps-*.pkg.tar.zst .PKGINFO | grep -Fx 'depend = ayusos-control-center>=1.0.0-13'
+bsdtar -xOf "$out"/ayusos-apps-*.pkg.tar.zst usr/lib/ayusos/software-commit | sha256sum | grep -Fx '18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d  -'
 fetch input.lock
 (cd "$out"; sha256sum --strict -c "$tmp/sig-shas")
+grep -Fx 'ef0838f809348d2cfc4db02d640d8ea016aff1ea' "$out/input.lock"
+grep -Fx 'software|cachyos-packageinstaller|2.1.0-1|https://github.com/julioayusoalende-hue/AyusOS-Software.git|e817aa7bf669f0c7bf3220997da8e0dea7e279b9' "$out/input.lock"
+diff -u branding/apps/upstream.tsv <(sed -n '3,6p' "$out/input.lock")
+echo VERIFIED_HTTP416_HELPER_OFFICIAL_PACKAGE_PASS
 cp "$tmp/packages" "$out/inventory.tsv"
 echo VERIFIED_LOCKED_SIX_OFFICIAL_PACKAGES
