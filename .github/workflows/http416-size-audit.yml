@@ -1,0 +1,48 @@
+name: HTTP416 candidate size and ELF equivalence audit
+on:
+  push:
+    branches: [ci/http416-package-size-audit]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binutils libarchive-tools python3-pyelftools zstd
+      - name: Fetch exact signed prior package and immutable synthetic candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          api=https://api.github.com/repos/julioayusoalende-hue/AyusOS-Linux
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/artifacts/18325001516" | jq -e '.id==18325001516 and .digest=="sha256:517ffb24c346238ade97d0bf173d81995ff29cc2c3569692618f72d5fd014282" and .workflow_run.id==52952110308 and .workflow_run.head_sha=="a8dbf30082cf6414a257555ae55ac5198ffd7392" and .expired==false'
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/artifacts/18325001516/zip" -o candidate.zip
+          echo '517ffb24c346238ade97d0bf173d81995ff29cc2c3569692618f72d5fd014282  candidate.zip' | sha256sum --strict -c -
+          mkdir candidate old new
+          unzip -q candidate.zip -d candidate
+          (cd candidate && sha256sum --strict -c SHA256SUMS)
+          gpgv --keyring "$PWD/candidate/test.gpg" candidate/ayusos-apps-*.pkg.tar.zst.sig candidate/ayusos-apps-*.pkg.tar.zst
+          test "$(gpg --show-keys --with-colons candidate/test.gpg|awk -F: '$1=="fpr"&&!n++{print $10}')" = B12FC0B6960D4CF7D0FF6D5AB24123C920CE57FA
+          echo '7a7d632073cd08f6fda9ee6f8e98172eebee3d6adc8e29c4be6e365107ca6663  candidate/ayusos-apps-2026.12.31.1-1.529521103080001-x86_64.pkg.tar.zst' | sha256sum --strict -c -
+          stable=fb8f17857c2a732a40db606edbe2a37867595fb5
+          oldname=ayusos-apps-2026.12.30.113-1.528639532580001-x86_64.pkg.tar.zst
+          git init -q --bare prior.git
+          git -C prior.git remote add origin https://github.com/julioayusoalende-hue/AyusOS-Rolling.git
+          git -C prior.git config remote.origin.promisor true
+          git -C prior.git config remote.origin.partialclonefilter blob:none
+          git -C prior.git fetch --depth 1 --filter=blob:none origin "$stable"
+          for f in "$oldname" "$oldname.sig"; do git -C prior.git cat-file blob "$stable:x86_64/$f" >"$f"; done
+          echo "f49ee6e2aad709c0c5d81f3be143d8089ea16c506c19d2ad3a819abeece1001d  $oldname" | sha256sum --strict -c -
+          gpg --dearmor <branding/packages/ayusos.asc >official.gpg
+          test "$(gpg --show-keys --with-colons official.gpg|awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+          gpgv --keyring "$PWD/official.gpg" "$oldname.sig" "$oldname"
+          bsdtar -xf "$oldname" -C old
+          bsdtar -xf candidate/ayusos-apps-*.pkg.tar.zst -C new
+          grep -E '^size = ' old/.PKGINFO new/.PKGINFO
+      - name: Audit per-file sizes and nonallocated-only debug removal (no package or publish)
+        run: /usr/bin/python3 tests/http416-size-audit.py
