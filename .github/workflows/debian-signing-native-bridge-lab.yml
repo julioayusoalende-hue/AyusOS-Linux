@@ -1,4 +1,4 @@
-name: Debian paired signing bridge: native GNOME and Timeshift (synthetic only)
+name: 'Debian paired signing bridge: native GNOME and Timeshift (synthetic only)'
 on:
   push:
     branches: [dot/debian-signing-native-bridge-lab]
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          artifact-ids: 18272922245
+          artifact-ids: '18272922245'
           merge-multiple: true
           path: candidate
           run-id: 52828574925
