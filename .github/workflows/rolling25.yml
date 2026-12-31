@@ -1,20 +1,15 @@
-name: Rolling HTTP416 candidate - native signed package on Plasma V3 (test only)
+name: Rolling HTTP416 exact signed native Live gate (test only)
 on:
   push:
     branches: [ci/rolling-25-verified]
 permissions:
   contents: read
   actions: read
-concurrency: http416-native-package-isolated
+concurrency: http416-native-live-isolated
 jobs:
-  install:
+  live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {bootloader: limine, filesystem: btrfs, offline: false, firmware: efi}
+    timeout-minutes: 30
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -22,19 +17,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng
-      - uses: actions/checkout@v6
-        with:
-          repository: quickemu-project/quickemu
-          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
-          path: emulator
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          repository: quickemu-project/quicktest
-          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
-          path: quicktest
-          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm qemu-desktop libisoburn tesseract tesseract-data-eng python gnupg
       - uses: actions/cache/restore@v4
         with:
           path: staging
@@ -61,33 +44,15 @@ jobs:
           gpgv --keyring "$PWD/test.gpg" ayusos-apps-*.pkg.tar.zst.sig ayusos-apps-*.pkg.tar.zst
           test "$(bsdtar -xOf ayusos-apps-*.pkg.tar.zst usr/lib/ayusos/software-commit | sha256sum | cut -d' ' -f1)" = "$(cat HELPER_SHA256)"
           echo EXACT_CANDIDATE_BYTES_AND_SIGNATURES_PASS
-      - name: Calamares to installed Plasma
+      - name: Exact Live kernel and signed recovery on private serial
         shell: bash
-        env:
-          QT_NOTIFY: "false"
-          QT_OPEN_RESULTS: "false"
-          QT_QUICKGET_SKIP: "true"
-          QT_SCALE_COMMAND: "magick"
-          QT_TESTCASES_DIR: "./testcases"
-          QUICKEMU_DISPLAY: "none"
-          QUICKEMU_VM_DIR: "./machines"
-          AYUSOS_ISO_CHANNEL: testing
-          AYUSOS_OFFLINE: "${{ matrix.offline }}"
-          TEST_BOOTLOADER: "${{ matrix.bootloader }}"
-          TEST_FILESYSTEM: "${{ matrix.filesystem }}"
-        run: bash tests/rolling25/http416-native-package-lab.sh
+        run: bash tests/rolling25/http416-live-lab.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-http416-installed-package-evidence
+          name: native-http416-live-evidence
           path: |
-            proof/*.log
-            results/**/*.ppm
-            results/**/*.png
-            results/**/*.log
-            results/**/*.txt
-            results/**/*.mp4
-            machines/**/*.log
-
-
-
+            live-proof/*.log
+            live-proof/*.txt
+            live-proof/*.sha
+            live-proof/*.ppm
