@@ -1,0 +1,23 @@
+name: Synthetic native APT signing and lease gate
+on:
+  push:
+    branches: [dot/debian-signing-artifact-lab]
+    paths: [.github/workflows/debian-native-apt-signer-gate-lab.yml,ci/debian-signing-bridge-lab/native-apt-signer-gate-lab.sh]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Native approved signed APT and local lease gate with synthetic signatures
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/ci/debian-signing-bridge-lab:/lab:ro" debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 bash -c '
+            set -Eeuo pipefail
+            apt-get update
+            apt-get install -y --no-install-recommends python3 gpg gpg-agent gpgv dpkg-dev git
+            bash /lab/native-apt-signer-gate-lab.sh
+          '
