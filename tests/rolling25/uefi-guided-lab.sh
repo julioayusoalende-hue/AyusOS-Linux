@@ -151,7 +151,8 @@ sed -i "s/PlanApp/UnusedApp/g;s/PlanRuntime/UnusedRuntime/g" "$root/unused-app/m
 flatpak build-export --arch=x86_64 --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/unused-app" stable
 flatpak build-update-repo --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo"
 
-for scope in system user; do
+# Install user dependency first: user Flatpak may otherwise reuse the already-installed system runtime.
+for scope in user system; do
   pre=()
   if [[ $scope == system ]]; then pre=("$root/auth"); fi
   "${pre[@]}" flatpak --"$scope" remote-add --gpg-import="$root/lab-key.gpg" ayus-lab "file://$root/repo"
@@ -160,6 +161,8 @@ for scope in system user; do
   "${pre[@]}" flatpak --"$scope" uninstall --noninteractive app/org.ayusos.UnusedApp/x86_64/stable
   flatpak --"$scope" info runtime/org.ayusos.UnusedRuntime/x86_64/stable
   ! flatpak --"$scope" pin | grep -F org.ayusos.UnusedRuntime
+  flatpak --"$scope" info runtime/org.ayusos.PlanRuntime/x86_64/stable
+  flatpak --"$scope" info app/org.ayusos.PlanApp/x86_64/stable
   echo UNUSED_RUNTIME_FIXTURE_PASS "$scope"
 done
 unset GNUPGHOME
