@@ -1,0 +1,13 @@
+#!/bin/bash
+# INERT: future Desktop/CC action only, never automatic.
+set -Eeuo pipefail
+test "$(id -u)" != 0
+if ! zenity --question --title='AyusOS · Canal de actualizaciones' --text='Se migrará el canal de actualizaciones de AyusOS a su nueva firma operativa. Se guardará una copia protegida de la configuración anterior y se comprobará la firma antes de cambiarla. No se instalarán paquetes ni se reiniciará el equipo. ¿Quieres continuar?' --ok-label='Cambiar canal' --cancel-label='Más tarde' --default-cancel;then exit 0;fi
+# Fixed administrator helper, authentication is separate and no user arguments.
+if output=$(pkexec /usr/lib/ayusos/switch-archive-v4 2>&1);then
+ zenity --info --title='AyusOS · Canal de actualizaciones' --text='El canal firmado se ha preparado correctamente. Puedes seguir utilizando Actualizar AyusOS.'
+else
+ # Fixed translated message, no arbitrary markup or command output in UI.
+ zenity --error --title='AyusOS · No se cambió el canal' --text='No se pudo completar la migración segura. Consulta el estado del canal y la guía de mantenimiento de AyusOS. No desactives la verificación de firmas.'
+ exit 1
+fi
