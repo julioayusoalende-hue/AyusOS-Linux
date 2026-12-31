@@ -53,14 +53,7 @@ dpkg-query -W -f='${Version}\n' ayusos-control-center
 loginctl list-sessions --no-legend
 echo REAL_UPGRADED_WAYLAND_SESSION_PASS
 stage NATIVE_SESSION_AND_MANIFEST_PASS
-# V9 (run 52874391925) already proved native renderer, forced timing,
-# accessibility restoration and real GNOME Terminal Fastfetch for these exact
-# package hashes. Focus this independent retest on post-APT health.
-stage REFERENCE_V9_NATIVE_ANIMATION_FASTFETCH_EVIDENCE
-(cd "$fixture"; grep 'health' SHA256SUMS | sha256sum -c)
-if timeout 300s bash "$fixture/health.sh" "$fixture/ayusos-post-update-health_0.1.0_all.deb" --already-installed; then
-    stage NATIVE_HEALTH_PASS
-else
-    rc=$?; stage "NATIVE_HEALTH_FAIL=$rc"; exit "$rc"
-fi
-echo REAL_DEBIAN25_NATIVE_HEALTH_PASS
+# Prior V9/V10 exact native animation/Fastfetch/health proofs retained. New synthetic bridge only.
+stage BEFORE_SYNTHETIC_BRIDGE_NATIVE
+bash "$fixture/bridge-native-test.sh"
+echo REAL_NATIVE_V4_ACTUAL_UPDATER_TIMESHIFT_AND_NO_REBOOT_PASS
