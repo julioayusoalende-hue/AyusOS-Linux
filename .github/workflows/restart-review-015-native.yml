@@ -30,7 +30,7 @@ jobs:
           ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
           path: quicktest
           persist-credentials: false
-      - name: Fetch exact published Rolling 2.5 ISO and original signed digest
+      - name: Recover exact published Rolling 2.5 ISO from immutable release parts and verify original signed digest
         shell: bash
         run: |
           set -euo pipefail
@@ -44,7 +44,20 @@ jobs:
           gpg --show-keys --with-colons /tmp/rolling-official.gpg | grep -Fx 'fpr:::::::::6CE1E4751A400903E43BE89C57F5D9D9BB75A13D:'
           gpgv --keyring /tmp/rolling-official.gpg "$name.sha256.sig" "$name.sha256"
           grep -Fx "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  $name" "$name.sha256"
-          curl -fL --retry 2 --connect-timeout 20 --max-time 2400 "https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/$name" -o "$name"
+          # Former run already verified identical SourceForge bytes. Use the four
+          # verified immutable GitHub assets here, one at a time for disk space.
+          printf '%s\n' \
+            '6f8d172c7d092a655291e241b0a01545e6c646f62ec8c1dca98e7a2f219d4827  ayusos-rolling-2.5-x86_64.iso.part-01' \
+            'a69f1f8343448df562900a19010dda4130e6dc5380caf3f3bc2bc862fe1a9dbe  ayusos-rolling-2.5-x86_64.iso.part-02' \
+            'c58c523a513bb56e5419b0a6db98d83a94502e28e0e3b26269e65004735750f8  ayusos-rolling-2.5-x86_64.iso.part-03' \
+            '69ba543c3f09f42b8fa44787e595610946b2f3781901e74a8961a5be5e230a55  ayusos-rolling-2.5-x86_64.iso.part-04' > PARTS.sha256
+          : >"$name"
+          while read -r sha part; do
+            curl -fL --retry 2 --connect-timeout 20 --max-time 900 "$base/$part" -o "$part"
+            printf '%s  %s\n' "$sha" "$part" | sha256sum -c
+            cat "$part" >>"$name"
+            rm -- "$part"
+          done < PARTS.sha256
           test "$(stat -c %s "$name")" = 7227963392
           sha256sum -c "$name.sha256"
           echo EXACT_PUBLIC_ISO_SIGNATURE_AND_BYTES_PASS

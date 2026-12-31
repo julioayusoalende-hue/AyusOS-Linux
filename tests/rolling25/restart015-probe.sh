@@ -259,6 +259,35 @@ QT_QPA_PLATFORM=wayland cachyos-pi --updates-from-tray >software.log 2>&1 &
 software_pid=$!
 echo GUI_ORDINARY_UPDATE_STARTED
 send
+# The previous fixture run deliberately exposed stale vendor rows versus a
+# fresh one-package signed proposal. Use the actual GUI Comprobar control so
+# its authoritative status cache is refreshed; never seed/forge the rows.
+start_check=$(date +%s)
+python center.py 'Comprobar'
+for n in {1..120}; do
+  python -I /usr/lib/ayusos/software-update-status.py >fresh-status.json
+  if python - "$start_check" <<'FRESHCHECK'
+import json,sys
+d=json.load(open("fresh-status.json"))
+assert d.get("state")=="ready", d
+assert d.get("checked_at",0)>=int(sys.argv[1]),d
+assert d.get("count")==1,d
+assert d["groups"]["packages"]==["ayus-restart-lab 1.0-1 -> 2.0-1"],d
+assert not d["groups"]["aur"] and not d["groups"]["flatpak"],d
+FRESHCHECK
+  then break; fi
+  sleep 1
+done
+cat fresh-status.json
+python - "$start_check" <<'FRESHCHECK'
+import json,sys
+d=json.load(open("fresh-status.json"))
+assert d.get("state")=="ready" and d.get("checked_at",0)>=int(sys.argv[1]) and d.get("count")==1,d
+assert d["groups"]["packages"]==["ayus-restart-lab 1.0-1 -> 2.0-1"],d
+assert not d["groups"]["aur"] and not d["groups"]["flatpak"],d
+FRESHCHECK
+echo GUI_COMPROBAR_FRESH_EXACT_ONE_PACKAGE_PASS
+send
 python center.py 'Actualizar todo'
 python center.py auth
 for n in {1..120}; do
