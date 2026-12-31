@@ -104,8 +104,8 @@ done
 # autostart and serial proof instead of fragile GUI terminal typing.
 fixture="$HOME/.ayusos-native-lab"
 install -d -m 700 "$fixture" "$HOME/.config/autostart"
-for pair in native.sh:native.sh animation.sh:animation.sh health-guest.sh:health.sh health-candidate.deb:ayusos-post-update-health_0.1.0_all.deb checksums:SHA256SUMS; do
-    curl -fsS --connect-timeout 10 --max-time 60 "$base/${pair%%:*}" -o "$fixture/${pair#*:}"
+for pair in native.sh:native.sh animation.sh:animation.sh health-guest.sh:health.sh health-candidate.deb:ayusos-post-update-health_0.1.0_all.deb checksums:SHA256SUMS bridge.tar.gz:bridge.tar.gz bridge-native-test.sh:bridge-native-test.sh; do
+    curl -fsS --connect-timeout 10 --max-time 180 "$base/${pair%%:*}" -o "$fixture/${pair#*:}"
 done
 (cd "$fixture"; grep 'health' SHA256SUMS | sha256sum -c)
 cat > "$HOME/.config/autostart/ayusos-native-lab.desktop" <<'DESKTOP'
