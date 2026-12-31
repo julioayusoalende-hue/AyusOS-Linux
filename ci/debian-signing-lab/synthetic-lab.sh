@@ -120,14 +120,18 @@ Acquire::Check-Valid-Until "true";
 CONF
  if APT_CONFIG="$c/apt.conf" /usr/bin/apt-get update >"$c/update.log" 2>&1; then
    cat "$c/update.log"
-   test "$expected" = pass || { echo "FAIL: $name accepted"; exit 3; }
+   test "$expected" = pass || test "$expected" = observe || { echo "FAIL: $name accepted"; exit 3; }
+   echo "APT_CASE_${name}_OBSERVED_ACCEPTED"
  else
    cat "$c/update.log"
-   test "$expected" = deny || { echo "FAIL: $name denied"; exit 3; }
+   test "$expected" = deny || test "$expected" = observe || { echo "FAIL: $name denied"; exit 3; }
+   echo "APT_CASE_${name}_OBSERVED_DENIED"
  fi
  echo "APT_CASE_${name}_${expected}_PASS"
 }
-apt_case bridge_old_ring "$w/v3" "$w/old.gpg" "$primary!" "$w/status-old" pass
+apt_case bridge_old_ring "$w/v3" "$w/old.gpg" "" "$w/status-old" pass
+# Debian 13 sqv currently compares literal fingerprint including !; record compatibility.
+apt_case apt3_exact_primary_bang_compatibility "$w/v3" "$w/old.gpg" "$primary!" "$w/status-old" observe
 c="$w/case-bridge_old_ring"
 APT_CONFIG="$c/apt.conf" /usr/bin/apt-get -s --no-remove install ayusos-lab-bridge=1.1 | tee "$c/plan"
 grep '^Inst ayusos-lab-bridge \[1.0\] (1.1 ' "$c/plan"
@@ -137,8 +141,8 @@ cmp "$c/downloads/ayusos-lab-bridge_1.1_all.deb" "$w/v3/ayusos-lab-bridge_1.1_al
 dpkg-deb -x "$c/downloads/ayusos-lab-bridge_1.1_all.deb" "$w/migrated"
 cmp "$w/migrated/usr/share/keyrings/ayusos-lab-v4.gpg" "$w/new.gpg"
 echo AUTHENTICATED_BRIDGE_PACKAGE_KEYRING_PASS
-apt_case v4_old_ring "$w/v4" "$w/old.gpg" "$sub!" "$w/status-old" deny
-apt_case v4_new_ring "$w/v4" "$w/migrated/usr/share/keyrings/ayusos-lab-v4.gpg" "$sub!" "$w/status-new" pass
+apt_case v4_old_ring "$w/v4" "$w/old.gpg" "" "$w/status-old" deny
+apt_case v4_new_ring "$w/v4" "$w/migrated/usr/share/keyrings/ayusos-lab-v4.gpg" "" "$w/status-new" pass
 c="$w/case-v4_new_ring"
 APT_CONFIG="$c/apt.conf" /usr/bin/apt-get -s --no-remove install ayusos-lab-release=2.0 | tee "$c/plan"
 grep '^Inst ayusos-lab-release \[1.0\] (2.0 ' "$c/plan"
@@ -150,9 +154,13 @@ python3 "$helpers/transition-lab.py" "$w/transition-root" "file:$w/v3" "file:$w/
 cp "$w/transition-root/etc/apt/sources.list.d/ayusos.sources" "$c/source.sources"
 APT_CONFIG="$c/apt.conf" /usr/bin/apt-get update
 echo ACTUAL_APT_ACCEPTS_CONSENT_MIGRATED_SOURCE_PASS
-apt_case unauthorized "$w/unauthorized" "$w/new.gpg" "$sub!" "$w/status-new" deny
-apt_case wrong_primary "$w/wrong-primary" "$w/new.gpg" "$sub!" "$w/status-new" deny
-apt_case expired_release "$w/stale" "$w/new.gpg" "$sub!" "$w/status-new" deny
+apt_case unauthorized "$w/unauthorized" "$w/new.gpg" "" "$w/status-new" deny
+# APT trusts the offline primary explicitly retained in dedicated ring.
+apt_case offline_primary_trusted_root "$w/wrong-primary" "$w/new.gpg" "" "$w/status-new" pass
+# The operational signing gate, however, requires the exact operational subkey.
+if python3 "$helpers/verify-subkey.py" "$gpgv_bin" "$w/new.gpg" "$primary" "$sub" "$w/wrong-primary/Release" "$w/wrong-primary/Release.gpg"; then echo 'FAIL: operational verifier accepted primary signature'; exit 3; fi
+echo STRICT_OPERATIONAL_REJECTS_PRIMARY_PASS
+apt_case expired_release "$w/stale" "$w/new.gpg" "" "$w/status-new" deny
 # A separate historical key generated and signed while its subkey was valid.
 oldtime=$(date -u -d '30 days ago' +%s)
 gp "$ex" --faked-system-time "$oldtime" --quick-generate-key 'SYNTHETIC expired-subkey archive only' ed25519 cert,sign 3y
@@ -166,7 +174,7 @@ gp "$ex" --faked-system-time "$((oldtime+120))" --local-user "$expired_sub!" --d
 if python3 "$helpers/verify-subkey.py" "$gpgv_bin" "$w/expired.gpg" "$expired_primary" "$expired_sub" "$w/expired/Release" "$w/expired/Release.gpg"; then echo 'FAIL: strict verifier accepted expired key'; exit 3; fi
 echo STRICT_EXPIRED_SUBKEY_REJECTED_PASS
 # Actual APT policy may accept historically-valid signatures; observe honestly.
-if (apt_case expired_subkey "$w/expired" "$w/expired.gpg" "$expired_sub!" "$w/status-new" deny); then
+if (apt_case expired_subkey "$w/expired" "$w/expired.gpg" "" "$w/status-new" deny); then
  echo APT_EXPIRED_SUBKEY_DENIED
 else
  echo APT_HISTORICALLY_VALID_SIGNATURE_ACCEPTANCE_REQUIRES_EXPIRY_POLICY
@@ -177,5 +185,5 @@ export_key "$p" "$primary" "$w/revoked.gpg"
 gp "$p" --with-colons --list-keys "$primary" | grep '^sub:r:'
 if python3 "$helpers/verify-subkey.py" "$gpgv_bin" "$w/revoked.gpg" "$primary" "$sub" "$w/v4/Release" "$w/v4/Release.gpg"; then echo 'FAIL: strict verifier accepted revoked key'; exit 3; fi
 echo STRICT_REVOKED_SUBKEY_REJECTED_PASS
-apt_case revoked_subkey "$w/v4" "$w/revoked.gpg" "$sub!" "$w/status-new" deny
+apt_case revoked_subkey "$w/v4" "$w/revoked.gpg" "" "$w/status-new" deny
 echo SYNTHETIC_LAB_COMPLETE

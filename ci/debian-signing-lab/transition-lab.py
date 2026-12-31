@@ -45,7 +45,7 @@ def switch(root, *, approved, old_uri, new_uri, old_ring, new_ring, subkey, ring
     backup=source.with_name(source.name+".pre-v4")
     if backup.exists() or backup.is_symlink():raise ValueError("existing backup preserved")
     atomic(backup,old,0o600)
-    atomic(source,("Types: deb\nURIs: "+new_uri+"\nSuites: ./\nSigned-By: "+new_ring+" "+subkey+"!\n").encode(),0o644)
+    atomic(source,("Types: deb\nURIs: "+new_uri+"\nSuites: ./\nSigned-By: "+new_ring+"\n").encode(),0o644)
     return source
 
 def lab(root, old_uri,new_uri,old_ring,new_ring,subkey):
