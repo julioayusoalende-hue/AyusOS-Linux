@@ -16,6 +16,39 @@ root tar -xzf "$fixture/bridge.tar.gz" -C "$b"
 (cd "$b";sha256sum -c SHA256SUMS)
 root apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -y --no-remove install "$b/original/ayusos-control-center_2.0.3_all.deb"
 test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.3
+# Freeze only known scheduler timers in this disposable fixture, without
+# stopping active services or killing an apt process. Record actual owner.
+root systemctl list-timers --all --no-pager
+systemctl --user list-timers --all --no-pager || true
+for unit in apt-daily.timer apt-daily-upgrade.timer ayusos-release-refresh.timer; do
+ if test "$(root systemctl show -p LoadState --value "$unit")" = loaded; then
+  root systemctl stop "$unit"
+ fi
+done
+wait_apt_locks() {
+ root /usr/bin/python3 -c '
+import fcntl, os, stat, subprocess, time
+locks=("/var/lib/apt/lists/lock","/var/cache/apt/archives/lock","/var/lib/dpkg/lock","/var/lib/dpkg/lock-frontend")
+deadline=time.monotonic()+240
+while True:
+ busy=[]
+ for p in locks:
+  try: fd=os.open(p,os.O_RDWR|os.O_NOFOLLOW)
+  except FileNotFoundError:continue
+  try:
+   assert stat.S_ISREG(os.fstat(fd).st_mode)
+   try:fcntl.lockf(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);fcntl.lockf(fd,fcntl.LOCK_UN)
+   except BlockingIOError:busy.append(p)
+  finally:os.close(fd)
+ if not busy:
+  print("NATIVE_APT_LOCKS_IDLE_PASS");break
+ print("Waiting on active APT locks (not removing):",busy,flush=True)
+ subprocess.run(["ps","-eo","pid,etimes,args"],check=False)
+ if time.monotonic()>=deadline:raise SystemExit("Active APT job did not finish within test timeout")
+ time.sleep(5)
+'
+}
+wait_apt_locks
 # The official exact baseline is installed. FROM HERE ON this VM alone uses
 # synthetic trust anchors and repository contents local to the fixture.
 root install -d -m 700 "$b/original-sources"
@@ -26,9 +59,12 @@ root install -m 644 "$b/cc.gpg" /usr/share/keyrings/ayusos-lab-cc.gpg
 root sh -c 'printf "Types: deb\nURIs: file:/var/tmp/ayusos-native-bridge-lab/v3/\nSuites: ./\nSigned-By: /usr/share/keyrings/ayusos-archive.gpg\n" >/etc/apt/sources.list.d/ayusos.sources'
 root sh -c 'printf "Types: deb\nURIs: file:/var/tmp/ayusos-native-bridge-lab/aio/\nSuites: ./\nSigned-By: /usr/share/keyrings/ayusos-lab-cc.gpg\n" >/etc/apt/sources.list.d/ayusos-lab-cc.sources'
 old=$(sha256sum /etc/apt/sources.list.d/ayusos.sources)
+wait_apt_locks
 root apt-get update
+wait_apt_locks
 root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-remove install 'ayusos-control-center=2.0.3+lab'
 echo "$old" | sha256sum -c
+wait_apt_locks
 root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-remove install 'ayusos-release=2.5.0+lab'
 echo "$old" | sha256sum -c
 test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.5.0+lab
@@ -36,12 +72,14 @@ test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.3+lab
 test -z "$(root dpkg --audit)"
 command -v zenity
 command -v pkexec
+wait_apt_locks
 stage REAL_NATIVE_INSTALLED_PAIRED_BRIDGE_V3_PASS
 stage BRIDGE_GUI_CANCEL_READY
 /usr/lib/ayusos/switch-archive-v4-gui
 echo "$old"|sha256sum -c
 test ! -e /etc/apt/sources.list.d/ayusos.sources.pre-v4
 stage REAL_NATIVE_GUI_CANCEL_PRESERVES_V3_PASS
+wait_apt_locks
 stage BRIDGE_GUI_ACCEPT_READY
 /usr/lib/ayusos/switch-archive-v4-gui
 grep -Fx 'URIs: file:/var/tmp/ayusos-native-bridge-lab/v4/' /etc/apt/sources.list.d/ayusos.sources
@@ -72,6 +110,7 @@ test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.5.0+lab
 stage REAL_NATIVE_OS_UPDATER_CANCEL_PASS
 # Prevent cached sudo password from consuming the wrong input: invalidate
 # before feeding the controlled fixture password and explicit acceptance.
+wait_apt_locks
 sudo -k
 printf 'ayuslab2026\ns\n' | sudo -S /usr/lib/ayusos/actualizar |tee "$fixture/update.txt"
 grep -F 'AyusOS 2.5.1+lab se ha instalado.' "$fixture/update.txt"
