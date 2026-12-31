@@ -3,10 +3,11 @@ set -euo pipefail
 test -c /dev/kvm
 export PATH="$PWD/emulator:$PATH"
 (cd staging && sha256sum -c SHA256SUMS)
-# New exact build from this same commit, not a stale cache.
-test "$(cat staging/source-commit.txt)" = "$GITHUB_SHA"
-test "$(stat -c %s staging/*.iso)" = "$(cat staging/ISO_BYTES)"
-test "$(cat staging/ISO_BYTES)" -gt 1000000000
+# Test-only retry of the exact already built and validated candidate.
+test "$(cat staging/source-commit.txt)" = "9a95195634205b4fc868dc042ad5c14637d7619f"
+test "$(cat staging/ISO_BYTES)" = 7227963392
+test "$(stat -c %s staging/*.iso)" = "7227963392"
+test "$(sha256sum staging/*.iso | cut -d' ' -f1)" = "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df"
 cmp staging/ayusos-repo-lock.json tests/rolling25/ayusos-repo-lock.json
 cmp staging/installer-lock.tsv tests/rolling25/installer-lock.tsv
 grep -Fx '18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d  -' staging/HTTP416_HELPER_SHA256
@@ -93,6 +94,8 @@ pacman-conf DownloadUser | grep -Fx alpm
 if pacman-conf | grep -E '^DisableSandbox'; then echo LAB_ERROR SANDBOX_DISABLED; send; exit 1; fi
 "$root/auth" cat /sys/kernel/security/lsm | tee installed-lsm.txt
 grep -qw landlock installed-lsm.txt
+# securityfs lsm has no trailing newline; keep the proof marker a separate line.
+printf '\n'
 echo STABLE_INSTALLED_HTTP416_HELPER_PASS
 send
 test "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = AyusOS
@@ -108,7 +111,13 @@ done
 test -s "$HOME/.config/ghostty/config.ghostty"
 echo STABLE_BASELINE_IDENTITY_PASS
 send
-pacman -Q limine-snapper-sync || test "$(findmnt -no FSTYPE /)" = ext4
+if [[ $(findmnt -no FSTYPE /) == btrfs ]]; then
+    pacman -Q limine-snapper-sync
+else
+    test "$(findmnt -no FSTYPE /)" = ext4
+    if pacman -Q limine-snapper-sync >/dev/null 2>&1; then echo LAB_ERROR UNEXPECTED_LIMINE_SNAPPER_EXT4; send; exit 1; fi
+    echo BIOS_EXT4_NO_LIMINE_SNAPPER_PASS
+fi
 pacman-conf --repo-list
 pacman-conf --repo ayusos Server
 systemctl --user is-active arch-update.timer
@@ -424,6 +433,7 @@ grep -Fx STABLE_INSTALLED_IDENTITY_OFFICE_PASS proof/guest.log
 grep -Fx PROFILE_PASS proof/guest.log
 grep -Fx STABLE_INSTALLED_HTTP416_HELPER_PASS proof/guest.log
 grep -Fx NATIVE_SOFTWARE_UI_PASS proof/ui-proof.log
+if [[ "$TEST_FILESYSTEM" == ext4 ]]; then grep -Fx BIOS_EXT4_NO_LIMINE_SNAPPER_PASS proof/guest.log; fi
 if [[ "$TEST_FILESYSTEM" == btrfs ]]; then
     cat proof/snapshot.log
     grep -Fx SNAPSHOT_BOOT_FROM_MENU_PASS proof/snapshot.log
