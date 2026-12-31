@@ -43,6 +43,30 @@ for name in sorted(set(a)|set(b),key=lambda n:(b[n].stat().st_size if n in b els
         shutil.copy2(n,out);s.run(['strip','--strip-debug',str(out)],check=True)
         after=inspect(out)
         if before[:3]!=after[:3]:
+            # Diagnose actual byte positions; do not accept changes that overlap
+            # any allocated section or meaningful program header segment.
+            with n.open('rb') as oh, out.open('rb') as nh:
+                oe,ne=ELFFile(oh),ELFFile(nh)
+                # Beyond the loadable range, GNU strip is allowed to rewrite
+                # only section table metadata and nonallocated sections.
+                intervals=[(sec['sh_offset'],sec['sh_offset']+sec['sh_size'],sec.name) for sec in oe.iter_sections() if sec['sh_flags']&2 and sec['sh_type']!='SHT_NOBITS']
+                intervals += [(seg['p_offset'],seg['p_offset']+seg['p_filesz'],str(seg['p_type'])) for seg in oe.iter_segments() if seg['p_type'] not in ('PT_LOAD','PT_GNU_STACK')]
+                all_diff=[]
+                for x,y in zip(oe.iter_segments(),ne.iter_segments(),strict=True):
+                    assert dict(x.header)==dict(y.header)
+                    if x['p_type']!='PT_LOAD': continue
+                    xx,yy=x.data(),y.data()
+                    for i,(l,r) in enumerate(zip(xx,yy,strict=True)):
+                        if l==r: continue
+                        off=x['p_offset']+i
+                        if x['p_offset']==0 and (40<=off<48 or 58<=off<64): continue
+                        all_diff.append((off,l,r,[label for a,b,label in intervals if a<=off<b],x['p_flags']))
+                print('CHANGED_BYTES_COUNT',len(all_diff),'FIRST_32',all_diff[:32],flush=True)
+                assert all(not tags and flags==4 for _,_,_,tags,flags in all_diff),f'Non-padding mapped byte changed {name}'
+                assert not any(nval!=0 for _,_,nval,_,_ in all_diff),f'Nonzero new padding {name}'
+                assert before[1:3]==after[1:3]
+                print('ONLY_RO_PADDING_ZEROED_PASS',name,flush=True)
+            # Strict full PT_LOAD comparison remains separately reported.
             print('SEGMENTS_OLD_NEW',before[0],after[0],flush=True)
             print('ALLOC_DIFF',[(k,before[1].get(k),after[1].get(k)) for k in set(before[1])|set(after[1]) if before[1].get(k)!=after[1].get(k)],flush=True)
             print('IMPORTS_EQUAL',before[2]==after[2],flush=True)
