@@ -11,8 +11,10 @@ output="${4:?public output directory}"
 python3 "$control/guard-approved.py" sign-input "$control/approval.json" "$release" "$public_ring"
 primary=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["primary_fingerprint"])' "$control/approval.json")
 subkey=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["subkey_fingerprint"])' "$control/approval.json")
-export GNUPGHOME=$(mktemp -d)
+GNUPGHOME=$(mktemp -d)
+test -n "$GNUPGHOME" && test -d "$GNUPGHOME" && test ! -L "$GNUPGHOME"
 chmod 700 "$GNUPGHOME"
+export GNUPGHOME
 trap 'gpgconf --kill gpg-agent >/dev/null 2>&1 || :; rm -rf -- "$GNUPGHOME"' EXIT
 # No tracing, no secret files, no inherited candidate executable.
 printf '%s' "$DEBIAN_APT_OPERATIONAL_SUBKEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --import 3< <(printf '%s' "$DEBIAN_APT_OPERATIONAL_PASSPHRASE") >/dev/null
