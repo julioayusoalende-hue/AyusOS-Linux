@@ -180,7 +180,7 @@ cp /usr/lib/ayusos-control-center/doctor.py doctor.orig
 cp /usr/lib/ayusos/software-preflight.py preflight.orig
 cp /usr/lib/ayusos/software-restart restart.orig
 cp /usr/bin/checkupdates checkupdates.orig
-printf 'import sys\nassert sys.argv[1:]==["check"]\nprint("verified disposable external Doctor fixture")\n' >doctor.fixture
+printf '#!/usr/bin/python3 -I\nimport sys\nassert sys.argv[1:]==["check"]\nprint("verified disposable external Doctor fixture")\n' >doctor.fixture
 python - <<'PY'
 from pathlib import Path
 src=Path("preflight.orig").read_text()
@@ -190,6 +190,11 @@ xml=b'''<rss><channel><title>Arch Linux: Recent news updates</title><item><title
 Path("preflight.fixture").write_text(src[:a]+f"def fetch_news() -> bytes:\n    return {xml!r}\n\n"+src[b:])
 PY
 "$root/auth" install -m755 doctor.fixture /usr/lib/ayusos-control-center/doctor.py
+# Both production callers must see the same synthetic read-only answer:
+# preflight uses Python explicitly; root commit starts the helper directly.
+python -I /usr/lib/ayusos-control-center/doctor.py check | grep -Fx 'verified disposable external Doctor fixture'
+"$root/auth" /usr/lib/ayusos-control-center/doctor.py check | grep -Fx 'verified disposable external Doctor fixture'
+echo BOTH_DOCTOR_FIXTURE_ENTRYPOINTS_PASS
 "$root/auth" install -m755 preflight.fixture /usr/lib/ayusos/software-preflight.py
 # A normal post-update checker holds the real shared lock while this test
 # wrapper delays the actual read-only CLI query for a bounded ten seconds.
@@ -228,8 +233,17 @@ replacement='''        action, = sys.argv[1:]
         sys.exit(main(action))''' % (r+"/check-timing", r+"/review-timing")
 Path("restart.fixture").write_text(src.replace(anchor,replacement))
 PY
+bash -n checkupdates.fixture
+python -m py_compile restart.fixture preflight.fixture doctor.fixture
 "$root/auth" install -m755 checkupdates.fixture /usr/bin/checkupdates
 "$root/auth" install -m755 restart.fixture /usr/lib/ayusos/software-restart
+python -I - <<'PY'
+import runpy
+m=runpy.run_path("/usr/lib/ayusos/software-restart")
+rows=m["inventory"]()
+assert "ayus-restart-lab.service" in rows, rows
+print("NATIVE_SERVICE_INVENTORY_PRECONDITION_PASS",rows["ayus-restart-lab.service"])
+PY
 printf 'NoAUR\nNoFlatpak\n' >"$HOME/.config/arch-update/arch-update.conf"
 # Explicitly acknowledge only the synthetic lab feed identity.
 digest=$(python - <<'PY'
@@ -239,6 +253,8 @@ print(m["parse_news"](m["fetch_news"]())["digest"])
 PY
 )
 python -I /usr/lib/ayusos/software-preflight.py --ack-news "$digest"
+"$root/auth" /usr/bin/python3 -I /usr/lib/ayusos/software-preflight.py --verify-news "$digest" | grep -Fx verified
+echo PRIVILEGED_NEWS_FIXTURE_ENTRYPOINT_PASS
 "$root/auth" modprobe uinput
 "$root/auth" install -d -o "$(id -un)" -g "$(id -gn)" /run/desktop
 printf '%s' ILoveCandy >/run/desktop/credential
@@ -294,7 +310,17 @@ for n in {1..120}; do
     if [[ -f review-timing ]] && grep -Fxq 'pending=17' review-timing; then break; fi
     sleep 1
 done
-grep -Fx 'pending=17' review-timing
+if ! grep -Fx 'pending=17' review-timing; then
+  pacman -Q ayusos-apps ayus-restart-lab || true
+  tail -80 /var/log/pacman.log || true
+  python -I /usr/lib/ayusos/software-update-status.py || true
+  ls -la "$state" || true
+  cat "$state/reinicios.json" "$state/historial" 2>/dev/null || true
+  cat review-timing check-timing 2>/dev/null || true
+  echo LAB_ERROR RESTART_REVIEW_NOT_OBSERVED
+  send
+  exit 1
+fi
 echo NATIVE_POST_UPDATE_REVIEW_BUSY_OBSERVED
 send
 python center.py wait 'Servicios actualizados que requieren revisión manual'
