@@ -1,4 +1,4 @@
-name: AyusOS Rolling 2.5 TESTING (candidata, sin publicación)
+name: Rolling 2.5 TESTING - matriz final UEFI de transacciones y reparación
 on:
   push:
     branches: [ci/rolling-25-verified]
@@ -54,7 +54,7 @@ jobs:
           AYUSOS_OFFLINE: "${{ matrix.offline }}"
           TEST_BOOTLOADER: "${{ matrix.bootloader }}"
           TEST_FILESYSTEM: "${{ matrix.filesystem }}"
-        run: bash tests/rolling25/uefi-snapshot-lab.sh
+        run: bash tests/rolling25/uefi-transaction-lab.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
