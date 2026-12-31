@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "enabled": false,
+  "repository": "julioayusoalende-hue/AyusOS-Linux",
+  "control_ref": "refs/heads/apt-v4-signing-control",
+  "base_commit": "UNSET",
+  "candidate_commit": "UNSET",
+  "workflow_id": 0,
+  "run_id": 0,
+  "artifact_id": 0,
+  "artifact_digest": "UNSET",
+  "files": {},
+  "public_keyring_sha256": "UNSET",
+  "primary_fingerprint": "D4556BDD015EBB368A903913B9EBD8201A2EEA9E",
+  "subkey_fingerprint": "UNSET",
+  "approval_expires": "1970-01-01T00:00:00Z"
+}

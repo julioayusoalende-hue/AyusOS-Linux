@@ -1,0 +1,45 @@
+#!/bin/bash
+# INERT TEMPLATE. Only reviewed fixed control branch and protected environment.
+set -Eeuo pipefail
+test "${GITHUB_REF:?}" = refs/heads/apt-v4-signing-control
+test "${GITHUB_EVENT_NAME:?}" = workflow_dispatch
+test -n "${DEBIAN_APT_OPERATIONAL_SUBKEY:-}" && test -n "${DEBIAN_APT_OPERATIONAL_PASSPHRASE:-}"
+control="${1:?reviewed control directory}"
+release="${2:?approved Release file}"
+public_ring="${3:?reviewed public keyring}"
+output="${4:?public output directory}"
+python3 "$control/guard-approved.py" sign-input "$control/approval.json" "$release" "$public_ring"
+primary=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["primary_fingerprint"])' "$control/approval.json")
+subkey=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["subkey_fingerprint"])' "$control/approval.json")
+GNUPGHOME=$(mktemp -d)
+test -n "$GNUPGHOME" && test -d "$GNUPGHOME" && test ! -L "$GNUPGHOME"
+chmod 700 "$GNUPGHOME"
+export GNUPGHOME
+trap 'gpgconf --kill gpg-agent >/dev/null 2>&1 || :; rm -rf -- "$GNUPGHOME"' EXIT
+# No tracing, no secret files, no inherited candidate executable.
+printf '%s' "$DEBIAN_APT_OPERATIONAL_SUBKEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --import 3< <(printf '%s' "$DEBIAN_APT_OPERATIONAL_PASSPHRASE") >/dev/null
+unset DEBIAN_APT_OPERATIONAL_SUBKEY
+gpg --batch --with-colons --with-fingerprint --with-subkey-fingerprint --list-secret-keys | python3 "$control/guard-approved.py" secret-listing "$control/approval.json"
+mkdir -m 755 "$output"
+cp "$release" "$output/Release"
+printf '%s' "$DEBIAN_APT_OPERATIONAL_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$subkey!" --digest-algo SHA256 --clearsign --output "$output/InRelease" "$output/Release"
+printf '%s' "$DEBIAN_APT_OPERATIONAL_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$subkey!" --digest-algo SHA256 --detach-sign --output "$output/Release.gpg" "$output/Release"
+unset DEBIAN_APT_OPERATIONAL_PASSPHRASE
+python3 "$control/verify-subkey.py" /usr/bin/gpgv "$public_ring" "$primary" "$subkey" "$output/Release" "$output/Release.gpg"
+gpgv --keyring "$public_ring" --output "$GNUPGHOME/clear" "$output/InRelease"
+python3 - "$GNUPGHOME/clear" "$output/Release" <<'PY'
+from pathlib import Path
+import sys
+a,b=map(lambda p:Path(p).read_bytes(),sys.argv[1:])
+assert a in (b,b+b'\n')
+PY
+# Strictly verify clearsigned signer identity as well, not merely valid root signature.
+gpgv --status-fd 1 --keyring "$public_ring" "$output/InRelease" >"$GNUPGHOME/status"
+python3 - "$GNUPGHOME/status" "$primary" "$subkey" <<'PY'
+import re,sys
+s=open(sys.argv[1]).read()
+valid=[x.split() for x in s.splitlines() if x.startswith("[GNUPG:] VALIDSIG ")]
+assert len(valid)==1 and valid[0][2]==sys.argv[3] and valid[0][-1]==sys.argv[2]
+assert not re.search(r"^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|KEYEXPIRED|SIGEXPIRED|NO_PUBKEY)\b",s,re.M)
+PY
+(cd "$output"; sha256sum Release InRelease Release.gpg > PUBLIC-SHA256SUMS)

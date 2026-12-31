@@ -1,0 +1,22 @@
+name: Debian protected environment access proof (no secrets)
+on:
+  push:
+    branches: [apt-v4-signing-control, ci/debian-apt-v4-env-denied]
+permissions: {}
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    environment: debian-apt-sign-v4
+    steps:
+      - name: No-secret dummy only
+        run: |
+          test "$GITHUB_REF" = refs/heads/apt-v4-signing-control
+          echo DEBIAN_SIGN_ENVIRONMENT_DUMMY_PASS
+  publish:
+    runs-on: ubuntu-24.04
+    environment: debian-apt-publish-v4
+    steps:
+      - name: No-secret dummy only
+        run: |
+          test "$GITHUB_REF" = refs/heads/apt-v4-signing-control
+          echo DEBIAN_PUBLISH_ENVIRONMENT_DUMMY_PASS

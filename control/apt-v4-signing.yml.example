@@ -1,0 +1,149 @@
+# INERT TEMPLATE. Do not copy into .github/workflows before explicit provision review.
+# Branch protection, environment restrictions + reviewers, and v3 bridge are prerequisites.
+name: Approved AyusOS Debian APT v4 signing
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: ayusos-apt-v4-production
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/apt-v4-signing-control' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - name: Immutable read-only input gate and current base
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+        run: |
+          set -Eeuo pipefail
+          cd control
+          python3 verify_artifact.py approval.json "$RUNNER_TEMP/archive"
+          python3 guard-approved.py sign-input approval.json "$RUNNER_TEMP/archive/Release" public-ring.gpg
+          git clone --single-branch --branch apt-stable-v4 -- https://github.com/julioayusoalende-hue/AyusOS-Linux.git "$RUNNER_TEMP/base"
+          base=$(git -C "$RUNNER_TEMP/base" rev-parse HEAD)
+          python3 verify_lease.py base approval.json "$RUNNER_TEMP/base" "$RUNNER_TEMP/archive" "$base"
+  sign:
+    needs: preflight
+    if: github.ref == 'refs/heads/apt-v4-signing-control' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    # Must be configured separately: exact branch, explicit required reviewer,
+    # prevent bypass. Independent reviewer required for true dual control.
+    environment: debian-apt-sign-v4
+    outputs:
+      signed_id: "${{ steps.public.outputs.artifact-id }}"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - name: Reverify immutable input before secret-bearing step
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+        run: |
+          set -Eeuo pipefail
+          cd control
+          python3 verify_artifact.py approval.json "$RUNNER_TEMP/archive"
+          python3 guard-approved.py sign-input approval.json "$RUNNER_TEMP/archive/Release" public-ring.gpg
+      - name: Sign only exact reviewed Release with operational subkey
+        env:
+          DEBIAN_APT_OPERATIONAL_SUBKEY: "${{ secrets.DEBIAN_APT_OPERATIONAL_SUBKEY }}"
+          DEBIAN_APT_OPERATIONAL_PASSPHRASE: "${{ secrets.DEBIAN_APT_OPERATIONAL_PASSPHRASE }}"
+        run: |
+          # Do not trace. Only this fixed reviewed script sees operational secrets.
+          set -Eeuo pipefail
+          bash control/sign-reviewed-release.sh "$PWD/control" "$RUNNER_TEMP/archive/Release" "$PWD/control/public-ring.gpg" "$RUNNER_TEMP/public"
+      - name: Upload only three signed public files and public hash manifest
+        id: public
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: approved-public-signatures
+          path: |
+            ${{ runner.temp }}/public/Release
+            ${{ runner.temp }}/public/InRelease
+            ${{ runner.temp }}/public/Release.gpg
+            ${{ runner.temp }}/public/PUBLIC-SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: [preflight, sign]
+    if: github.ref == 'refs/heads/apt-v4-signing-control' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: "${{ needs.sign.outputs.signed_id }}"
+          path: "${{ runner.temp }}/public"
+          merge-multiple: true
+      - name: Independent immutable archive and exact signature check
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+        run: |
+          set -Eeuo pipefail
+          cd control
+          python3 verify_artifact.py approval.json "$RUNNER_TEMP/archive"
+          python3 verify_signatures.py approval.json "$RUNNER_TEMP/archive" public-ring.gpg "$RUNNER_TEMP/public"
+      - name: Native reviewed APT fixture, no removals or downgrades
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/control:/control:ro" -v "$RUNNER_TEMP/archive:/archive:ro" -v "$RUNNER_TEMP/public:/public:ro" debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 bash -c '
+            set -Eeuo pipefail
+            apt-get update
+            apt-get install -y --no-install-recommends python3 ca-certificates
+            python3 /control/verify_native_apt.py /control/approval.json /control/fixture /archive /control/public-ring.gpg /public local
+          '
+  publish:
+    needs: [preflight, sign, verify]
+    if: github.ref == 'refs/heads/apt-v4-signing-control' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    environment: debian-apt-publish-v4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: "${{ needs.sign.outputs.signed_id }}"
+          path: "${{ runner.temp }}/public"
+          merge-multiple: true
+      - name: Repeat independent verification and exact lease before push
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+        run: |
+          set -Eeuo pipefail
+          cd control
+          python3 verify_artifact.py approval.json "$RUNNER_TEMP/archive"
+          python3 verify_signatures.py approval.json "$RUNNER_TEMP/archive" public-ring.gpg "$RUNNER_TEMP/public"
+          git clone --single-branch --branch apt-stable-v4 -- https://github.com/julioayusoalende-hue/AyusOS-Linux.git "$RUNNER_TEMP/base"
+          base=$(git -C "$RUNNER_TEMP/base" rev-parse HEAD)
+          python3 verify_lease.py preflight approval.json "$RUNNER_TEMP/base" "$RUNNER_TEMP/archive" "$RUNNER_TEMP/public" "$base"
+          # Fixed script, no candidate executables. Signed artifacts only.
+          python3 prepare_commit.py approval.json "$RUNNER_TEMP/base" "$RUNNER_TEMP/archive" "$RUNNER_TEMP/public"
+          commit=$(git -C "$RUNNER_TEMP/base" rev-parse HEAD)
+          python3 verify_lease.py commit approval.json "$RUNNER_TEMP/base" "$commit" "$RUNNER_TEMP/public"
+          test "$(git -C "$RUNNER_TEMP/base" ls-remote origin refs/heads/apt-stable-v4 | cut -f1)" = "$base"
+          # Protected no-force/no-delete remote branch makes normal FF push race-safe.
+          # Authentication only via scoped environment config; no persisted credential.
+          auth=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" git -C "$RUNNER_TEMP/base" push origin "$commit:refs/heads/apt-stable-v4"
+          unset auth GITHUB_TOKEN
+      - name: Verify the public APT endpoint again with approved fixture
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/control:/control:ro" -v "$RUNNER_TEMP/archive:/archive:ro" -v "$RUNNER_TEMP/public:/public:ro" debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 bash -c '
+            set -Eeuo pipefail
+            apt-get update
+            apt-get install -y --no-install-recommends python3 ca-certificates
+            for n in 1 2 3 4 5; do
+              if python3 /control/verify_native_apt.py /control/approval.json /control/fixture /archive /control/public-ring.gpg /public public; then exit 0; fi
+              sleep 15
+            done
+            exit 1
+          '
