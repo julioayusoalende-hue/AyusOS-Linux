@@ -28,7 +28,7 @@ subprocess.run(["qemu-img","create","-f","qcow2",str(second),"16G"],check=True)
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        names={"/guest.sh":"calamares-guest.sh","/upgrade.sh":"integrated-upgrade.sh","/native.sh":"integrated-native.sh","/animation.sh":"animation-guest.sh","/health-guest.sh":"health-guest.sh","/release.deb":"ayusos-release_2.5.0_all.deb","/health-candidate.deb":"ayusos-post-update-health_0.1.0_all.deb","/checksums":"guest-SHA256SUMS","/probe.js":"animation-probe/ayusos-animation-probe@tests/extension.js","/probe.json":"animation-probe/ayusos-animation-probe@tests/metadata.json"}
+        names={"/guest.sh":"calamares-guest.sh","/upgrade.sh":"integrated-upgrade.sh","/native.sh":"integrated-native.sh","/animation.sh":"animation-guest.sh","/health-guest.sh":"health-guest.sh","/release.deb":"ayusos-release_2.5.0_all.deb","/health-candidate.deb":"ayusos-post-update-health_0.1.0_all.deb","/checksums":"guest-SHA256SUMS","/bridge.tar.gz":"bridge.tar.gz","/bridge-native-test.sh":"bridge-native-test.sh","/probe.js":"animation-probe/ayusos-animation-probe@tests/extension.js","/probe.json":"animation-probe/ayusos-animation-probe@tests/metadata.json"}
         if self.path in names:
             payload=(root/names[self.path]).read_bytes()
         else:self.send_error(404);return
@@ -350,22 +350,36 @@ try:
         vm.key("alt-f4");time.sleep(3)
         vm.capture("existing-aio-closed")
     proof=results/"native-proof.serial"
-    shown=""
-    for i in range(150):
+    shown=""; actions=set()
+    for i in range(250):
         output=proof.read_text(errors="replace") if proof.exists() else ""
         if output!=shown:
             print(output[len(shown):],flush=True);shown=output
+        if "BRIDGE_GUI_CANCEL_READY" in output and "cancel" not in actions:
+            vm.wait_text("bridge-cancel-dialog",r"Cambiar canal|Canal de actualizaciones|migrar.",tries=24)
+            vm.key("esc");actions.add("cancel")
+        if "BRIDGE_GUI_ACCEPT_READY" in output and "accept" not in actions:
+            vm.wait_text("bridge-accept-dialog",r"Cambiar canal|Canal de actualizaciones|migrar.",tries=24)
+            vm.click("bridge-accept",r"Cambiar",choice="bottom")
+            # Real Polkit auth in the disposable account, not a bypass.
+            vm.wait_text("bridge-polkit",r"Autenticaci.n|Authentication required|contrase.a|Password",tries=18)
+            vm.type("ayuslab2026");vm.key("ret")
+            vm.wait_text("bridge-success",r"canal firmado se ha preparado|No se pudo completar la migraci.n",tries=36)
+            v,p=vm.capture("bridge-result")
+            if re.search(r"No se pudo completar|No se cambi.",v,re.I):
+                print("GUI reported failure",v,flush=True)
+            vm.key("ret");actions.add("accept")
         final=re.search(r"^AYUS_NATIVE_EXIT=(\d+)\r?$", output, re.M)
         if final:
             assert final[1]=="0",final[1]
-            assert "REAL_DEBIAN25_NATIVE_HEALTH_PASS" in output
+            assert "REAL_NATIVE_V4_ACTUAL_UPDATER_TIMESHIFT_AND_NO_REBOOT_PASS" in output
             break
         if i%12==0:vm.capture(f"native-progress-{i:02}")
         assert vm.proc.poll() is None
         time.sleep(4)
     else:raise RuntimeError("No serial native result")
     vm.capture("native-final")
-    print("REAL_DEBIAN25_NATIVE_HEALTH_PASS",flush=True)
+    print("REAL_NATIVE_V4_ACTUAL_UPDATER_TIMESHIFT_AND_NO_REBOOT_PASS",flush=True)
 finally:
     if vm is not None:vm.close()
     server.shutdown()
