@@ -1,0 +1,21 @@
+name: Synthetic immutable archive actual API verification
+on:
+  push:
+    branches: [dot/debian-signing-artifact-lab]
+    paths: [.github/workflows/debian-signing-artifact-api-lab.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch approved synthetic artifact using actual immutable API metadata
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+        run: |
+          cd ci/debian-signing-bridge-lab
+          python3 artifact-api-test.py
