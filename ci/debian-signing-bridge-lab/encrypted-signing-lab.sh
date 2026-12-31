@@ -20,7 +20,18 @@ gp "$p" "$old" --export-secret-subkeys "$sub!" | gp "$r" "$old" --import
 # Isolated keyring contains only the subkey, so passphrase change cannot
 # re-wrap the primary. Normal user operation uses pinentry, not this fixture.
 GNUPGHOME="$r" gpgconf --kill gpg-agent
-printf '%s\n%s\n%s\n' "$old" "$op" "$op" | GNUPGHOME="$r" gpg --batch --yes --pinentry-mode loopback --command-fd 0 --status-fd 2 --passwd "$sub!"
+rc=0
+printf '%s\n%s\n%s\n' "$old" "$op" "$op" | GNUPGHOME="$r" gpg --batch --yes --pinentry-mode loopback --command-fd 0 --status-fd 2 --passwd "$sub!" 2>"$w/rewrap-status" || rc=$?
+# GnuPG 2.4.7 iterates the absent primary stub even with exact subkey
+# selector, reports missing primary and SUCCESS keyedit.passwd for actual
+# subkey, and exits 2. Accept only this identified result; independent
+# postconditions prove old invalid/new valid in fresh agent and export.
+if test "$rc" != 0; then
+ test "$rc" = 2
+ test "$(grep -c 'error changing passphrase: No secret key' "$w/rewrap-status")" = 1
+ grep -F '[GNUPG:] SUCCESS keyedit.passwd' "$w/rewrap-status"
+ ! grep -E 'Bad passphrase|Invalid passphrase|Operation cancelled' "$w/rewrap-status"
+fi
 GNUPGHOME="$r" gpgconf --kill gpg-agent
 printf 'synthetic change proof\n' >"$w/probe"
 if gp "$r" "$old" --local-user "$sub!" --detach-sign -o "$w/bad.sig" "$w/probe"; then echo 'FAIL old passphrase still works';exit 1;fi
