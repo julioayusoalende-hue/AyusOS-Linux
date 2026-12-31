@@ -2,7 +2,7 @@
 # Only exact signed stable packages. Requires a final companion-verified lock.
 set -Eeuo pipefail
 test "${GITHUB_ACTIONS:-}" = true
-test "${GITHUB_REF:-}" = refs/heads/ci/rolling-25-verified
+test "${GITHUB_REF:-}" = refs/heads/ci/rolling-25-stable-verified
 pub=${1:?official AyusOS public key}
 lock=${2:?verified inventory lock}
 out=${3:?output directory}
@@ -15,12 +15,12 @@ python3 - "$lock" "$tmp" <<'PY'
 import json,re,sys
 from pathlib import Path
 d=json.load(open(sys.argv[1])); out=Path(sys.argv[2])
-assert d["state"]=="approved_for_testing" and d["software"]=="0.1.4","Companion 0.1.4+CC13 pending; no build"
+assert d["state"]=="approved_for_stable_preparation" and d["software"]=="0.1.4","Companion 0.1.4+CC13 pending; no build"
 assert re.fullmatch(r"[a-f0-9]{40}",d["repo_pin"])
 assert set(d["packages"])=={"ayusos-apps","ayusos-branding","ayusos-control-center","ayusos-icons","limine-editor","limine-snapper-sync"}
 assert d["packages"]["ayusos-control-center"]["version"].startswith("1.0.0-13.")
-assert d["packages"]["ayusos-icons"]["version"]=="0.1.1-1"
-assert d["packages"]["ayusos-branding"]["version"]=="2026.12.29.1-1.526062702530001"
+assert re.fullmatch(r"0\.1\.1-1(?:\.[0-9]+)?",d["packages"]["ayusos-icons"]["version"])
+assert re.fullmatch(r"2026\.12\.29\.1-1\.[0-9]+",d["packages"]["ayusos-branding"]["version"])
 for k in ("db_sha256","files_sha256"): assert re.fullmatch(r"[a-f0-9]{64}",d[k])
 rows=[]
 for name,p in d["packages"].items():

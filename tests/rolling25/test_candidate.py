@@ -79,7 +79,7 @@ class BuildContractTests(unittest.TestCase):
     def test_candidate_package_manifest_scope(self):
         lock=json.loads((ROOT/"tests/rolling25/ayusos-repo-lock.json").read_text())
         self.assertEqual(set(lock["packages"]),{"ayusos-apps","ayusos-branding","ayusos-control-center","ayusos-icons","limine-editor","limine-snapper-sync"})
-        if lock["state"]=="approved_for_testing":
+        if lock["state"]=="approved_for_stable_preparation":
             self.assertEqual(lock["software"],"0.1.4")
             self.assertTrue(lock["packages"]["ayusos-control-center"]["version"].startswith("1.0.0-13."))
         else:

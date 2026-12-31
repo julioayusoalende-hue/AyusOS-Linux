@@ -180,7 +180,7 @@ function test_launch_calamares() {
     qt_send_key_combo "alt-f4"
     qt_wait_for_seconds 2
     # Exercise Hello's focused install button, without dismissing any dialog.
-    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable && $TEST_FILESYSTEM == ext4 ]]; then
+    if [[ ${AYUSOS_ISO_CHANNEL:-} == stable ]]; then
         qt_send_key_combo "spc"
         for attempt in {1..48}; do
             qt_wait_for_seconds 5
