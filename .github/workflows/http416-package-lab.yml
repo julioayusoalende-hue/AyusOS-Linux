@@ -1,0 +1,53 @@
+name: HTTP416 exact Software candidate package (disposable lab only)
+on:
+  push:
+    branches: [ci/http416-candidate-package]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - name: Prepare signed native packaging tools
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          if ! grep -Fxq '[multilib]' /etc/pacman.conf; then printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf; fi
+          pacman -Syu --noconfirm --needed git rust gtk3 qt6-declarative qt6-tools flatpak appstream-qt gnupg patchelf python jq libnotify pacman-contrib
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Software
+          ref: e817aa7bf669f0c7bf3220997da8e0dea7e279b9
+          path: software
+          persist-credentials: false
+      - name: Verify completed exact source CI and immutable staging artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api=https://api.github.com/repos/julioayusoalende-hue/AyusOS-Software
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/runs/52942864457" | jq -e '.id==52942864457 and .head_sha=="e817aa7bf669f0c7bf3220997da8e0dea7e279b9" and .status=="completed" and .conclusion=="success"'
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/artifacts/18322085026" | jq -e '.id==18322085026 and .name=="software-stage" and .expired==false and .digest=="sha256:ba57e9269a0d5a32ca832da4f484e9e3fa4078de9bc111790902f2f9e1c28407" and .workflow_run.id==52942864457 and .workflow_run.head_sha=="e817aa7bf669f0c7bf3220997da8e0dea7e279b9"'
+          # Download ZIP bytes and verify actual archive digest, not only metadata.
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$api/actions/artifacts/18322085026/zip" -o stage.zip
+          echo 'ba57e9269a0d5a32ca832da4f484e9e3fa4078de9bc111790902f2f9e1c28407  stage.zip' | sha256sum --strict -c -
+          mkdir stage-download
+          bsdtar -xf stage.zip -C stage-download
+      - name: Produce exact real native package and synthetic signed test channel
+        shell: bash
+        run: bash tests/http416-package-lab.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: http416-signed-real-package
+          path: signed-lab/
+          if-no-files-found: error
