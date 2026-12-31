@@ -21,8 +21,8 @@ set -x
 test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
 grep -qw boot=live /proc/cmdline
 if [[ "$mode" == uefi ]]; then test -d /sys/firmware/efi; else test ! -d /sys/firmware/efi; fi
-grep -Fx 'AYUSOS_VERSION="2.0.1"' /etc/os-release
-for pair in 'ayusos-release 2.0.1' 'ayusos-branding 2.0.1' 'aio-debian-gui 1:2.0.0' 'ayusos-control-center 2.0.0'; do
+grep -Fx 'AYUSOS_VERSION="2.5.0"' /etc/os-release
+for pair in 'ayusos-release 2.5.0' 'ayusos-branding 2.5.0' 'aio-debian-gui 1:2.0.0' 'ayusos-control-center 2.0.3' 'ayusos-post-update-health 0.1.0'; do
   read -r p version <<< "$pair"
   test "$(dpkg-query -W -f='${Version}' "$p")" = "$version"
 done

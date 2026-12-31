@@ -26,7 +26,7 @@ finish() {
 trap finish EXIT
 set -x
 if [[ "$mode" == uefi ]]; then test -d /sys/firmware/efi; else test ! -d /sys/firmware/efi; fi
-grep -Fx 'AYUSOS_VERSION="2.0.1"' /etc/os-release
+grep -Fx 'AYUSOS_VERSION="2.5.0"' /etc/os-release
 test "$(findmnt -n -o FSTYPE --mountpoint /)" = btrfs
 findmnt --target /
 findmnt --target /home
@@ -36,13 +36,23 @@ grep -Eq '^[[:space:]]*XKBLAYOUT="?es"?[[:space:]]*$' /etc/default/keyboard
 grep -Eq '^[[:space:]]*LANG="?es_ES\.UTF-8"?[[:space:]]*$' /etc/default/locale
 
 test ! -e /usr/share/applications/ayusos-instalar.desktop
-for pair in 'ayusos-release 2.0.1' 'ayusos-branding 2.0.1' 'aio-debian-gui 1:2.0.0' 'ayusos-control-center 2.0.0'; do
+for pair in 'ayusos-release 2.5.0' 'ayusos-branding 2.5.0' 'aio-debian-gui 1:2.0.0' 'ayusos-control-center 2.0.3' 'ayusos-post-update-health 0.1.0'; do
   read -r p version <<< "$pair"
   test "$(dpkg-query -W -f='${Version}' "$p")" = "$version"
 done
 test "$(dpkg-query -W -f='${db:Status-Status}' "linux-image-$(uname -r)")" = installed
 [[ "$XDG_CURRENT_DESKTOP" == *GNOME* ]]
 gnome-shell --version
+if [[ "$phase" == installed ]]; then
+  gnome-extensions list --enabled | grep -Fx animation-speed@ayusos-linux
+  test "$(gsettings get org.gnome.shell.extensions.ayusos-animation-speed duration-factor)" = 0.5
+  cmp /etc/xdg/fastfetch/config.jsonc /usr/share/ayusos/fastfetch/config-2.5.jsonc
+  fastfetch --config /etc/xdg/fastfetch/config.jsonc >/tmp/fastfetch-test.txt
+  test -s /tmp/fastfetch-test.txt
+  root systemctl is-enabled ayusos-post-update-health.timer
+  systemctl --user is-enabled ayusos-health-notifier.path
+  echo REAL_25_GNOME_FASTFETCH_HEALTH_DEFAULTS_PASS
+fi
 if [[ "$phase" == writer || "$phase" == calc ]]; then
     cmp /etc/libreoffice/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
     dir=$(mktemp -d)

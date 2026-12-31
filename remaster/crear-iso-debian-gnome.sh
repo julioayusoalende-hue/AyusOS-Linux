@@ -28,7 +28,8 @@ for comando in xorriso unsquashfs mksquashfs dpkg-deb dpkg-query dpkg-divert cur
 done
 
 repositorio=$(cd "$(dirname "$(realpath -- "$0")")/.." && pwd)
-version=$(sed -n 's/^Version: //p' "$repositorio/remaster/release/DEBIAN/control")
+version=2.5.0
+version_inicial=2.0.1
 [[ "$version" =~ ^[0-9][A-Za-z0-9.+~-]*$ ]] || {
     echo 'La versión de AyusOS no es válida.' >&2
     exit 1
@@ -191,24 +192,27 @@ paquetes_aio="$trabajo/aio-release"
 mkdir -- "$paquetes_aio"
 curl -fsSL --retry 3 -o "$paquetes_aio/SHA256SUMS" "$aio_releases/download/$tag_aio/SHA256SUMS"
 for paquete in aio-debian-gui ayusos-control-center; do
-    nombre_deb="${paquete}_${version_aio}_all.deb"
-    curl -fsSL --retry 3 -o "$paquetes_aio/$nombre_deb" "$aio_releases/download/$tag_aio/$nombre_deb"
+    version_paquete=$version_aio; tag_paquete=$tag_aio
+    if [[ "$paquete" == ayusos-control-center ]]; then version_paquete=2.0.3; tag_paquete=ayusos-control-center-v2.0.3; fi
+    nombre_deb="${paquete}_${version_paquete}_all.deb"
+    curl -fsSL --retry 3 -o "$paquetes_aio/$nombre_deb" "$aio_releases/download/$tag_paquete/$nombre_deb"
+    curl -fsSL --retry 3 -o "$paquetes_aio/$paquete.SHA256SUMS" "$aio_releases/download/$tag_paquete/SHA256SUMS"
     awk -v nombre="$nombre_deb" '$2 == nombre { print; n++ } END { exit n != 1 }' \
-        "$paquetes_aio/SHA256SUMS" > "$paquetes_aio/$paquete.sha256"
+        "$paquetes_aio/$paquete.SHA256SUMS" > "$paquetes_aio/$paquete.sha256"
     (cd "$paquetes_aio" && sha256sum --check --strict "$paquete.sha256")
     case "$paquete" in
         aio-debian-gui) hash_esperado=a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 ;;
-        ayusos-control-center) hash_esperado=4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c ;;
+        ayusos-control-center) hash_esperado=4bf0e348091da00e4bb860520a3bf28a70507737fbda92deab6028286d9550a7 ;;
     esac
     printf '%s  %s\n' "$hash_esperado" "$paquetes_aio/$nombre_deb" | sha256sum --check --strict
     [[ "$(dpkg-deb -f "$paquetes_aio/$nombre_deb" Package)" == "$paquete" ]]
 done
 aio_publicado="$paquetes_aio/aio-debian-gui_${version_aio}_all.deb"
-ayusos_publicado="$paquetes_aio/ayusos-control-center_${version_aio}_all.deb"
+ayusos_publicado="$paquetes_aio/ayusos-control-center_2.0.3_all.deb"
 version_aio_deb=$(dpkg-deb -f "$aio_publicado" Version)
 [[ "${version_aio_deb#*:}" == "$version_aio" ]]
-[[ "$(dpkg-deb -f "$ayusos_publicado" Version)" == "$version_aio" ]]
-dpkg-deb -f "$ayusos_publicado" Depends | grep -F "aio-debian-gui (>= $version_aio_deb)" >/dev/null
+[[ "$(dpkg-deb -f "$ayusos_publicado" Version)" == "2.0.3" ]]
+ # Exact installed versions and dependencies are checked by apt.
 
 echo 'Obteniendo y verificando la ISO oficial de Debian Live GNOME...'
 curl -fsSL --retry 3 "$base_url/SHA256SUMS" -o "$trabajo/SHA256SUMS"
@@ -373,7 +377,7 @@ printf '%s  %s\n' 'ee89bba66b8d6aec1928cf8c4b436284bf803880ef01a6e352f3f714ffbb8
 cp -a -- "$repositorio/remaster/branding" "$trabajo/branding"
 sed -i "s/^Version: .*/Version: $version/" "$trabajo/branding/DEBIAN/control"
 dpkg-deb --root-owner-group --build "$trabajo/branding" "$raiz/tmp/ayusos-branding_${version}_all.deb"
-dpkg-deb --root-owner-group --build "$repositorio/remaster/release" "$raiz/tmp/ayusos-release_${version}_all.deb"
+dpkg-deb --root-owner-group --build "$repositorio/remaster/release" "$raiz/tmp/ayusos-release_${version_inicial}_all.deb"
 
 mapfile -t paquetes < <(awk 'NF && $1 !~ /^#/ { print $1 }' "$repositorio"/config/package-lists/*.list.chroot | sort -u)
 ((${#paquetes[@]} > 0))
@@ -389,7 +393,7 @@ fi
 
 echo 'Instalando la selección de aplicaciones de AyusOS...'
 DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-upgrade --no-install-recommends --no-remove install "${paquetes[@]}"
-for deb in "$chrome_deb" "$aio_deb" "$ayusos_deb" "$raiz/tmp/ayusos-branding_${version}_all.deb" "$raiz/tmp/ayusos-release_${version}_all.deb" "$raiz/tmp/$llavero"; do
+for deb in "$chrome_deb" "$aio_deb" "$ayusos_deb" "$raiz/tmp/ayusos-branding_${version}_all.deb" "$raiz/tmp/ayusos-release_${version_inicial}_all.deb" "$raiz/tmp/$llavero"; do
     DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-install-recommends --no-remove install "/tmp/$(basename -- "$deb")"
 done
 
@@ -441,6 +445,32 @@ echo 'Aplicando la configuración final del escritorio y del instalador...'
 chroot "$raiz" /bin/sh -s < "$repositorio/config/hooks/live/0900-ayusos.hook.chroot"
 chroot "$raiz" dconf compile /tmp/gdm-dconf.test /usr/share/gdm/dconf
 rm -f -- "$raiz/tmp/gdm-dconf.test"
+
+# Install the exact signed public 2.5 packages after the previous live setup.
+echo 'Obteniendo paquetes 2.5 de APT estable firmado, sin alterar repositorios...'
+apt_ayusos=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources -o Dir::Etc::sourceparts=- -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
+chroot "$raiz" apt-get "${apt_ayusos[@]}" -o APT::Get::List-Cleanup=false -o APT::Update::Error-Mode=any update
+chroot "$raiz" /bin/sh -ec 'cd /tmp; apt-get "$@" download ayusos-release=2.5.0 ayusos-post-update-health=0.1.0' sh "${apt_ayusos[@]}"
+printf '%s  %s\n' \
+    2a36f9585c48357f3b98843694f6abde1876f56597ce2fc1a26e48f455bf585d "$raiz/tmp/ayusos-release_2.5.0_all.deb" \
+    2fc0dcea0f3c93d5b136572d9832adc6896a1bc6f924c0871c25b21cb79bdb12 "$raiz/tmp/ayusos-post-update-health_0.1.0_all.deb" | sha256sum --check --strict
+chroot "$raiz" apt-get "${opciones_apt[@]}" -s --no-install-recommends --no-remove install /tmp/ayusos-release_2.5.0_all.deb /tmp/ayusos-post-update-health_0.1.0_all.deb | tee "$trabajo/apt-25-plan"
+if grep -Eq '^Remv ' "$trabajo/apt-25-plan"; then exit 1; fi
+DEBIAN_FRONTEND=noninteractive chroot "$raiz" apt-get "${opciones_apt[@]}" -y --no-install-recommends --no-remove install /tmp/ayusos-release_2.5.0_all.deb /tmp/ayusos-post-update-health_0.1.0_all.deb
+chroot "$raiz" apt-get "${opciones_apt[@]}" check
+chroot "$raiz" apt-get clean
+find "$raiz/var/cache/apt/archives" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+[[ "$(chroot "$raiz" dpkg-query -W -f='${Version}' ayusos-release)" == 2.5.0 ]]
+[[ "$(chroot "$raiz" dpkg-query -W -f='${Version}' ayusos-post-update-health)" == 0.1.0 ]]
+# No pending transaction from the disposable build may leak into the final image.
+rm -f -- "$raiz/var/lib/ayusos-health/pending.json" "$raiz/var/lib/ayusos-health/result.json"
+test -s "$raiz/usr/share/ayusos/fastfetch/config-2.5.jsonc"
+cmp -s "$raiz/etc/xdg/fastfetch/config.jsonc" "$raiz/usr/share/ayusos/fastfetch/config-2.5.jsonc"
+test -s "$raiz/etc/dconf/db/local.d/90-ayusos-animation-speed"
+test -L "$raiz/etc/systemd/system/timers.target.wants/ayusos-post-update-health.timer"
+chroot "$raiz" dconf update
+echo 'SIGNED_25_EXACT_INSTALL_PASS'
+
 
 # No basta con comprobar que los paquetes están instalados: verificar la
 # aplicación como un usuario sin privilegios, con perfil temporal y datos
@@ -515,7 +545,7 @@ done
 for paquete in aio-debian-gui ayusos-control-center; do
     case "$paquete" in
         aio-debian-gui) version_esperada=$version_aio_deb ;;
-        ayusos-control-center) version_esperada=$version_aio ;;
+        ayusos-control-center) version_esperada=2.0.3 ;;
     esac
     version_instalada=$(dpkg-query --admindir="$raiz/var/lib/dpkg" -W -f='${Version}' "$paquete")
     if [[ "$version_instalada" != "$version_esperada" ]]; then

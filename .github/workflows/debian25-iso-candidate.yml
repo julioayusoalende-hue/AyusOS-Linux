@@ -1,0 +1,108 @@
+name: Candidato AyusOS Linux Debian 2.5.0 · solo candidato
+on:
+  push:
+    branches: [dot/debian25-iso-candidate]
+    paths:
+      - 'remaster/**'
+      - 'config/**'
+      - 'tests/**'
+      - '.github/workflows/debian25-iso-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar herramientas
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y xorriso squashfs-tools curl gpgv debian-keyring python3 ca-certificates initramfs-tools-core
+          bash -n remaster/crear-iso-debian-gnome.sh
+          python3 -m unittest discover -s tests -v
+      - name: Compilar candidato y verificar arranque y paquetes
+        run: |
+          set -euo pipefail
+          sudo ./construir.sh
+          iso=AyusOS-Linux-2.5.0-amd64.iso
+          sha256sum --check "$iso.sha256"
+          mkdir -p evidence
+          xorriso -osirrox on -indev "$iso" -report_el_torito plain \
+            -extract /live/filesystem.packages evidence/filesystem.packages \
+            -extract /boot/grub/grub.cfg evidence/grub.cfg \
+            -extract /isolinux/live.cfg evidence/live.cfg \
+            -extract /.disk/generator evidence/generator
+          grep -Eq '^aio-debian-gui[[:space:]]+1:2.0.0$' evidence/filesystem.packages
+          grep -Eq '^ayusos-control-center[[:space:]]+2.0.3$' evidence/filesystem.packages
+          grep -Eq '^ayusos-release[[:space:]]+2\.5\.0$' evidence/filesystem.packages
+          grep -Eq '^ayusos-branding[[:space:]]+2\.5\.0$' evidence/filesystem.packages
+          grep -Eq '^ayusos-post-update-health[[:space:]]+0\.1\.0$' evidence/filesystem.packages
+          stat -c '%s' "$iso" > evidence/size.txt
+          cat "$iso.sha256" evidence/size.txt
+          grep -F 'ayusos-recovery' evidence/grub.cfg
+          grep -F 'ayusos-recovery' evidence/live.cfg
+          cat evidence/generator
+          split -b 1200M -d -a 2 --numeric-suffixes=1 "$iso" "$iso.part-"
+          rm -- "$iso"
+          echo DEBIAN_25_CANDIDATE_BUILD_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.5.0-candidato
+          path: |
+            AyusOS-Linux-2.5.0-amd64.iso.part-*
+            AyusOS-Linux-2.5.0-amd64.iso.sha256
+            evidence/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  native:
+    needs: compilar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar KVM y herramientas de GUI
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -m py_compile tests/debian-vm/install-host.py tests/debian-vm/recovery-gui-lab.py
+          for script in tests/debian-vm/{calamares-guest,install-guest,recovery-guest}.sh; do bash -n "$script"; done
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.5.0-candidato
+          path: candidate
+      - name: Verificar imagen exacta del candidato
+        run: |
+          set -Eeuo pipefail
+          cd candidate
+          iso=AyusOS-Linux-2.5.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          sha256sum --strict -c "$iso.sha256"
+          sha256sum "$iso"
+          test "$(stat -c %s "$iso")" = "$(cat evidence/size.txt)"
+          rm -- "$iso".part-*
+      - name: Instalar con Calamares, abrir Writer y Calc, probar restauración
+        run: python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.5.0-amd64.iso ${{ matrix.firmware }} results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debian-25-${{ matrix.firmware }}-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
