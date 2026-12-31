@@ -100,6 +100,24 @@ for name in extension.js metadata.json; do
  curl -fsS "$base/$endpoint" -o "$work/$name"
  root install -m 644 "$work/$name" "$probe/$name"
 done
+# Pre-stage fixed test files. The next boot is offline, with GNOME XDG
+# autostart and serial proof instead of fragile GUI terminal typing.
+fixture="$HOME/.ayusos-native-lab"
+install -d -m 700 "$fixture" "$HOME/.config/autostart"
+for pair in native.sh:native.sh animation.sh:animation.sh health-guest.sh:health.sh health-candidate.deb:ayusos-post-update-health_0.1.0_all.deb checksums:SHA256SUMS; do
+    curl -fsS --connect-timeout 10 --max-time 60 "$base/${pair%%:*}" -o "$fixture/${pair#*:}"
+done
+(cd "$fixture"; grep 'health' SHA256SUMS | sha256sum -c)
+cat > "$HOME/.config/autostart/ayusos-native-lab.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=AyusOS disposable native test
+Exec=/usr/bin/bash /home/ayuslab/.ayusos-native-lab/native.sh
+OnlyShowIn=GNOME;
+Terminal=false
+DESKTOP
+chmod 600 "$HOME/.config/autostart/ayusos-native-lab.desktop"
+echo NATIVE_FIXTURE_STAGED
 # A normal shutdown, scheduled via authenticated structured guest control,
 # rather than typing a sudo command into a fresh unverified terminal.
 root systemd-run --unit=ayusos-lab-shutdown --on-active=20s --timer-property=AccuracySec=1s /usr/bin/systemctl poweroff
