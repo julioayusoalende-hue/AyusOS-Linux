@@ -55,8 +55,10 @@ jobs:
           printf '%s\n' "$SF_SSH_KEY" >"$ssh_dir/key"
           unset SF_SSH_KEY
           printf '%s\n' 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' >"$ssh_dir/known_hosts"
-          cd source
-          rsync -t --mkpath --ignore-existing --partial-dir=.rsync-partial --chmod=F644 -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" -- "$ISO" "$ISO.sha256" "$ISO.sha256.sig" "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/debian/2.5.0/"
+          mkdir -p upload/debian/2.5.0
+          mv source/"$ISO" source/"$ISO.sha256" source/"$ISO.sha256.sig" upload/debian/2.5.0/
+          rsync -rt --ignore-existing --partial-dir=.rsync-partial --chmod=D755,F644 -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" -- upload/debian "$SF_USER@frs.sourceforge.net:/home/frs/project/ayusos-linux/"
+          mv upload/debian/2.5.0/* source/
       - name: Verify entire public mirror and detached signature
         run: |
           set -Eeuo pipefail
