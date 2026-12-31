@@ -1,0 +1,26 @@
+name: Synthetic signing gate final hardening recheck
+on:
+  push:
+    branches: [dot/debian-signing-artifact-lab]
+    paths: [.github/workflows/debian-signing-final-hardening-lab.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Unit gates, encrypted subkey and actual APT lease
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/ci/debian-signing-bridge-lab:/lab:ro" debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 bash -c '
+            set -Eeuo pipefail
+            apt-get update
+            apt-get install -y --no-install-recommends python3 gpg gpg-agent gpgv dpkg-dev git
+            cd /lab
+            PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_guard test_artifact test_profile test_lease
+            bash encrypted-signing-lab.sh
+            bash native-apt-signer-gate-lab.sh
+          '
