@@ -142,12 +142,25 @@ META
     flatpak build-update-repo --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo"
 }
 build_app 1 home
+# A distinct unused runtime is installed only through a synthetic app dependency.
+cp -a "$root/runtime" "$root/unused-runtime"
+sed -i "s/PlanRuntime/UnusedRuntime/g" "$root/unused-runtime/metadata"
+flatpak build-export --runtime --arch=x86_64 --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/unused-runtime" stable
+cp -a "$root/app" "$root/unused-app"
+sed -i "s/PlanApp/UnusedApp/g;s/PlanRuntime/UnusedRuntime/g" "$root/unused-app/metadata"
+flatpak build-export --arch=x86_64 --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/unused-app" stable
+flatpak build-update-repo --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo"
 
 for scope in system user; do
   pre=()
   if [[ $scope == system ]]; then pre=("$root/auth"); fi
   "${pre[@]}" flatpak --"$scope" remote-add --gpg-import="$root/lab-key.gpg" ayus-lab "file://$root/repo"
   "${pre[@]}" flatpak --"$scope" install --noninteractive ayus-lab runtime/org.ayusos.PlanRuntime/x86_64/stable app/org.ayusos.PlanApp/x86_64/stable
+  "${pre[@]}" flatpak --"$scope" install --noninteractive ayus-lab app/org.ayusos.UnusedApp/x86_64/stable
+  "${pre[@]}" flatpak --"$scope" uninstall --noninteractive app/org.ayusos.UnusedApp/x86_64/stable
+  flatpak --"$scope" info runtime/org.ayusos.UnusedRuntime/x86_64/stable
+  ! flatpak --"$scope" pin | grep -F org.ayusos.UnusedRuntime
+  echo UNUSED_RUNTIME_FIXTURE_PASS "$scope"
 done
 unset GNUPGHOME
 for scope in system user; do flatpak --"$scope" info --show-commit org.ayusos.PlanApp >"flatpak-$scope-before"; done
@@ -226,8 +239,8 @@ p=Path(sys.argv[1])
 before=Path("fixture-mirror").read_bytes()
 after=p.read_bytes()
 assert after.startswith(before),after
-tail=after[len(before):].strip()
-assert tail in (b"Server = https://mirror.cachyos.org/repo/$arch/$repo",b"Server = https://download.cachyos.org/repo/$arch/$repo"),tail
+tail=after[len(before):]
+assert tail in (b"\n# Alternativa oficial verificada por AyusOS\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n",b"\n# Alternativa oficial verificada por AyusOS\nServer = https://download.cachyos.org/repo/$arch/$repo\n"),tail
 print("GUIDED_OFFICIAL_MIRROR_APPLIED",tail.decode())
 PYGUIDE
 hash=$(sha256sum fixture-mirror|cut -d' ' -f1)
@@ -256,7 +269,12 @@ click wait 'Limpieza completada'
 test "$(find /var/cache/pacman/pkg -name 'ayuslab-*' | wc -l)" = 3
 pacman -Qe | sort | cmp - explicit-before
 pacman -Q ayusos-apps ayusos-control-center
-for scope in system user; do flatpak --"$scope" info --show-commit org.ayusos.PlanApp | cmp - "flatpak-$scope-before"; done
+for scope in system user; do
+  flatpak --"$scope" info --show-commit org.ayusos.PlanApp | cmp - "flatpak-$scope-before"
+  flatpak --"$scope" info runtime/org.ayusos.PlanRuntime/x86_64/stable
+  ! flatpak --"$scope" info runtime/org.ayusos.UnusedRuntime/x86_64/stable
+  echo GUI_COMBINED_FLATPAK_SCOPE_PASS "$scope"
+done
 test ! -e /var/lib/pacman/db.lck
 echo GUI_COMBINED_MAINTENANCE_PASS
 send
@@ -363,4 +381,6 @@ grep -Fxq "$TEST_BOOTLOADER/$TEST_FILESYSTEM" "$AYUSOS_VM_PROOF"
 grep -Fx LAB_PASS proof/guest.log
 grep -Fx GUIDED_REPAIR_BACKUP_AND_NO_MUTATION_PASS proof/guest.log
 grep -Fx GUIDED_REPAIR_ORIGINAL_MIRROR_RESTORED_PASS proof/guest.log
+grep -Fx GUI_COMBINED_FLATPAK_SCOPE_PASS\ system proof/guest.log
+grep -Fx GUI_COMBINED_FLATPAK_SCOPE_PASS\ user proof/guest.log
 grep -Fx GUI_COMBINED_MAINTENANCE_PASS proof/guest.log
