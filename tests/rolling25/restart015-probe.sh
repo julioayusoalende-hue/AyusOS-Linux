@@ -47,7 +47,12 @@ cp -a /etc/pacman.conf orig-pacman.conf
 for f in /usr/lib/ayusos-control-center/doctor.py /usr/lib/ayusos/software-preflight.py /usr/bin/checkupdates /usr/lib/ayusos/software-restart; do
   test -f "$f"
 done
-cp -a "$HOME/.config/arch-update" orig-arch-update
+if [[ -d "$HOME/.config/arch-update" ]]; then
+  cp -a "$HOME/.config/arch-update" orig-arch-update
+else
+  mkdir -p "$HOME/.config/arch-update"
+  touch orig-arch-update-absent
+fi
 state="$HOME/.local/state/arch-update"
 mkdir -p "$state"
 systemctl --user stop arch-update.timer || true
@@ -102,6 +107,8 @@ grep -Fx 'ayusos-software|0.1.5' /usr/share/ayusos-software/build/version.tsv
 bsdtar -xOf "$candidatepkg" usr/bin/ayusos-software-tray | sha256sum >expectedtray
 sha256sum /usr/bin/ayusos-software-tray
 test "$(cut -d' ' -f1 expectedtray)" = "$(sha256sum /usr/bin/ayusos-software-tray | cut -d' ' -f1)"
+test "$(cat candidate/TRAY_SHA256)" = "$(sha256sum /usr/bin/ayusos-software-tray | cut -d' ' -f1)"
+test "$(cat candidate/HELPER_SHA256)" = "$(sha256sum /usr/lib/ayusos/software-commit | cut -d' ' -f1)"
 pacman -Q | awk '$1!="ayusos-apps"' >after-package-other
 awk '$1!="ayusos-apps"' before-package | cmp - after-package-other
 pacman -Dk
@@ -289,6 +296,11 @@ kill "$software_pid" || true
 "$root/auth" install -m755 checkupdates.orig /usr/bin/checkupdates
 "$root/auth" cp -a orig-pacman.conf /etc/pacman.conf
 cmp orig-pacman.conf /etc/pacman.conf
-cp -a orig-arch-update/. "$HOME/.config/arch-update/"
+if [[ -e orig-arch-update-absent ]]; then
+  rm -f "$HOME/.config/arch-update/arch-update.conf"
+  rmdir "$HOME/.config/arch-update" || true
+else
+  cp -a orig-arch-update/. "$HOME/.config/arch-update/"
+fi
 echo LAB_PASS
 send

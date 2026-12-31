@@ -1,0 +1,97 @@
+name: Rolling installed native Software 0.1.5 signed laboratory gate
+on:
+  push:
+    branches: [ci/restart-review-015-native]
+permissions:
+  contents: read
+  actions: read
+concurrency: restart-review-015-native-isolated
+jobs:
+  installed-plasma:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --needed --noconfirm git ffmpeg imagemagick tesseract-data-eng qemu-desktop edk2-ovmf socat usbutils pciutils cdrtools jq xorg-xrandr unzip wget python bc procps-ng curl gnupg
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quickemu
+          ref: fd8dec106edf0db0e2a2e3bd4a7b3f5bd79e5b68
+          path: emulator
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: quickemu-project/quicktest
+          ref: 5eaf1c44f5693fdbceaddbaa6e4bdb7c1a90be6c
+          path: quicktest
+          persist-credentials: false
+      - name: Fetch exact published Rolling 2.5 ISO and original signed digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir staging
+          cd staging
+          name=ayusos-rolling-2.5-x86_64.iso
+          base=https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5
+          curl -fL --retry 2 "$base/$name.sha256" -o "$name.sha256"
+          curl -fL --retry 2 "$base/$name.sha256.sig" -o "$name.sha256.sig"
+          gpg --dearmor < ../branding/packages/ayusos.asc > /tmp/rolling-official.gpg
+          gpg --show-keys --with-colons /tmp/rolling-official.gpg | grep -Fx 'fpr:::::::::6CE1E4751A400903E43BE89C57F5D9D9BB75A13D:'
+          gpgv --keyring /tmp/rolling-official.gpg "$name.sha256.sig" "$name.sha256"
+          grep -Fx "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  $name" "$name.sha256"
+          curl -fL --retry 2 --connect-timeout 20 --max-time 2400 "https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/$name" -o "$name"
+          test "$(stat -c %s "$name")" = 7227963392
+          sha256sum -c "$name.sha256"
+          echo EXACT_PUBLIC_ISO_SIGNATURE_AND_BYTES_PASS
+      - name: Verify isolated 0.1.5 package artifact exact bytes and lab signatures
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/julioayusoalende-hue/AyusOS-Linux/actions/artifacts/18351745134/zip' -o /tmp/candidate.zip
+          echo '9523e3dd18a8a534d78d3b62241290bc8fd0d7fe550339eef43f5c4dedf2abbd  /tmp/candidate.zip' | sha256sum -c
+          mkdir /tmp/candidate
+          unzip -q /tmp/candidate.zip -d /tmp/candidate
+          cd /tmp/candidate
+          sha256sum -c SHA256SUMS
+          printf '%s\n' 99ab1c488fbd7c3c291e306d97f3dbcdc4a4213c ebe14e3681a672ed9440ea39f7a98df0ad777fee 66d1c2e53e9cd8251a3db5c287ffa9223ce24382 2026.12.31.2-1.530151062450001 | cmp - PINS
+          grep -Fx D5D20552C41D8F3962009EF3BAE1CD9B1E334620 FINGERPRINT
+          grep -Fx 1e34c154321e964c6ad595ca341be464284e4265e5b6a73be3743635e06ccf8c TRAY_SHA256
+          grep -Fx e23e8bc45aa6e56b9be16d9b878b2b53e28a9e199e18a93ce5f6a16ab6f46886 HELPER_SHA256
+          grep -Fx 'c4b091c623ad6ded12aba621717aecd1b3da626e27a77d3a5fe42a2590a391ca  ayusos-apps-2026.12.31.2-1.530151062450001-x86_64.pkg.tar.zst' SHA256SUMS
+          gpgv --keyring "$PWD/test.gpg" 'ayusos-apps-2026.12.31.2-1.530151062450001-x86_64.pkg.tar.zst.sig' 'ayusos-apps-2026.12.31.2-1.530151062450001-x86_64.pkg.tar.zst'
+          gpgv --keyring "$PWD/test.gpg" ayusos.db.sig ayusos.db
+          tar -czf /tmp/candidate.tar.gz -- .
+      - name: Installed Plasma signed upgrade and ordinary graphical restart review
+        shell: bash
+        env:
+          QT_NOTIFY: "false"
+          QT_OPEN_RESULTS: "false"
+          QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
+          QT_TESTCASES_DIR: "./testcases"
+          QUICKEMU_DISPLAY: "none"
+          QUICKEMU_VM_DIR: "./machines"
+          AYUSOS_ISO_CHANNEL: stable
+          AYUSOS_OFFLINE: "true"
+          TEST_BOOTLOADER: grub
+          TEST_FILESYSTEM: ext4
+          TEST_FIRMWARE: legacy
+        run: bash tests/rolling25/restart015-host.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: restart015-native-installed-plasma-evidence
+          path: |
+            proof/*.log
+            results/**/*.ppm
+            results/**/*.png
+            results/**/*.log
+            results/**/*.txt
+            machines/**/*.log
