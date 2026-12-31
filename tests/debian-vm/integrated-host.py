@@ -358,14 +358,14 @@ try:
         final=re.search(r"^AYUS_NATIVE_EXIT=(\d+)\r?$", output, re.M)
         if final:
             assert final[1]=="0",final[1]
-            assert "REAL_DEBIAN25_INTEGRATED_PASS" in output
+            assert "REAL_DEBIAN25_NATIVE_HEALTH_PASS" in output
             break
         if i%12==0:vm.capture(f"native-progress-{i:02}")
         assert vm.proc.poll() is None
         time.sleep(4)
     else:raise RuntimeError("No serial native result")
     vm.capture("native-final")
-    print("REAL_DEBIAN25_INTEGRATED_PASS",flush=True)
+    print("REAL_DEBIAN25_NATIVE_HEALTH_PASS",flush=True)
 finally:
     if vm is not None:vm.close()
     server.shutdown()

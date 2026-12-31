@@ -53,33 +53,14 @@ dpkg-query -W -f='${Version}\n' ayusos-control-center
 loginctl list-sessions --no-legend
 echo REAL_UPGRADED_WAYLAND_SESSION_PASS
 stage NATIVE_SESSION_AND_MANIFEST_PASS
-failures=0
-# Run independent probes, preserving their actual outcomes.
-if timeout 180s bash "$fixture/animation.sh"; then
-    stage NATIVE_ANIMATION_PASS
-else
-    rc=$?; stage "NATIVE_ANIMATION_FAIL=$rc"; failures=$((failures+1))
-fi
- # Run through the actual installed GNOME terminal, not the autostart process.
-if fastfetch --version && timeout 45s gnome-terminal --wait -- bash -c 'fastfetch --pipe false --show-errors true > "$1"' bash "$work/fastfetch.ansi" && python3 - "$work/fastfetch.ansi" <<'PY'
-import sys
-s=open(sys.argv[1]).read()
-print(s)
-assert 'AyusOS' in s and '2.5' in s
-assert '\x1b[' in s
-assert 'Error:' not in s
-print('REAL_DEBIAN25_FASTFETCH_PASS')
-PY
-then
-    stage NATIVE_FASTFETCH_PASS
-else
-    rc=$?; stage "NATIVE_FASTFETCH_FAIL=$rc"; failures=$((failures+1))
-fi
+# V9 (run 52874391925) already proved native renderer, forced timing,
+# accessibility restoration and real GNOME Terminal Fastfetch for these exact
+# package hashes. Focus this independent retest on post-APT health.
+stage REFERENCE_V9_NATIVE_ANIMATION_FASTFETCH_EVIDENCE
 (cd "$fixture"; grep 'health' SHA256SUMS | sha256sum -c)
 if timeout 300s bash "$fixture/health.sh" "$fixture/ayusos-post-update-health_0.1.0_all.deb" --already-installed; then
     stage NATIVE_HEALTH_PASS
 else
-    rc=$?; stage "NATIVE_HEALTH_FAIL=$rc"; failures=$((failures+1))
+    rc=$?; stage "NATIVE_HEALTH_FAIL=$rc"; exit "$rc"
 fi
-test "$failures" = 0
-echo REAL_DEBIAN25_INTEGRATED_PASS
+echo REAL_DEBIAN25_NATIVE_HEALTH_PASS

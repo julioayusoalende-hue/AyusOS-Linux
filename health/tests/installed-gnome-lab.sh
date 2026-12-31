@@ -1,7 +1,10 @@
 #!/bin/bash
 # Intended only for an installed throwaway AyusOS 2.0.1 VM, user ayuslab.
 # Run from its GNOME terminal with the candidate .deb staged by test harness.
-set -euo pipefail
+set -Eeuo pipefail
+export PS4='+health ${LINENO}: '
+trap 'rc=$?; printf "HEALTH_LAB_ERROR line=%s rc=%s command=%s\n" "$LINENO" "$rc" "$BASH_COMMAND" >&2' ERR
+set -x
 export LC_ALL=C.UTF-8
 test "$#" = 1 || test "$#" = 2
 integrated=${2:-}
@@ -24,6 +27,16 @@ root() { printf '%s\n' ayuslab2026 | sudo -S -- "$@"; }
 work=$(mktemp -d)
 monitor=
 cleanup() {
+    rc=$?
+    set +ex
+    if [[ "$rc" != 0 ]]; then
+        echo "HEALTH_LAB_FAILURE_DIAGNOSTICS rc=$rc"
+        root journalctl -b -u ayusos-post-update-health.service -u ayusos-health-office.service --no-pager -o short-precise
+        root systemctl show ayusos-health-office.service -p ActiveState -p Result -p ExecMainStatus -p ExecMainStartTimestampMonotonic
+        root test -f /var/lib/ayusos-health/pending.json && echo PENDING_STILL_PRESENT
+        if test -r /var/lib/ayusos-health/result.json; then cat /var/lib/ayusos-health/result.json; printf '\n'; fi
+        if test -f "$work/bus.log"; then cat "$work/bus.log"; fi
+    fi
     [[ -z "$monitor" ]] || kill "$monitor" 2>/dev/null || true
     root systemctl reset-failed ayusos-health-lab-old.service ayusos-health-lab-new.service || true
     root rm -f /run/systemd/system/ayusos-health-lab-{old,new}.service
@@ -82,7 +95,9 @@ dbus-monitor --session "type='method_call',interface='org.gtk.Notifications',mem
 monitor=$!
 sleep 2
 office_before=$(root systemctl show ayusos-health-office.service -p ExecMainStartTimestampMonotonic --value)
-root apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -o Acquire::Retries=0 -y --no-remove install "$work/synthetic.deb"
+root journalctl --sync
+root journalctl -b -u ayusos-health-office.service --no-pager -o json >"$work/office-before.jsonl"
+root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -o Acquire::Retries=0 -y --no-remove install "$work/synthetic.deb"
 # If POST ran before APT released locks, the timer or this explicit check
 # will resume the same durable transaction. No arbitrary sleeps as proof.
 for _ in {1..20}; do
@@ -94,17 +109,38 @@ for _ in {1..20}; do
 done
 root test ! -f /var/lib/ayusos-health/pending.json
 python3 - <<'PY'
-import json
+import hashlib,json
 from pathlib import Path
 r=json.loads(Path("/var/lib/ayusos-health/result.json").read_text())
+print("SANITIZED_HEALTH_RESULT",r)
 assert r["issues"]==["new_services"],r
 assert r["snapshot"]=="unverified",r
+expected=hashlib.sha256(json.dumps([["new_services"],["ayusos-health-lab-new.service"]],sort_keys=True).encode()).hexdigest()
+assert r["fingerprint"]==expected,r
+print("REAL_POST_APT_NEW_FAILURE_ONLY_PASS")
 PY
-journal=$(root journalctl -u ayusos-post-update-health.service --no-pager -o cat)
+root journalctl --sync
+journal=$(root journalctl -b -u ayusos-post-update-health.service --no-pager -o cat)
+printf "HEALTH_SERVICE_JOURNAL\n%s\n" "$journal"
 grep -Fq 'Servicios recién fallidos: ayusos-health-lab-new.service' <<<"$journal"
 if grep -Fq 'Servicios recién fallidos: ayusos-health-lab-old.service' <<<"$journal"; then exit 91; fi
 office_after=$(root systemctl show ayusos-health-office.service -p ExecMainStartTimestampMonotonic --value)
-test "$office_after" -gt "$office_before"
+printf "OFFICE_ONESHOT_TIMESTAMPS before=%s after=%s\n" "$office_before" "$office_after"
+# A completed oneshot can be garbage-collected, resetting its live status.
+# Verify the actual extra successful systemd start event in this boot.
+root journalctl -b -u ayusos-health-office.service --no-pager -o json >"$work/office-after.jsonl"
+python3 - "$work" <<'PY'
+import json,sys
+from pathlib import Path
+def successful(path):
+    events=[json.loads(line) for line in path.read_text().splitlines() if line]
+    return [e for e in events if e.get("MESSAGE_ID")=="39f53479d3a045ac8e11786248231fbf"]
+d=Path(sys.argv[1])
+a=successful(d/"office-before.jsonl")
+b=successful(d/"office-after.jsonl")
+print("OFFICE_SUCCESSFUL_SYSTEMD_EVENTS",len(a),len(b))
+assert len(a)>=1 and len(b)>len(a),(a,b)
+PY
 test "$(root systemctl show ayusos-health-office.service -p ExecMainStatus --value)" = 0
 echo REAL_UPDATED_OFFICE_SMOKE_AND_NEW_SERVICES_PASS
 root "$helper" snapshots >"$work/after.json"
@@ -140,6 +176,11 @@ if pgrep -u "$UID" -f '^(/usr/bin/)?python3.*aio-debian-gui|^/usr/bin/aio-debian
     exit 92
 fi
 fingerprint=$(python3 -c 'import json;print(json.load(open("/var/lib/ayusos-health/result.json"))["fingerprint"])')
+gapplication action org.ayusos.PostUpdateHealth later "'$fingerprint'"
+test "$(cat /proc/sys/kernel/random/boot_id)" = "$boot"
+test "$(root systemctl is-failed ayusos-health-lab-new.service || true)" = failed
+if pgrep -u "$UID" -f '^(/usr/bin/)?python3.*aio-debian-gui|^/usr/bin/aio-debian-gui'; then exit 94; fi
+echo REAL_GNOME_DISMISS_NO_REPAIR_PASS
 gapplication action org.ayusos.PostUpdateHealth open "'$fingerprint'"
 for _ in {1..10}; do
     if pgrep -u "$UID" -f '^(/usr/bin/)?python3.*aio-debian-gui|^/usr/bin/aio-debian-gui' >/dev/null; then break; fi
