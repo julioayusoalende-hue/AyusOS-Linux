@@ -1,0 +1,23 @@
+name: Synthetic encrypted operational signing proof
+on:
+  push:
+    branches: [dot/debian-signing-artifact-lab]
+    paths: [.github/workflows/debian-encrypted-operational-signer-lab.yml,ci/debian-signing-bridge-lab/encrypted-signing-lab.sh]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Synthetic encrypted subkey-only export and signing
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/ci/debian-signing-bridge-lab:/lab:ro" debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 bash -c '
+            set -Eeuo pipefail
+            apt-get update
+            apt-get install -y --no-install-recommends python3 gpg gpg-agent gpgv
+            bash /lab/encrypted-signing-lab.sh
+          '
