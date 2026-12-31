@@ -47,6 +47,16 @@ class Guard(unittest.TestCase):
  def test_release_expiry(self):
   s=self.release.decode().replace(format_datetime(self.now+timedelta(days=20)),format_datetime(self.now+timedelta(days=40))).encode()
   with self.assertRaises(ValueError):g.release_policy(s,self.now)
+ def test_casefold_duplicate_release_field(self):
+  with self.assertRaises(ValueError):g.release_policy(self.release.replace(b'Origin: AyusOS\n',b'Origin: AyusOS\norigin: AyusOS\n'),self.now)
+ def test_casefold_duplicate_package_field(self):
+  pkg=self.pkg.replace(b'Package: example\n',b'Package: example\npackage: other\n')
+  gz=gzip.compress(pkg,mtime=0)
+  release=self.release.decode().replace(f'{digest(self.pkg)} {len(self.pkg)} Packages',f'{digest(pkg)} {len(pkg)} Packages').replace(f'{digest(self.gz)} {len(self.gz)} Packages.gz',f'{digest(gz)} {len(gz)} Packages.gz').encode()
+  for n,b in [('Release',release),('Packages',pkg),('Packages.gz',gz)]:
+   (self.archive/n).write_bytes(b);self.a['files'][n]=digest(b)
+  self.save()
+  with self.assertRaises(ValueError):g.check_archive(self.check(),self.archive)
  def test_secret_only(self):
   def listing(primary_marker,subkey_marker):
    def row(kind,marker):return ':'.join([kind]+['']*13+[marker,''])
