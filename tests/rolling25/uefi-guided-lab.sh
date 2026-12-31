@@ -205,10 +205,15 @@ send
 QT_QPA_PLATFORM=wayland ayusos-control-center >center.log 2>&1 &
 center_pid=$!
 click(){ python center.py "$@"; sleep 1; }
+click 'Repositorios'
 click 'Reparar servidores oficiales'
 click "Revisar $path"
 click 'Más tarde'
 cmp fixture-mirror "$path"
+pacman -Q | cmp - pkg-before
+sha256sum -c main-before
+pacman-conf --repo-list | cmp - repo-before
+pacman-conf | grep SigLevel | cmp - sig-before
 echo GUIDED_REPAIR_DEFER_PRESERVED_PASS
 click "Revisar $path"
 click 'Añadir alternativa verificada'
