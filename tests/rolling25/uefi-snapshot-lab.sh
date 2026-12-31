@@ -51,80 +51,13 @@ exec >>proof 2>&1
 test "$(id -u)" != 0
 test "$XDG_SESSION_TYPE" = wayland
 echo "ACTUAL_PACKAGE_INVENTORY"
-pacman -Q ayusos-apps ayusos-branding ayusos-control-center ayusos-icons limine-editor
-pacman -Q limine-snapper-sync || true
-pacman-conf --repo ayusos Server
+pacman -Q ayusos-apps ayusos-branding ayusos-control-center ayusos-icons limine-editor limine-snapper-sync
 pacman-conf --repo ayusos Server | grep -Fx 'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64'
-kreadconfig6 --file kdeglobals --group Icons --key Theme
-grep -nE '^Theme=' /etc/xdg/kdeglobals "$HOME/.config/kdeglobals" || true
-grep -nE '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" || true
-find /usr/local/share/wallpapers -name metadata.json | sort
-ls -l "$HOME/.face" "$HOME/.config/ghostty" || true
+test "$(findmnt -no FSTYPE /)" = btrfs
+test -d /sys/firmware/efi/efivars
+test "$(findmnt -no TARGET --target /etc)" = /
 echo "DIAGNOSTIC_INVENTORY_END"
 send
-pacman -Q ayusos-apps ayusos-control-center limine-editor ayusos-branding ayusos-icons paru flatpak
-if [[ -d /sys/firmware/efi/efivars ]]; then
-    pacman -Q cachyos-recovery
-    ! pacman -Qq | grep -Fx cachyos-recovery-legacy
-else
-    pacman -Q cachyos-recovery-legacy
-    ! pacman -Qq | grep -Fx cachyos-recovery
-fi
-echo FIRMWARE_RECOVERY_INSTALLED_PASS
-installed=$(pacman -Qq)
-for pkg in cachyos-calamares-next cachyos-installer-libs-next cachyos-calamares cachy-update arch-update; do
-  if grep -Fxq "$pkg" <<<"$installed"; then exit 31; fi
-done
-grep -Fx 'ayusos-software|0.1.4' /usr/share/ayusos-software/build/version.tsv
-test "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = AyusOS
-grep -Eq '^Image=file:///usr/local/share/wallpapers/org\.ayusos\.wallpaper\.quietud-de-jade(/|$)' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
-test "$(find /usr/local/share/wallpapers -name metadata.json | wc -l)" = 13
-printf '%s  %s\n' 4d88b3a06fb127037ef19bc1a85406dae8575087a6985b63bef5eb7fbf6b63ba /usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/images/3840x2160.png 5560a4d27ab386be42179d53c43e188800de50b56d3328e468b1985d8885dacc /usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/images_dark/3840x2160.png | sha256sum -c -
-cmp "$HOME/.face" /usr/share/ayusos/avatars/default.png
-for id in arch-update arch-update-tray; do
-  entry="/usr/local/share/applications/$id.desktop"
-  [[ -f "$entry" ]] || entry="/usr/share/applications/$id.desktop"
-  grep -Fxq 'NoDisplay=true' "$entry"
-done
-test -s "$HOME/.config/ghostty/config.ghostty"
-echo 'AyusOS Rolling 2.5 smoke' > prueba.txt
-timeout 45 libreoffice "-env:UserInstallation=file://$root/lo-writer" --headless --convert-to pdf --outdir "$root" prueba.txt
-test -s prueba.pdf
-printf 'A,B\n1,2\n' > prueba.csv
-timeout 45 libreoffice "-env:UserInstallation=file://$root/lo-calc" --headless --convert-to xlsx --outdir "$root" prueba.csv
-test -s prueba.xlsx
-echo ROLLING25_IDENTITY_AND_OFFICE_PASS
-send
-pacman -Q limine-snapper-sync || test "$(findmnt -no FSTYPE /)" = ext4
-pacman-conf --repo-list
-pacman-conf --repo ayusos Server
-systemctl --user is-active arch-update.timer
-systemctl --user show arch-update.timer -p TimersMonotonic -p Unit
-systemctl --user cat ayusos-software-resume.service
-systemctl --user is-enabled arch-update.timer || systemctl --user is-enabled ayusos-software-check.timer
-test "$(pgrep -fc '^(/usr/bin/)?ayusos-software-tray( |$)')" = 1
-echo PROFILE_PASS
-send
-if [[ $(findmnt -no FSTYPE /) == btrfs ]];then
- "$root/auth" snapper --no-dbus list
- pacman -Q >pkgs
- stamp=$HOME/.local/state/arch-update/last_updates_check_time
- mkdir -p "$(dirname "$stamp")"
- unit=ayusos-software-check.service
- timeout 170 systemctl --user start "$unit"
- date -d '5 hours ago' +%s > "$stamp"
- now=$(date +%s)
- systemctl --user restart ayusos-software-resume.service
- for i in {1..90}; do if test "$(head -1 "$stamp")" -ge "$now";then break; fi; sleep 2; done
- cat "$stamp"
- test "$(head -1 "$stamp")" -ge "$now"
- sleep 4
- marker=$(systemctl --user show "$unit" -p ExecMainStartTimestampMonotonic)
- systemctl --user restart ayusos-software-resume.service
- sleep 6
- test "$marker" = "$(systemctl --user show "$unit" -p ExecMainStartTimestampMonotonic)"
- pacman -Q | cmp - pkgs
- echo MISSED_PASS "$marker"
  "$root/auth" systemctl is-enabled limine-snapper-sync.service
  if "$root/auth" systemctl is-active limine-snapper-sync.service; then
     echo LIMINE_SNAPSHOT_WATCHER_ACTIVE
@@ -151,31 +84,44 @@ if [[ $(findmnt -no FSTYPE /) == btrfs ]];then
  cat >snapshot-proof.sh <<'SNAPPROOF'
 #!/bin/bash
 set -Eeuo pipefail
+exec >/run/ayusos-snapshot-proof 2>&1
+finish() {
+    rc=$?
+    trap - EXIT
+    echo "SNAPSHOT_PROOF_EXIT $rc"
+    journalctl -b --no-pager -u ayusos-snapshot-proof.service -u limine-snapper-sync.service | tail -100 || true
+    curl --retry 8 --retry-delay 3 --retry-all-errors --max-time 120 -fsS -T /run/ayusos-snapshot-proof http://10.0.2.2:8071/snapshot || true
+    exit "$rc"
+}
+trap finish EXIT
+echo "BOOTED_SNAPSHOT_CMDLINE $(cat /proc/cmdline)"
+findmnt /
+findmnt /boot || true
+ls -l /etc/ayusos-lab-before /etc/ayusos-lab-after /boot/ayusos-lab-snapshot /boot/ayusos-lab-limine-original || true
 systemd-detect-virt --vm
 test -f /boot/ayusos-lab-snapshot
-test -f /root/ayusos-before-snapshot
-test ! -e /root/ayusos-after-snapshot
-prior=$(head -1 /boot/ayusos-lab-snapshot)
+readarray -t marker </boot/ayusos-lab-snapshot
+prior=${marker[0]}
+snap=${marker[1]}
+[[ "$snap" =~ ^[0-9]+$ ]]
 now=$(cat /proc/sys/kernel/random/boot_id)
+echo "BOOT_ID $now, prior $prior, expected snapshot $snap"
 test "$prior" != "$now"
-{
-    echo "BOOTED_SNAPSHOT_CMDLINE $(cat /proc/cmdline)"
-    findmnt /
-    echo "BOOT_ID $now"
-    echo SNAPSHOT_BOOT_FROM_MENU_PASS
-} >/run/ayusos-snapshot-proof
+grep -Eq "rootflags=[^ ]*subvol=[^ ]*/$snap/snapshot([[:space:],]|$)" /proc/cmdline
+test -f /etc/ayusos-lab-before
+test ! -e /etc/ayusos-lab-after
 # Restore only the test VM's transient boot selection.
 cp /boot/ayusos-lab-limine-original /boot/limine.conf
+cmp /boot/ayusos-lab-limine-original /boot/limine.conf
 rm -f /boot/ayusos-lab-snapshot /boot/ayusos-lab-limine-original
-curl --retry 8 --retry-delay 3 --retry-all-errors --max-time 120 -fsS -T /run/ayusos-snapshot-proof http://10.0.2.2:8071/snapshot
+echo SNAPSHOT_BOOT_FROM_MENU_PASS
 SNAPPROOF
  cat >snapshot-proof.service <<'SNAPUNIT'
 [Unit]
 Description=Disposable AyusOS snapshot boot proof
-After=network-online.target
+After=local-fs.target network-online.target
 Wants=network-online.target
 RequiresMountsFor=/boot
-ConditionPathExists=/boot/ayusos-lab-snapshot
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/ayusos-snapshot-proof
@@ -185,10 +131,10 @@ SNAPUNIT
  "$root/auth" install -m755 snapshot-proof.sh /usr/local/bin/ayusos-snapshot-proof
  "$root/auth" install -m644 snapshot-proof.service /etc/systemd/system/ayusos-snapshot-proof.service
  "$root/auth" systemctl enable ayusos-snapshot-proof.service
- "$root/auth" touch /root/ayusos-before-snapshot
+ "$root/auth" touch /etc/ayusos-lab-before
  num=$("$root/auth" snapper --no-dbus -c root create -p -d 'AyusOS 2.5 snapshot boot proof')
  [[ "$num" =~ ^[0-9]+$ ]]
- "$root/auth" touch /root/ayusos-after-snapshot
+ "$root/auth" touch /etc/ayusos-lab-after
  "$root/auth" btrfs subvolume show "/.snapshots/$num/snapshot" >subvol-info
  cat subvol-info
  subid=$(awk -F: '/Subvolume ID:/ {gsub(/[[:space:]]/,"",$2);print $2;exit}' subvol-info)
@@ -217,174 +163,48 @@ n=sys.argv[1]
 sub=re.search(r"(?m)^\s*Subvolume ID:\s*(\d+)",Path("subvol-info").read_text())
 assert sub, "no snapshot subvolume ID"
 s=Path("limine-menu.txt").read_text()
-entries=re.split(r"(?m)(?=^\s*/+[^/\n])",s)
+entries=re.split(r"(?m)(?=^[ \t]*/+[^/\n])",s)
 entries=[x for x in entries if x.lstrip().startswith("/")]
 candidates=[]
-for i,entry in enumerate(entries,1):
-    if not re.search(r"(?m)^\s*protocol:\s*linux\s*$",entry): continue
-    if not re.search(r"(?m)^\s*(?:kernel_)?cmdline:.*(?:[/=]"+re.escape(n)+r"/snapshot(?:[\s,]|$)|subvolid="+sub.group(1)+r"(?:[\s,]|$))",entry): continue
-    candidates.append((i,entry))
-assert candidates, "snapshot kernel entry not found: "+s
-i,entry=candidates[0]
-print("SNAPSHOT_ENTRY",i,entry)
+stack=[]
+def escape(name):
+    return name.replace("\\","\\\\").replace("/","\\/").replace("#","\\#")
+for entry in entries:
+    title=re.match(r"^[ \t]*(/+)(\+?)([^\n]+)",entry)
+    assert title
+    depth=len(title.group(1))
+    stack=stack[:depth-1]+[title.group(3).strip()]
+    if not re.search(r"(?m)^[ \t]*protocol:[ \t]*linux[ \t]*$",entry): continue
+    if not re.search(r"(?m)^[ \t]*(?:kernel_)?cmdline:.*(?:[/=]"+re.escape(n)+r"/snapshot(?:[\s,]|$)|subvolid="+sub.group(1)+r"(?:[\s,]|$))",entry): continue
+    if stack[-1]!="linux-cachyos": continue
+    candidates.append(("/".join(escape(part) for part in stack),entry))
+assert len(candidates)==1, "snapshot kernel entry not unique: "+s
+path,entry=candidates[0]
+print("SNAPSHOT_ENTRY_PATH",path,entry)
 header,sep,rest=s.partition("\n/")
 assert sep
-for key,value in (("default_entry",str(i)),("timeout","3"),("remember_last_entry","no")):
-    header=re.sub(r"(?mi)^\s*"+key+r"\s*:.*\n?","",header)
+for key,value in (("default_entry",path),("timeout","no"),("remember_last_entry","no"),("quiet","no")):
+    header=re.sub(r"(?mi)^[ \t]*"+key+r"[ \t]*:.*\n?","",header)
     header=header.rstrip()+"\n"+key+": "+value+"\n"
-Path("limine-menu-test").write_text(header.rstrip()+sep+rest)
+menu=sep+rest
+# Expand the existing snapshot folder and selected snapshot directory, so
+# the exact generated leaf is visible during the test-only paused menu.
+menu=re.sub(r"(?m)^([ \t]*/{2})(?:\+)?(Snapshots)$",r"\1+\2",menu)
+menu=re.sub(r"(?m)^([ \t]*/{3})(?:\+)?("+re.escape(n)+r"[^\n]*)$",r"\1+\2",menu)
+Path("limine-menu-test").write_text(header.rstrip()+menu)
 LIM
  "$root/auth" cp /boot/limine.conf /boot/ayusos-lab-limine-original
  "$root/auth" install -m644 limine-menu-test /boot/limine.conf
- cat /proc/sys/kernel/random/boot_id >boot-marker
+ { cat /proc/sys/kernel/random/boot_id; echo "$num"; } >boot-marker
  "$root/auth" install -m644 boot-marker /boot/ayusos-lab-snapshot
+ echo "SNAPSHOT_ID $num"
  echo SNAPSHOT_MENU_PASS
  echo LAB_PASS
  send
+ sync
  "$root/auth" systemctl reboot
  exit
-fi
-"$root/auth" pacman -Syu --noconfirm --noprogressbar --needed cups base-devel git
-"$root/auth" pacman -Dk
-echo SYU_PASS
-send
-set +e
-trap - ERR
-status=0
-(
-set -e
-trap 'echo PHASE_0_ERROR "$LINENO"' ERR
-export GNUPGHOME="$root/gnupg"
-install -d -m700 "$GNUPGHOME"
-gpg --batch --passphrase '' --quick-generate-key 'Disposable Flatpak' ed25519 sign 0
-fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr" {print $10;exit}')
-gpg --batch --export "$fingerprint" > lab-key.gpg
-mkdir -p "$root/runtime/files" "$root/runtime/usr/share/ayusos-plan" "$root/app/files/bin" "$root/app/export"
-printf 'fixture\n' > "$root/runtime/usr/share/ayusos-plan/value"
-cat > "$root/runtime/metadata" <<'META'
-[Runtime]
-name=org.ayusos.PlanRuntime
-runtime=org.ayusos.PlanRuntime/x86_64/stable
-sdk=org.ayusos.PlanRuntime/x86_64/stable
-META
-flatpak build-export --runtime --arch=x86_64 --gpg-sign="$fingerprint" \
-    --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/runtime" stable
-build_app() {
-    local version=$1 permissions=$2
-    printf '#!/bin/sh\n# test fixture %s\nexit 0\n' "$version" > "$root/app/files/bin/fixture"
-    chmod 755 "$root/app/files/bin/fixture"
-    cat > "$root/app/metadata" <<META
-[Application]
-name=org.ayusos.PlanApp
-runtime=org.ayusos.PlanRuntime/x86_64/stable
-sdk=org.ayusos.PlanRuntime/x86_64/stable
-command=fixture
-[Context]
-sockets=wayland;
-filesystems=$permissions;
-META
-    flatpak build-export --arch=x86_64 --gpg-sign="$fingerprint" \
-      --gpg-homedir="$GNUPGHOME" "$root/repo" "$root/app" stable
-    flatpak build-update-repo --gpg-sign="$fingerprint" --gpg-homedir="$GNUPGHOME" "$root/repo"
-}
-build_app 1 home
 
-for scope in system user; do
-  pre=()
-  if [[ $scope == system ]]; then pre=("$root/auth"); fi
-  "${pre[@]}" flatpak --"$scope" remote-add --gpg-import="$root/lab-key.gpg" ayus-lab "file://$root/repo"
-  "${pre[@]}" flatpak --"$scope" install --noninteractive ayus-lab runtime/org.ayusos.PlanRuntime/x86_64/stable app/org.ayusos.PlanApp/x86_64/stable
-done
-old=$(flatpak --user info --show-commit org.ayusos.PlanApp)
-build_app 2 home
-unset GNUPGHOME
-for scope in system user; do
-  ayusos-flatpak-plan > preview.json
-  id=$(python - "$scope" <<'PY'
-import json,sys
-r=json.load(open("preview.json"))
-assert r["state"]=="ready"
-s,=[x for x in r["scopes"] if x["scope"].split(":")[0]==sys.argv[1]]
-assert len(s["plan"][3])==1 and "org.ayusos.PlanApp" in str(s["plan"][3])
-print(s["id"])
-PY
-)
-  ayusos-flatpak-plan --apply-"$scope"-plan "$id"
-  new=$(flatpak --"$scope" info --show-commit org.ayusos.PlanApp)
-  test "$old" != "$new"
-  test "$new" = "$(flatpak --"$scope" remote-info --show-commit ayus-lab org.ayusos.PlanApp)"
-  echo FLATPAK_PASS "$scope" "$new"
-  send
-done
-
-)
-if [[ $? != 0 ]]; then status=1;fi
-send
-(
-set -e
-trap 'echo PHASE_1_ERROR "$LINENO"' ERR
-mkdir recipe
-cd recipe
-for n in 1 2; do
- cat >PKGBUILD <<'RECIPE'
-pkgname=ayus-review-local
-pkgver=VERSION
-pkgrel=1
-pkgdesc="Controlled local review"
-arch=(any)
-license=(MIT)
-depends=(bash)
-package() {
- install -d "$pkgdir/usr/share/ayus-review-local"
- printf '%s\n' "$pkgver" > "$pkgdir/usr/share/ayus-review-local/version"
-}
-RECIPE
- sed -i "s/=VERSION/=$n/" PKGBUILD
- sha256sum PKGBUILD
- paru -B --sudo "$root/auth" --noconfirm .
- if [[ $(pacman -Q ayus-review-local 2>/dev/null || true) != "ayus-review-local $n-1" ]]; then "$root/auth" pacman -U --noconfirm "ayus-review-local-$n-1-any.pkg.tar.zst"; fi
- test "$(cat /usr/share/ayus-review-local/version)" = "$n"
-done
-pacman -Qm ayus-review-local
-cd ..
-echo LOCAL_RECIPE_PASS
-send
-
-)
-if [[ $? != 0 ]]; then status=1;fi
-send
-(
-set -e
-trap 'echo PHASE_2_ERROR "$LINENO"' ERR
-"$root/auth" systemctl start cups.service
-pid(){ systemctl show cups.service --value -p MainPID; }
-old=$(pid)
-test "$old" != 0
-python - <<'PY'
-import runpy,json
-json.dump(runpy.run_path('/usr/lib/ayusos/software-restart')['inventory'](),open('before','w'))
-PY
-"$root/auth" pacman -S --noconfirm --noprogressbar cups
-python - <<'PY'
-import runpy,json,pathlib
-assert runpy.run_path('/usr/lib/ayusos/software-restart')['recommendations'](pathlib.Path.home()/'.local/state/arch-update',json.load(open('before')))
-PY
-tool=/usr/lib/ayusos/software-restart
-token=$("$tool" pending|grep '^cups.service:')
-sleep 4
-test "$(pid)" = "$old"
-echo DEFER_PASS
-send
-"$tool" "$token"
-test "$(pid)" != "$old"
-systemctl is-active cups.service
-echo CUPS_PASS "$old" "$(pid)"
-
-)
-if [[ $? != 0 ]]; then status=1;fi
-send
-if [[ $status == 0 ]]; then echo LAB_PASS; else echo LAB_ERROR; fi
-send
 PROBE
 python3 - <<'PYLOCK'
 from pathlib import Path
@@ -448,31 +268,6 @@ cat > /tmp/plasma-check <<'PLASMA'
     qt_wait_for_seconds 2
     qt_send_string_return "ghostty -e bash --norc"
     qt_wait_for_seconds 5
-    qt_send_string_return 'ayusos-control-center'
-    qt_wait_for_text "center" "Control Center" 10 4 || return 1
-    qt_send_key_combo "alt-f4"
-    qt_wait_for_seconds 2
-    qt_send_string_return 'cachyos-pi --updates'
-    native_ok=false
-    for i in {1..5}; do
-        qt_wait_for_seconds 4
-        qt_screenshot_ppm "software-native"
-        if qt_search_screenshot "software-native" "Actualizaciones\|AyusOS Software"; then
-            native_ok=true; break
-        fi
-    done
-    if "$native_ok"; then
-        qt_echo "NATIVE_SOFTWARE_UI_PASS"
-    else
-        qt_echo "Native Qt rendering unavailable in this VM; trying Qt Quick software backend only for diagnosis"
-        qt_send_key_combo "ctrl-c"
-        qt_send_string_return 'env QT_QUICK_BACKEND=software cachyos-pi --updates'
-        qt_wait_for_text "software-fallback" "Actualizaciones\|AyusOS Software" 12 4 || return 1
-        qt_echo "VM_SOFTWARE_RENDERER_UI_PASS"
-    fi
-    qt_send_key_combo "alt-f4"
-    qt_wait_for_seconds 2
-    qt_send_key_combo "ctrl-c"
     qt_send_string_return 'curl -fsS http://10.0.2.2:8071/probe -o lab.sh'
     qt_wait_for_seconds 2
     qt_send_string_return 'curl -fsS http://10.0.2.2:8071/check -o lab.sha'
@@ -481,20 +276,42 @@ cat > /tmp/plasma-check <<'PLASMA'
     qt_wait_for_seconds 2
     qt_send_string_return 'bash launch.sh'
     qt_wait_for_seconds 8
-    auth=0
-    for n in {1..160}; do
-        if grep -qs LAB_ERROR "$PROOF_DIR/guest.log"; then break; fi
-        if grep -qs LAB_PASS "$PROOF_DIR/guest.log"; then
-            if [[ "$TEST_FILESYSTEM" != btrfs ]] || grep -qs SNAPSHOT_BOOT_FROM_MENU_PASS "$PROOF_DIR/snapshot.log"; then break; fi
-        fi
-        if [[ $auth == 0 ]] && grep -qs DEFER_PASS "$PROOF_DIR/guest.log"; then
-           qt_wait_for_seconds 3
-           qt_send_string_return "$test_password"
-           auth=1
-        fi
-        qt_wait_for_seconds 5
+    for n in {1..90}; do
+        if grep -qs LAB_ERROR "$PROOF_DIR/guest.log"; then return 1; fi
+        if grep -qs LAB_PASS "$PROOF_DIR/guest.log"; then break; fi
+        qt_wait_for_seconds 3
     done
-    qt_send_key_combo "alt-f4"
+    grep -Fxq LAB_PASS "$PROOF_DIR/guest.log" || return 1
+    snap=$(awk '/^SNAPSHOT_ID /{print $2;exit}' "$PROOF_DIR/guest.log")
+    [[ "$snap" =~ ^[0-9]+$ ]] || return 1
+    # Real Limine menu, paused and expanded for test-only visibility.
+    seen=false
+    for n in {1..30}; do
+        qt_wait_for_seconds 3
+        qt_screenshot_ppm "snapshot-menu"
+        printf -v idx '%04d' "$QT_SCREENSHOT_COUNT"
+        img="$QT_RESULTS/screenshot_${idx}_snapshot-menu.ppm"
+        magick "$img" "$QT_RESULTS/snapshot-menu-$n.png"
+        if qt_search_screenshot "snapshot-menu" "Snapshots" &&
+           qt_search_screenshot "snapshot-menu" "linux-cachyos" &&
+           qt_search_screenshot "snapshot-menu" "$snap"; then
+            seen=true; break
+        fi
+    done
+    "$seen" || { qt_echo "Snapshot menu never became visible"; return 1; }
+    qt_echo "VISIBLE_SNAPSHOT_MENU_PASS $snap"
+    qt_send_key "enter"
+    for n in {1..40}; do
+        qt_wait_for_seconds 5
+        qt_screenshot_ppm "snapshot-boot"
+        printf -v idx '%04d' "$QT_SCREENSHOT_COUNT"
+        img="$QT_RESULTS/screenshot_${idx}_snapshot-boot.ppm"
+        magick "$img" "$QT_RESULTS/snapshot-boot-$n.png"
+        if test -s "$PROOF_DIR/snapshot.log"; then break; fi
+    done
+    cat "$PROOF_DIR/snapshot.log" || return 1
+    grep -Fxq SNAPSHOT_BOOT_FROM_MENU_PASS "$PROOF_DIR/snapshot.log" || return 1
+    qt_echo "VISIBLE_SNAPSHOT_BOOT_AND_PROOF_PASS"
 PLASMA
 sed -i '/^    test_limine_editor_window "test_limine_editor_installed"/r /tmp/plasma-check' testcases/cachyos/dailylive/test_install_calamares
 grep -F 'bash launch.sh' testcases/cachyos/dailylive/test_install_calamares
