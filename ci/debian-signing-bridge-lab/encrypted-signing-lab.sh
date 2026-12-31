@@ -20,7 +20,7 @@ gp "$p" "$old" --export-secret-subkeys "$sub!" | gp "$r" "$old" --import
 # Isolated keyring contains only the subkey, so passphrase change cannot
 # re-wrap the primary. Normal user operation uses pinentry, not this fixture.
 GNUPGHOME="$r" gpgconf --kill gpg-agent
-printf '%s\n%s\n%s\n' "$old" "$op" "$op" | GNUPGHOME="$r" gpg --batch --yes --pinentry-mode loopback --command-fd 0 --status-fd 2 --passwd "$primary"
+printf '%s\n%s\n%s\n' "$old" "$op" "$op" | GNUPGHOME="$r" gpg --batch --yes --pinentry-mode loopback --command-fd 0 --status-fd 2 --passwd "$sub!"
 GNUPGHOME="$r" gpgconf --kill gpg-agent
 printf 'synthetic change proof\n' >"$w/probe"
 if gp "$r" "$old" --local-user "$sub!" --detach-sign -o "$w/bad.sig" "$w/probe"; then echo 'FAIL old passphrase still works';exit 1;fi
