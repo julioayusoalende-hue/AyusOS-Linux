@@ -167,7 +167,50 @@ root sh -c 'printf %s after > /etc/ayus20-vm-marker'
 test "$(cat /etc/ayus20-vm-marker)" = after
 printf after > "$HOME/ayus20-home-marker"
 root update-grub
-if [[ -f /boot/grub/grub-btrfs.cfg ]]; then root grep -Fi "$snapshot" /boot/grub/grub-btrfs.cfg; else root grep -Fi "$snapshot" /boot/grub/grub.cfg; fi
+# grub-btrfsd may concurrently regenerate the menu after a new snapshot.
+# The separate cfg was present when stat'ed in one UEFI run, then gone when
+# opened. Wait for two identical valid reads without altering the daemon.
+menu_a=$(mktemp)
+menu_b=$(mktemp)
+menu_main=$(mktemp)
+menu_ready=false
+for attempt in {1..30}; do
+    if root cat /boot/grub/grub.cfg > "$menu_main" &&
+       grep -Fq 'grub-btrfs.cfg' "$menu_main" &&
+       root cat /boot/grub/grub-btrfs.cfg > "$menu_a" &&
+       grep -Fiq "$snapshot" "$menu_a" &&
+       root grub-script-check "$menu_main" &&
+       root grub-script-check "$menu_a"; then
+        sleep 1
+        if root cat /boot/grub/grub-btrfs.cfg > "$menu_b" &&
+           cmp -s "$menu_a" "$menu_b" &&
+           root cat /boot/grub/grub.cfg > "$menu_b" &&
+           cmp -s "$menu_main" "$menu_b"; then
+            menu_ready=true
+            grep -Fi "$snapshot" "$menu_a"
+            break
+        fi
+    elif root cat /boot/grub/grub.cfg > "$menu_a" &&
+         grep -Fiq "$snapshot" "$menu_a" &&
+         root grub-script-check "$menu_a"; then
+        sleep 1
+        if root cat /boot/grub/grub.cfg > "$menu_b" &&
+           cmp -s "$menu_a" "$menu_b"; then
+            menu_ready=true
+            grep -Fi "$snapshot" "$menu_a"
+            break
+        fi
+    fi
+    sleep 1
+done
+if ! "$menu_ready"; then
+    root ls -la /boot/grub
+    root systemctl status grub-btrfsd.service --no-pager || true
+    root journalctl -u grub-btrfsd.service --no-pager -n 100 || true
+    exit 1
+fi
+echo "REAL_GRUB_SNAPSHOT_MENU_STABLE_PASS:$mode"
+rm -f -- "$menu_a" "$menu_b" "$menu_main"
 echo "REAL_DEBIAN20_INSTALLED_APT_SNAPSHOT_PASS:$mode"
 # Revert only this disposable VM's test transaction via the shipped helper.
 root "$helper" restore "$snapshot" | tee /tmp/ayus-restore.json

@@ -1,0 +1,53 @@
+name: Debian 2.5 exact candidate UEFI snapshot stability and restore
+on:
+  push:
+    branches: [dot/debian25-uefi-retry]
+    paths:
+      - tests/debian-vm/install-guest.sh
+      - .github/workflows/debian25-uefi-retry.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar KVM y herramientas de GUI
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -m py_compile tests/debian-vm/install-host.py tests/debian-vm/recovery-gui-lab.py
+          for script in tests/debian-vm/{calamares-guest,install-guest,recovery-guest}.sh; do bash -n "$script"; done
+      - uses: actions/download-artifact@v4
+        with:
+          name: AyusOS-Linux-Debian-2.5.0-candidato
+          run-id: 52978324484
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar los bytes originales de la ISO
+        run: |
+          set -Eeuo pipefail
+          cd candidate
+          iso=AyusOS-Linux-2.5.0-amd64.iso
+          cat "$iso".part-* > "$iso"
+          sha256sum --strict -c "$iso.sha256"
+          printf '%s  %s\n' b0f89e0373b901c221b61bfc07b12320bb07ef2bcd4fb2c69d8eee2a2ab4d0a1 "$iso" | sha256sum --strict -c
+          test "$(stat -c %s "$iso")" = "$(cat evidence/size.txt)"
+          cat evidence/size.txt
+          rm -- "$iso".part-*
+      - name: Real Calamares, Writer y Calc, GRUB y restauracion UEFI
+        run: python3 tests/debian-vm/install-host.py candidate/AyusOS-Linux-2.5.0-amd64.iso uefi results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debian-25-uefi-retry-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
