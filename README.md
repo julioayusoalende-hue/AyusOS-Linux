@@ -4,6 +4,8 @@
 
 # AyusOS Linux
 
+<a href="https://sourceforge.net/projects/ayusos-linux/"><img align="right" width="125" src="https://b.sf-syn.com/badge_img/4175748/oss-users-love-us-white" alt="SourceForge · Users Love Us · AyusOS Linux"></a>
+
 **AyusOS Linux Debian 2.5.0 · ISO de instalación estable y actualización por APT**
 
 **Debian 13.8 estable · GNOME 48.7 en español · AiO Debian GUI 2.0.0**
