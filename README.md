@@ -24,7 +24,7 @@ La ISO ocupa 4.913.037.312 bytes (4,58 GiB); SHA-256 `b0f89e0373b901c221b61bfc07
 
 [Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · [Edición Rolling (Arch Linux)](https://github.com/julioayusoalende-hue/AyusOS-Rolling) · [Edición NixOS 1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/1.0-STABLE) · [Comunidad oficial r/AyusOS](https://www.reddit.com/r/AyusOS/)
 
-**Novedad:** AyusOS NixOS 1.0 ya está disponible en estable con KDE Plasma y Xfce, instalación UEFI cifrada y actualizador gráfico firmado, con reinicios voluntarios y recuperación. [GitHub](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/1.0-STABLE). Copia completa en SourceForge en curso. Las RC quedan históricas; no existe migración automática validada desde RC4. Debian 2.5.0 y Rolling 2.5 siguen intactas.
+**Novedad:** AyusOS NixOS 1.0 ya está disponible en estable con KDE Plasma y Xfce, instalación UEFI cifrada y actualizador gráfico firmado, con reinicios voluntarios y recuperación. [GitHub](https://github.com/julioayusoalende-hue/AyusOS-NixOS/releases/tag/1.0-STABLE). ISO completas en SourceForge verificadas: [KDE Plasma](https://downloads.sourceforge.net/project/ayusos-linux/nixos/1.0/AyusOS-NixOS-1.0-STABLE-kde.iso) · [Xfce](https://downloads.sourceforge.net/project/ayusos-linux/nixos/1.0/AyusOS-NixOS-1.0-STABLE-xfce.iso). Las RC quedan históricas; no existe migración automática validada desde RC4. Debian 2.5.0 y Rolling 2.5 siguen intactas.
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Debian)
 
